@@ -157,7 +157,7 @@ fun LessonDetailScreen(
                         }
                     })
                 PrimaryTabRow(selectedTabIndex = pager.currentPage, modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth(), indicator = {
-                    TabRowDefaults.PrimaryIndicator(modifier = Modifier.tabIndicatorLayout { measurable, constraints, positions ->
+                    TabRowDefaults.PrimaryIndicator(width = androidx.compose.ui.unit.Dp.Unspecified, modifier = Modifier.tabIndicatorLayout { measurable, constraints, positions ->
                         val current = pager.currentPage
                         val fraction = pager.currentPageOffsetFraction
                         val next = (current + if (fraction >= 0) 1 else -1).coerceIn(0, 2)
