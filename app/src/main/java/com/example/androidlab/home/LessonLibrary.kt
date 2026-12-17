@@ -41,6 +41,7 @@ internal fun LessonLibrary(
     var filtersExpanded by rememberSaveable { mutableStateOf(false) }
     var searchFocused by remember { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     val motion = LocalMotionEnabled.current
     LaunchedEffect(searchRequest) { if (searchRequest > 0) searchFocus.requestFocus() }
     Column(Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(top = padding.calculateTopPadding())
@@ -48,7 +49,7 @@ internal fun LessonLibrary(
             if (it.type != KeyEventType.KeyDown || it.nativeKeyEvent.repeatCount != 0) false
             else when {
                 it.key == Key.Escape && filtersExpanded -> { filtersExpanded = false; true }
-                it.key == Key.Escape && state.query.isNotEmpty() -> { onQuery(""); true }
+                it.key == Key.Escape && (state.query.isNotEmpty() || searchFocused) -> { onQuery(""); focusManager.clearFocus(); keyboard?.hide(); true }
                 it.key == Key.Slash && !searchFocused -> { searchFocus.requestFocus(); true }
                 else -> false
             }

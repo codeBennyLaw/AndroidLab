@@ -108,6 +108,8 @@ fun LessonDetailScreen(
     val context = LocalContext.current
     val motion = LocalMotionEnabled.current
     val pager = rememberPagerState(pageCount = { 3 })
+    val listStates = List(3) { rememberLazyListState() }
+    val direction = androidx.compose.ui.platform.LocalLayoutDirection.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val haptic = rememberToggleHaptic()
@@ -167,11 +169,11 @@ fun LessonDetailScreen(
                 }
             }
         }) { padding ->
-        HorizontalPager(pager, modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).testTag("lesson-pager"), key = { it },
+        HorizontalPager(pager, modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding(), start = padding.calculateStartPadding(direction), end = padding.calculateEndPadding(direction)).consumeWindowInsets(padding).testTag("lesson-pager"), key = { it },
             verticalAlignment = Alignment.Top) { page ->
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                LazyColumn(state = rememberLazyListState(), modifier = Modifier.widthIn(max = 840.dp).fillMaxSize(),
-                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 32.dp),
+                LazyColumn(state = listStates[page], modifier = Modifier.widthIn(max = 840.dp).fillMaxSize(),
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = padding.calculateBottomPadding() + 32.dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp)) {
                         if (page == 0) {
                             item(key = "intro", contentType = "intro") {

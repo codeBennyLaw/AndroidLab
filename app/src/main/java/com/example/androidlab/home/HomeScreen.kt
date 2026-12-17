@@ -80,7 +80,7 @@ fun HomeScreen(
     NavigationSuiteScaffold(
         navigationSuiteType = navigationType,
         modifier = Modifier.focusRequester(rootFocus).onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown || event.nativeKeyEvent.repeatCount != 0) false
+            if (externalDestination != null || event.type != KeyEventType.KeyDown || event.nativeKeyEvent.repeatCount != 0) false
             else if (event.isCtrlPressed && event.key in listOf(Key.One, Key.Two, Key.Three)) {
                 destination = listOf(Key.One, Key.Two, Key.Three).indexOf(event.key); true
             } else if (event.isCtrlPressed && (event.key == Key.K || event.key == Key.F) || event.key == Key.Slash && destination != 1) {

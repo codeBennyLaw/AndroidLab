@@ -100,7 +100,9 @@ fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson:
                             supportingContent = { Text(if (lesson != null) stringResource(R.string.lesson_topic_meta, lesson.difficulty.label, lesson.estimatedMinutes, status) else status) },
                             leadingContent = { Box(Modifier.width(20.dp).heightIn(min = 56.dp).drawBehind {
                                 val x = size.width / 2
-                                drawLine(track.copy(alpha = .5f), Offset(x, 0f), Offset(x, if (index == stage.topics.lastIndex) size.height / 2 else size.height), 2.dp.toPx())
+                                if (stage.topics.size > 1) drawLine(track.copy(alpha = .5f),
+                                    Offset(x, if (index == 0) size.height / 2 else 0f),
+                                    Offset(x, if (index == stage.topics.lastIndex) size.height / 2 else size.height), 2.dp.toPx())
                                 drawCircle(track, 4.dp.toPx(), Offset(x, size.height / 2))
                             }) },
                             trailingContent = { if (lesson == null) Badge(containerColor = MaterialTheme.colorScheme.secondaryContainer) { Text(stringResource(R.string.planning), Modifier.padding(4.dp)) }
