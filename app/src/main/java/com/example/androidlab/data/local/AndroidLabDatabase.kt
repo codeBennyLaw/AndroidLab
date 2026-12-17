@@ -13,8 +13,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         LifecycleEventEntity::class,
         AppSettingEntity::class,
         LabNoteEntity::class,
+        TrainingAttempt::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class AndroidLabDatabase : RoomDatabase() {
@@ -22,13 +23,20 @@ abstract class AndroidLabDatabase : RoomDatabase() {
     abstract fun lifecycleEventDao(): LifecycleEventDao
     abstract fun settingsDao(): SettingsDao
     abstract fun labNoteDao(): LabNoteDao
+    abstract fun trainingDao(): TrainingDao
 
     companion object {
-        fun create(context: Context): AndroidLabDatabase = Room.databaseBuilder(
+        fun create(context: Context, name: String = "android_lab.db"): AndroidLabDatabase = Room.databaseBuilder(
             context,
             AndroidLabDatabase::class.java,
-            "android_lab.db",
-        ).addMigrations(MIGRATION_1_2).build()
+            name,
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""CREATE TABLE IF NOT EXISTS `training_attempts` (`lessonId` TEXT NOT NULL, `exerciseId` TEXT NOT NULL, `answer` TEXT NOT NULL, `attempts` INTEGER NOT NULL, `solved` INTEGER NOT NULL, `lastCorrect` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`lessonId`, `exerciseId`))""")
+            }
+        }
 
         private val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
