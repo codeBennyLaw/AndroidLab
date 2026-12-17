@@ -3,7 +3,14 @@ package com.example.androidlab.navigation
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.SideEffect
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.CreationExtras
+import com.example.androidlab.model.DemoType
+import androidx.activity.compose.LocalActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
@@ -33,6 +40,14 @@ fun AndroidLabApp(repository: LearningRepository) {
     }
 
     AndroidLabTheme(darkTheme = darkTheme) {
+        val activity = LocalActivity.current as? ComponentActivity
+        SideEffect {
+            activity?.enableEdgeToEdge(
+                statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { darkTheme },
+                navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { darkTheme },
+            )
+            if (android.os.Build.VERSION.SDK_INT >= 29) activity?.window?.isNavigationBarContrastEnforced = false
+        }
         val navController = rememberNavController()
         NavHost(navController = navController, startDestination = "home") {
             composable("home") {
@@ -53,10 +68,12 @@ fun AndroidLabApp(repository: LearningRepository) {
             ) { backStackEntry ->
                 val lessonId = backStackEntry.arguments?.getString("lessonId") ?: return@composable
                 val lesson = LessonCatalog.all.firstOrNull { it.id == lessonId } ?: return@composable
-                val lifecycleEvents by repository.lifecycleEvents.collectAsStateWithLifecycle(
-                    initialValue = emptyList(),
-                )
-                val labNotes by repository.labNotes.collectAsStateWithLifecycle(initialValue = emptyList())
+                val lifecycleEvents = if (lesson.demoType == DemoType.LIFECYCLE) {
+                    repository.lifecycleEvents.collectAsStateWithLifecycle(initialValue = emptyList()).value
+                } else emptyList()
+                val labNotes = if (lesson.demoType == DemoType.ROOM_SQLITE) {
+                    repository.labNotes.collectAsStateWithLifecycle(initialValue = emptyList()).value
+                } else emptyList()
                 LessonDetailScreen(
                     lesson = lesson,
                     isLearned = lesson.id in homeState.learnedLessonIds,
@@ -77,7 +94,7 @@ private class HomeViewModelFactory(
     private val repository: LearningRepository,
 ) : androidx.lifecycle.ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
-    override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
-        return HomeViewModel(repository) as T
+    override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
+        return HomeViewModel(repository, extras.createSavedStateHandle()) as T
     }
 }

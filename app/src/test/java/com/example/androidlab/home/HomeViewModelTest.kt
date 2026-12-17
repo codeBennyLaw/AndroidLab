@@ -17,6 +17,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import androidx.lifecycle.SavedStateHandle
+import com.example.androidlab.model.Difficulty
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
@@ -26,7 +28,7 @@ class HomeViewModelTest {
     @Test
     fun searchFiltersTitleAndProgressRemainsBasedOnFullCatalog() = runTest(mainDispatcherRule.dispatcher) {
         val repository = FakeLearningRepository()
-        val viewModel = HomeViewModel(repository)
+        val viewModel = HomeViewModel(repository, SavedStateHandle())
         val subscription = backgroundScope.launch { viewModel.uiState.collect {} }
 
         advanceUntilIdle()
@@ -45,7 +47,7 @@ class HomeViewModelTest {
     @Test
     fun categoryFilterAndLearnedStateAreReflectedInUiState() = runTest(mainDispatcherRule.dispatcher) {
         val repository = FakeLearningRepository()
-        val viewModel = HomeViewModel(repository)
+        val viewModel = HomeViewModel(repository, SavedStateHandle())
         val subscription = backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()
 
@@ -58,6 +60,24 @@ class HomeViewModelTest {
         assertTrue(viewModel.uiState.value.lessons.all { it.category == LessonCategory.COMPOSE })
         assertEquals(setOf("compose-basics"), viewModel.uiState.value.learnedLessonIds)
         assertEquals(1f / LessonCatalog.all.size, viewModel.uiState.value.progress, 0.001f)
+        subscription.cancel()
+    }
+
+    @Test
+    fun restoredSearchFiltersAndObsoleteProgressDoNotCorruptCourseProgress() = runTest(mainDispatcherRule.dispatcher) {
+        val repository = FakeLearningRepository()
+        repository.progress.value = mapOf("removed-lesson" to true, "room-sqlite" to true)
+        val saved = SavedStateHandle(mapOf("query" to "SQLite", "category" to LessonCategory.DATA.label,
+            "difficulty" to Difficulty.BEGINNER))
+        val viewModel = HomeViewModel(repository, saved)
+        val subscription = backgroundScope.launch { viewModel.uiState.collect {} }
+        advanceUntilIdle()
+        assertEquals("SQLite", viewModel.uiState.value.query)
+        assertEquals(LessonCategory.DATA.label, viewModel.uiState.value.selectedCategory)
+        assertEquals(Difficulty.BEGINNER, viewModel.uiState.value.selectedDifficulty)
+        assertEquals(setOf("room-sqlite"), viewModel.uiState.value.learnedLessonIds)
+        viewModel.setQuery("migration")
+        assertEquals("migration", saved.get<String>("query"))
         subscription.cancel()
     }
 }

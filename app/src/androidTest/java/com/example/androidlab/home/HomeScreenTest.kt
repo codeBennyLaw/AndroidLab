@@ -5,6 +5,15 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.unit.dp
+import com.example.androidlab.roadmap.RoadmapScreen
+import com.example.androidlab.core.ui.theme.AndroidLabTheme
 import com.example.androidlab.data.ThemeMode
 import com.example.androidlab.lesson.LessonCatalog
 import com.example.androidlab.model.Difficulty
@@ -38,9 +47,42 @@ class HomeScreenTest {
             )
         }
 
+        composeRule.onNodeWithText("实验室").performClick()
         composeRule.onNodeWithTag("lesson-search").performTextInput("Room")
         composeRule.runOnIdle { assertEquals("Room", searchValue) }
+        composeRule.onNodeWithTag("lesson-grid").performScrollToNode(hasText("Activity 生命周期"))
         composeRule.onNodeWithText("Activity 生命周期").performClick()
         composeRule.runOnIdle { assertEquals("activity-lifecycle", openedLessonId) }
+    }
+
+    @Test
+    fun treeOpensTheRecommendedCourse() {
+        var openedLessonId: String? = null
+        composeRule.setContent {
+            HomeScreen(HomeUiState(lessons = LessonCatalog.all, totalLessonCount = LessonCatalog.all.size),
+                "调试版", {}, {}, {}, {}, { _, _ -> }, { openedLessonId = it })
+        }
+        composeRule.onNodeWithTag("next-lesson").performClick()
+        composeRule.runOnIdle { assertEquals("studio-first-app", openedLessonId) }
+    }
+
+    @Test
+    fun expandedBranchAndPendingTopicRestoreWithoutOpeningALesson() {
+        var openedLessonId: String? = null
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent {
+            AndroidLabTheme(dynamicColor = false) {
+                RoadmapScreen(emptySet(), PaddingValues(0.dp)) { openedLessonId = it }
+            }
+        }
+        composeRule.onNodeWithTag("roadmap-tree").performScrollToNode(hasTestTag("stage-system"))
+        composeRule.onNodeWithTag("stage-system").performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        composeRule.onNodeWithTag("roadmap-tree").performScrollToNode(hasTestTag("topic-device-connectivity"))
+        composeRule.onNodeWithTag("topic-device-connectivity").performClick()
+        composeRule.onNodeWithText("学习范围").assertIsDisplayed()
+        restoration.emulateSavedInstanceStateRestore()
+        composeRule.onNodeWithText("学习范围").assertIsDisplayed()
+        composeRule.runOnIdle { assertEquals(null, openedLessonId) }
     }
 }

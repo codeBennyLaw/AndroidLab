@@ -31,7 +31,10 @@ class LessonItemAdapter(
         fun bind(item: String) {
             title.text = item
             itemView.setOnClickListener { onItemClick(item) }
-            delete.setOnClickListener { onDeleteClick(bindingAdapterPosition) }
+            delete.setOnClickListener {
+                val currentPosition = bindingAdapterPosition
+                if (currentPosition != RecyclerView.NO_POSITION) onDeleteClick(currentPosition)
+            }
         }
     }
 }

@@ -29,7 +29,7 @@ object LearningRoadmap {
 
     val stages = listOf(
         RoadmapStage("start", "开发起步", "能创建工程、运行应用，并读懂构建与日志。", emptyList(), listOf(
-            lesson("studio-first-app"), lesson("android-resources-manifest"), lesson("gradle-build-logic"),
+            lesson("studio-first-app"), lesson("android-resources-manifest"),
         ), "https://developer.android.com/courses/android-basics-compose/course"),
         RoadmapStage("language", "Kotlin 与 Java 基础", "能用类型、函数和集合表达业务规则。", listOf("start"), listOf(
             lesson("kotlin-basics"), lesson("kotlin-null-safety"), lesson("kotlin-types-collections"),
@@ -80,7 +80,7 @@ object LearningRoadmap {
             planned("quality-production", "生产稳定性与可观测性", "ANR 归因、崩溃符号还原、StrictMode、Macrobenchmark、Baseline Profile、电量与网络监测。", "提交一份有 trace、堆栈或 heap 证据的性能问题报告，并完成同条件复测。"),
         ), "https://developer.android.com/topic/performance/overview"),
         RoadmapStage("delivery", "构建、发布与综合实战", "能交付可升级、有验证记录的完整应用。", listOf("quality", "data"), listOf(
-            lesson("release-build-r8-ci"), lesson("capstone-offline-app"),
+            lesson("gradle-build-logic"), lesson("release-build-r8-ci"), lesson("capstone-offline-app"),
             planned("distribution", "分发、升级与持续交付", "AAB/APK、签名轮换、版本迁移、分阶段发布、崩溃回滚与依赖供应链。", "在旧版上覆盖安装，核对签名、数据库、备份恢复与映射文件。"),
         ), "https://developer.android.com/studio/publish"),
         RoadmapStage("specialize", "按产品方向继续深入", "在原生主线之上选择一个方向完成真实项目。", listOf("delivery"), listOf(

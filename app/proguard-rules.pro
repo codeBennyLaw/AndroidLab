@@ -1,1 +1,1 @@
-# AndroidLab keeps release shrinking disabled in the first learning stage.
+# Library consumer rules and manifest-generated rules cover the current app.

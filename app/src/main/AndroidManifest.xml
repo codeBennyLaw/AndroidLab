@@ -12,12 +12,14 @@
         android:theme="@style/Theme.AndroidLab">
         <activity
             android:name=".demo.xmlviews.RecyclerViewDemoActivity"
+            android:windowSoftInputMode="adjustResize"
             android:exported="false" />
         <activity
             android:name=".demo.platform.EdgeToEdgeDemoActivity"
             android:exported="false" />
         <activity
             android:name=".MainActivity"
+            android:windowSoftInputMode="adjustResize"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

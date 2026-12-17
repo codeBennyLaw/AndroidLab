@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,6 +56,13 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.ui.platform.LocalDensity
 import com.example.androidlab.data.LabNote
 import com.example.androidlab.demo.compose.StateFlowCounterViewModel
@@ -166,7 +174,7 @@ fun MvvmDataFlowPanel(isLearned: Boolean, onToggleLearned: () -> Unit) {
 }
 
 @Composable
-fun RoomNotesPanel(notes: List<LabNote>, onAdd: (String) -> Unit, onDelete: (Long) -> Unit) {
+fun RoomNotesPanel(noteCount: Int, onAdd: (String) -> Unit) {
     var input by rememberSaveable { mutableStateOf("") }
     DemoSurface {
         Text("笔记写入本机 SQLite，离开页面或重启应用后仍会保留。")
@@ -187,23 +195,23 @@ fun RoomNotesPanel(notes: List<LabNote>, onAdd: (String) -> Unit, onDelete: (Lon
             Spacer(Modifier.width(8.dp))
             Text("保存到 Room")
         }
-        if (notes.isEmpty()) {
+        if (noteCount == 0) {
             Text("还没有笔记。添加一条，观察 Room Flow 如何刷新列表。")
         } else {
-            notes.forEach { note ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(note.text, modifier = Modifier.weight(1f))
-                    IconButton(onClick = { onDelete(note.id) }) {
-                        Icon(Icons.Outlined.DeleteOutline, contentDescription = "删除笔记")
-                    }
-                }
-            }
+            Text("已保存 $noteCount 条笔记，可在下方滚动查看。")
         }
     }
+}
+
+@Composable
+fun LabNoteRow(note: LabNote, onDelete: (Long) -> Unit) {
+    androidx.compose.material3.ListItem(
+        trailingContent = {
+            IconButton(onClick = { onDelete(note.id) }) {
+                Icon(Icons.Outlined.DeleteOutline, contentDescription = "删除笔记：${note.text}")
+            }
+        },
+    ) { Text(note.text) }
 }
 
 @Composable
@@ -304,41 +312,39 @@ fun NotificationLessonPanel() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EdgeToEdgeDemoScreen(onBack: () -> Unit) {
     var safeDrawing by rememberSaveable { mutableStateOf(true) }
     val density = LocalDensity.current
     val topInset = with(density) { WindowInsets.safeDrawing.getTop(this).toDp() }
     val bottomInset = with(density) { WindowInsets.safeDrawing.getBottom(this).toDp() }
-    val contentInsets = if (safeDrawing) {
-        WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)
-    } else {
-        WindowInsets(0, 0, 0, 0)
-    }
-
-    Surface(color = MaterialTheme.colorScheme.primaryContainer) {
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        contentWindowInsets = WindowInsets.safeDrawing,
+        topBar = {
+            TopAppBar(title = { Text("Insets 实验") }, navigationIcon = {
+                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "返回课程") }
+            }, actions = {
+                Text("安全留白", style = MaterialTheme.typography.labelMedium)
+                Switch(checked = safeDrawing, onCheckedChange = { safeDrawing = it }, modifier = Modifier.padding(horizontal = 12.dp))
+            })
+        },
+    ) { padding ->
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(contentInsets)
+                .fillMaxSize()
+                .then(if (safeDrawing) Modifier.padding(padding).consumeWindowInsets(padding) else Modifier)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回课程")
-                }
-                Text("WindowInsets 实验", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            }
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("系统安全区域", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text("顶部约 ${topInset.value.toInt()} dp · 底部约 ${bottomInset.value.toInt()} dp")
                     Text("切换留白后，观察这块内容是否进入状态栏或导航栏区域。")
                 }
-            }
-            Button(onClick = { safeDrawing = !safeDrawing }) {
-                Text(if (safeDrawing) "移除安全区域留白" else "应用 safeDrawing 留白")
             }
             Text(
                 if (safeDrawing) "当前：交互内容避开系统栏，背景仍覆盖整屏。"
@@ -354,7 +360,7 @@ private fun DemoSurface(content: @Composable ColumnScope.() -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(
             modifier = Modifier.padding(16.dp),

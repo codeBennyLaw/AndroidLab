@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import com.google.android.material.color.DynamicColors
 
 class AndroidLabApplication : Application() {
     lateinit var container: AppContainer
@@ -14,6 +15,7 @@ class AndroidLabApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        DynamicColors.applyToActivitiesIfAvailable(this)
         container = AppContainer(this)
     }
 }
