@@ -8,6 +8,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.example.androidlab.core.ui.LabMotion
 import com.example.androidlab.core.ui.LocalMotionEnabled
 import androidx.compose.foundation.layout.*
@@ -58,6 +59,8 @@ fun HomeScreen(
 ) {
     var destination by rememberSaveable { mutableIntStateOf(initialTab.ordinal) }
     val motion = LocalMotionEnabled.current
+    val appBarStates = listOf(rememberTopAppBarState(), rememberTopAppBarState(), rememberTopAppBarState())
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(appBarStates[destination])
     val stateHolder = rememberSaveableStateHolder()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -87,10 +90,11 @@ fun HomeScreen(
         },
     ) {
         Scaffold(
+            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
             snackbarHost = { SnackbarHost(snackbar) },
             contentWindowInsets = WindowInsets.safeDrawing,
             topBar = {
-                TopAppBar(title = {
+                TopAppBar(scrollBehavior = scrollBehavior, title = {
                     AnimatedContent(targetState = destination, transitionSpec = { LabMotion.content(motion) }, label = "destination-title") { target -> Text(titles[target]) }
                 }, actions = {
                     Text("AndroidLab", style = MaterialTheme.typography.labelLarge,

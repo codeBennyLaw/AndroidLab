@@ -23,6 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
@@ -176,9 +178,11 @@ fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson:
 
 @Composable
 private fun NextLessonCard(lesson: Lesson, started: Boolean, isScrolling: () -> Boolean, onOpenLesson: (String) -> Unit) {
+    val compactHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() < 480.dp }
     Card(shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-        Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.fillMaxWidth().padding(if (compactHeight) 16.dp else 24.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compactHeight) 8.dp else 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary) {
@@ -186,11 +190,12 @@ private fun NextLessonCard(lesson: Lesson, started: Boolean, isScrolling: () -> 
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.next_lesson), style = MaterialTheme.typography.labelLarge)
+                    if (compactHeight) Text(lesson.title, style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.lesson_meta, lesson.difficulty.label, lesson.estimatedMinutes),
                         style = MaterialTheme.typography.bodySmall)
                 }
             }
-            Text(lesson.title, style = MaterialTheme.typography.titleLarge)
+            if (!compactHeight) Text(lesson.title, style = MaterialTheme.typography.titleLarge)
             Button(onClick = { onOpenLesson(lesson.id) }, modifier = Modifier.testTag("next-lesson")) {
                 Text(stringResource(if (started) R.string.continue_learning else R.string.start_learning))
                 Spacer(Modifier.width(8.dp))

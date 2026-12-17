@@ -1,6 +1,9 @@
 package com.example.androidlab
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import com.example.androidlab.core.ui.LocalMotionEnabled
+import com.example.androidlab.core.ui.LocalAmbientMotionEnabled
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
@@ -69,5 +72,40 @@ fun ProfilePreview() {
         HomeScreen(HomeUiState(lessons = LessonCatalog.all, totalLessonCount = LessonCatalog.all.size,
             learnedLessonIds = setOf("studio-first-app")),
             "调试版", {}, {}, {}, {}, { _, _ -> }, {}, initialTab = HomeTab.PROFILE)
+    }
+}
+
+@PreviewTest
+@Preview(name = "Small phone", widthDp = 375, heightDp = 812, locale = "zh")
+@Preview(name = "Phone landscape", widthDp = 812, heightDp = 375, locale = "zh")
+@Preview(name = "RTL", widthDp = 411, heightDp = 891, locale = "ar")
+@Composable
+fun CompactRoadmapPreview() {
+    AndroidLabTheme(dynamicColor = false) {
+        HomeScreen(HomeUiState(lessons = LessonCatalog.all, totalLessonCount = LessonCatalog.all.size),
+            "调试版", {}, {}, {}, {}, { _, _ -> }, {})
+    }
+}
+
+@PreviewTest
+@Preview(name = "Dark phone", widthDp = 375, heightDp = 812, locale = "zh")
+@Preview(name = "Dark landscape", widthDp = 812, heightDp = 375, locale = "zh")
+@Composable
+fun DarkLibraryPreview() {
+    AndroidLabTheme(darkTheme = true, dynamicColor = false) {
+        HomeScreen(HomeUiState(lessons = LessonCatalog.all, totalLessonCount = LessonCatalog.all.size),
+            "调试版", {}, {}, {}, {}, { _, _ -> }, {}, initialTab = HomeTab.LABS)
+    }
+}
+
+@PreviewTest
+@Preview(name = "Reduced motion", widthDp = 375, heightDp = 812, locale = "zh")
+@Composable
+fun ReducedMotionPreview() {
+    AndroidLabTheme(dynamicColor = false) {
+        CompositionLocalProvider(LocalMotionEnabled provides false, LocalAmbientMotionEnabled provides false) {
+            HomeScreen(HomeUiState(lessons = LessonCatalog.all, totalLessonCount = LessonCatalog.all.size),
+                "调试版", {}, {}, {}, {}, { _, _ -> }, {})
+        }
     }
 }
