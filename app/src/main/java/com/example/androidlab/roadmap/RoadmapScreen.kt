@@ -1,178 +1,138 @@
 package com.example.androidlab.roadmap
 
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.ui.graphics.graphicsLayer
-import com.example.androidlab.core.ui.LabMotion
-import com.example.androidlab.core.ui.LocalMotionEnabled
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.example.androidlab.R
+import com.example.androidlab.core.ui.*
 import com.example.androidlab.model.Lesson
 
+class RoadmapUiState(val expanded: MutableState<List<String>>, val sheet: MutableState<String?>) {
+    fun expandAll() { expanded.value = LearningRoadmap.stages.map { it.id } }
+    fun toggle(id: String) { expanded.value = if (id in expanded.value) expanded.value - id else expanded.value + id }
+}
+
 @Composable
-fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson: (String) -> Unit) {
+fun rememberRoadmapState(learnedIds: Set<String>): RoadmapUiState {
+    val initial = LearningRoadmap.nextLesson(learnedIds)?.let { LearningRoadmap.stageFor(it.id)?.id } ?: LearningRoadmap.stages.first().id
+    val expanded = rememberSaveable { mutableStateOf(listOf(initial)) }
+    val sheet = rememberSaveable { mutableStateOf<String?>(null) }
+    return remember(expanded, sheet) { RoadmapUiState(expanded, sheet) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson: (String) -> Unit,
+    state: RoadmapUiState = rememberRoadmapState(learnedIds), selectedLessonId: String? = null) {
     val next = remember(learnedIds) { LearningRoadmap.nextLesson(learnedIds) }
-    val initialStage = next?.let { LearningRoadmap.stageFor(it.id)?.id } ?: LearningRoadmap.stages.first().id
-    var expandedStages by rememberSaveable { mutableStateOf(listOf(initialStage)) }
-    var pendingTopicId by rememberSaveable { mutableStateOf<String?>(null) }
-    var showCoverage by rememberSaveable { mutableStateOf(false) }
-    val uriHandler = LocalUriHandler.current
-    val listState = rememberLazyListState()
     val motion = LocalMotionEnabled.current
-    Column(Modifier.widthIn(max = 840.dp).fillMaxSize()
-        .padding(top = padding.calculateTopPadding()).consumeWindowInsets(padding)) {
-        Row(Modifier.fillMaxWidth().testTag("fixed-roadmap-controls").padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { showCoverage = true }, modifier = Modifier.weight(1f)) {
-                Icon(Icons.Outlined.Info, null, Modifier.size(20.dp))
-                Text(stringResource(R.string.coverage_short, LearningRoadmap.topics.count { it.lessonId != null }, LearningRoadmap.topics.size),
-                    Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelLarge)
-            }
-            IconButton(onClick = { expandedStages = LearningRoadmap.stages.map { it.id } }) {
-                Icon(Icons.Outlined.UnfoldMore, stringResource(R.string.expand_all))
-            }
-            IconButton(onClick = { expandedStages = emptyList() }) {
-                Icon(Icons.Outlined.UnfoldLess, stringResource(R.string.collapse_all))
+    val uri = LocalUriHandler.current
+    LazyColumn(Modifier.widthIn(max = 840.dp).fillMaxSize().consumeWindowInsets(padding).testTag("roadmap-tree"),
+        contentPadding = PaddingValues(16.dp, padding.calculateTopPadding() + 12.dp, 16.dp, padding.calculateBottomPadding() + 24.dp)) {
+        item(key = "intro", contentType = "intro") {
+            Column(Modifier.animateItem(LabMotion.effects(motion), LabMotion.spatial(motion), LabMotion.effects(motion)), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.roadmap_headline), style = MaterialTheme.typography.headlineSmall)
+                if (next != null) NextLessonCard(next, learnedIds.isNotEmpty(), onOpenLesson)
+                else Text(stringResource(R.string.available_completed))
             }
         }
-        HorizontalDivider()
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxWidth().weight(1f).testTag("roadmap-tree"),
-            contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, padding.calculateBottomPadding() + 24.dp),
-        ) {
-            item(key = "intro", contentType = "intro") {
-                Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(R.string.roadmap_headline), style = MaterialTheme.typography.headlineSmall)
-                    if (next != null) NextLessonCard(next, learnedIds.isNotEmpty(), onOpenLesson)
-                    else Text(stringResource(R.string.available_completed), style = MaterialTheme.typography.titleMedium)
-                }
-            }
         LearningRoadmap.stages.forEachIndexed { index, stage ->
-            val expanded = stage.id in expandedStages
+            val expanded = stage.id in state.expanded.value
             item(key = "stage-${stage.id}", contentType = "stage") {
-                val expandedDescription = stringResource(if (expanded) R.string.expanded else R.string.collapsed)
-                val arrow by animateFloatAsState(if (expanded) 180f else 0f, LabMotion.spatial(motion), label = "stage-arrow")
-                OutlinedCard(
-                    onClick = { expandedStages = if (expanded) expandedStages - stage.id else expandedStages + stage.id },
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("stage-${stage.id}")
-                        .semantics { stateDescription = expandedDescription },
-
-                ) {
-                    ListItem(
-                        supportingContent = {
-                            Text(stringResource(R.string.stage_counts,
-                                stage.topics.count { it.lessonId in learnedIds },
-                                stage.topics.count { it.lessonId != null }, stage.topics.size))
-                        },
+                val arrow = animateFloatAsState(if (expanded) 180f else 0f, LabMotion.spatial(motion), label = "stage-arrow")
+                val bottom = animateDpAsState(if (expanded) 4.dp else 20.dp, LabMotion.spatial(motion), label = "group-corner")
+                val description = stringResource(if (expanded) R.string.expanded else R.string.collapsed)
+                Surface(onClick = { state.toggle(stage.id) },
+                    modifier = Modifier.fillMaxWidth().animateItem(LabMotion.effects(motion), LabMotion.spatial(motion), LabMotion.effects(motion))
+                        .padding(top = 16.dp, bottom = 2.dp).testTag("stage-${stage.id}").semantics { stateDescription = description }
+                        .graphicsLayer { shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp,
+                            bottomStart = bottom.value.coerceAtLeast(0.dp), bottomEnd = bottom.value.coerceAtLeast(0.dp)); clip = true },
+                    color = MaterialTheme.colorScheme.surfaceContainer) {
+                    ListItem(content = { Text(stage.title, style = MaterialTheme.typography.titleMedium) },
+                        supportingContent = { Text(stringResource(R.string.stage_counts, stage.topics.count { it.lessonId in learnedIds }, stage.topics.count { it.lessonId != null }, stage.topics.size)) },
                         leadingContent = { Text("%02d".format(index + 1), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium) },
-                        trailingContent = { Icon(Icons.Outlined.ExpandMore, null, Modifier.graphicsLayer { rotationZ = arrow }) },
-                        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    ) { Text(stage.title, style = MaterialTheme.typography.titleMedium) }
+                        trailingContent = { Icon(Icons.Outlined.ExpandMore, null, Modifier.graphicsLayer { rotationZ = arrow.value }) },
+                        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer))
                 }
             }
             if (expanded) {
                 item(key = "outcome-${stage.id}", contentType = "outcome") {
-                    Column(Modifier.padding(start = 24.dp, top = 16.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stage.outcome, style = MaterialTheme.typography.bodyMedium)
-                        if (stage.prerequisites.isNotEmpty()) {
-                            val names = stage.prerequisites.map { id -> LearningRoadmap.stages.first { it.id == id }.title }
-                            Text(stringResource(R.string.prerequisite_stages, names.joinToString("、")), style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Surface(Modifier.fillMaxWidth().animateItem(LabMotion.effects(motion), LabMotion.spatial(motion), LabMotion.effects(motion)).padding(bottom = 2.dp),
+                        shape = RoundedCornerShape(4.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(stage.outcome, style = MaterialTheme.typography.bodyMedium)
+                            if (stage.prerequisites.isNotEmpty()) Text(stringResource(R.string.prerequisite_stages,
+                                stage.prerequisites.joinToString("、") { id -> LearningRoadmap.stages.first { it.id == id }.title }),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
-                itemsIndexed(stage.topics, key = { _, topic -> "topic-${topic.id}" }, contentType = { _, _ -> "topic" }) { topicIndex, topic ->
+                itemsIndexed(stage.topics, key = { _, topic -> "topic-${topic.id}" }, contentType = { _, _ -> "topic" }) { index, topic ->
                     val lesson = LearningRoadmap.lessonFor(topic)
-                    val learned = lesson?.id in learnedIds
-                    val status = stringResource(when {
-                        learned -> R.string.learned
-                        lesson == null -> R.string.planned
-                        lesson.isInteractive -> R.string.interactive
-                        else -> R.string.reading
-                    })
-                    val line = MaterialTheme.colorScheme.outlineVariant
-                    val label = if (lesson != null) "${lesson.difficulty.label} · ${lesson.estimatedMinutes} min · $status" else status
-                    TextButton(
-                        onClick = { if (lesson != null) onOpenLesson(lesson.id) else pendingTopicId = topic.id },
-                        modifier = Modifier.fillMaxWidth().testTag("topic-${topic.id}").drawBehind {
-                            val x = if (layoutDirection == LayoutDirection.Ltr) 24.dp.toPx() else size.width - 24.dp.toPx()
-                            drawLine(line, Offset(x, 0f), Offset(x, if (topicIndex == stage.topics.lastIndex) size.height / 2 else size.height), 1.dp.toPx())
-                            val end = if (layoutDirection == LayoutDirection.Ltr) x + 16.dp.toPx() else x - 16.dp.toPx()
-                            drawLine(line, Offset(x, size.height / 2), Offset(end, size.height / 2), 1.dp.toPx())
-                        },
-                        contentPadding = PaddingValues(start = 48.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
-                        shape = MaterialTheme.shapes.medium,
-                    ) {
-                        Icon(when {
-                            learned -> Icons.Outlined.CheckCircle
-                            lesson == null -> Icons.Outlined.Schedule
-                            lesson.isInteractive -> Icons.Outlined.Science
-                            else -> Icons.AutoMirrored.Outlined.MenuBook
-                        }, null, Modifier.size(20.dp), tint = if (learned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                        Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(topic.title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyLarge)
-                            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+                    val learned = topic.lessonId in learnedIds
+                    val status = stringResource(when { learned -> R.string.learned; lesson == null -> R.string.planning; lesson.isInteractive -> R.string.interactive; else -> R.string.reading })
+                    val track = if (learned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                    Surface(onClick = { if (lesson != null) onOpenLesson(lesson.id) else state.sheet.value = topic.id },
+                        modifier = Modifier.fillMaxWidth().animateItem(LabMotion.effects(motion), LabMotion.spatial(motion), LabMotion.effects(motion)).padding(bottom = 2.dp).testTag("topic-${topic.id}"),
+                        shape = RoundedCornerShape(4.dp), color = if (topic.lessonId == selectedLessonId) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow) {
+                        ListItem(content = { Text(topic.title) },
+                            supportingContent = { Text(if (lesson != null) stringResource(R.string.lesson_topic_meta, lesson.difficulty.label, lesson.estimatedMinutes, status) else status) },
+                            leadingContent = { Box(Modifier.width(20.dp).heightIn(min = 56.dp).drawBehind {
+                                val x = size.width / 2
+                                drawLine(track.copy(alpha = .5f), Offset(x, 0f), Offset(x, if (index == stage.topics.lastIndex) size.height / 2 else size.height), 2.dp.toPx())
+                                drawCircle(track, 4.dp.toPx(), Offset(x, size.height / 2))
+                            }) },
+                            trailingContent = { if (lesson == null) Badge(containerColor = MaterialTheme.colorScheme.secondaryContainer) { Text(stringResource(R.string.planning), Modifier.padding(4.dp)) }
+                                else Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null) },
+                            colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent))
                     }
                 }
                 item(key = "reference-${stage.id}", contentType = "reference") {
-                    TextButton(onClick = { uriHandler.openUri(stage.referenceUrl) }, modifier = Modifier
-                        .padding(start = 36.dp, bottom = 12.dp)) {
-                        Text(stringResource(R.string.official_reference))
+                    Surface(Modifier.fillMaxWidth().animateItem(LabMotion.effects(motion), LabMotion.spatial(motion), LabMotion.effects(motion)),
+                        shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 20.dp, bottomEnd = 20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                        TextButton(onClick = { uri.openUri(stage.referenceUrl) }) { Text(stringResource(R.string.official_reference)) }
                     }
                 }
             }
         }
     }
-    }
-    if (showCoverage) {
-        AlertDialog(onDismissRequest = { showCoverage = false },
-            title = { Text(stringResource(R.string.coverage_title)) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text(stringResource(R.string.coverage_counts, LearningRoadmap.stages.size, LearningRoadmap.topics.size,
-                        LearningRoadmap.topics.count { it.lessonId != null }, LearningRoadmap.topics.count { it.lessonId == null }))
-                    Text(stringResource(R.string.coverage_note))
-                    Text(stringResource(R.string.roadmap_intro))
-                }
-            }, confirmButton = { TextButton(onClick = { showCoverage = false }) { Text(stringResource(R.string.done)) } })
-    }
-    val topic = pendingTopicId?.let { id -> LearningRoadmap.topics.firstOrNull { it.id == id } }
-    if (topic != null) {
-        AlertDialog(onDismissRequest = { pendingTopicId = null },
-            icon = { Icon(Icons.Outlined.Schedule, null) }, title = { Text(topic.title) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    Text(stringResource(R.string.planned_explanation))
-                    Text(stringResource(R.string.topic_scope), style = MaterialTheme.typography.titleSmall); Text(topic.scope)
-                    Text(stringResource(R.string.checkpoint), style = MaterialTheme.typography.titleSmall); Text(topic.checkpoint)
-                }
-            },
-            confirmButton = { TextButton(onClick = { pendingTopicId = null }) { Text(stringResource(R.string.done)) } })
+    val sheet = state.sheet.value
+    if (sheet != null) ModalBottomSheet(onDismissRequest = { state.sheet.value = null }) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (sheet == "coverage") {
+                Text(stringResource(R.string.coverage_title), style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.coverage_counts, LearningRoadmap.stages.size, LearningRoadmap.topics.size,
+                    LearningRoadmap.topics.count { it.lessonId != null }, LearningRoadmap.topics.count { it.lessonId == null }))
+                Text(stringResource(R.string.coverage_note)); Text(stringResource(R.string.roadmap_intro))
+            } else LearningRoadmap.topics.firstOrNull { it.id == sheet }?.let {
+                Text(it.title, style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.planned_explanation))
+                Text(stringResource(R.string.topic_scope), style = MaterialTheme.typography.titleMedium); Text(it.scope)
+                Text(stringResource(R.string.checkpoint), style = MaterialTheme.typography.titleMedium); Text(it.checkpoint)
+            }
+            Button(onClick = { state.sheet.value = null }, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.done)) }
+        }
     }
 }
 

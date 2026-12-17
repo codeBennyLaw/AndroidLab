@@ -23,7 +23,7 @@ fun LabTooltip(label: String, content: @Composable () -> Unit) {
 @Composable
 fun LabIconButton(icon: ImageVector, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     LabTooltip(label) {
-        IconButton(onClick, modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) { Icon(icon, label) }
+        IconButton(onClick, modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).labFocusRing(MaterialTheme.colorScheme.primary)) { Icon(icon, label) }
     }
 }
 
@@ -45,4 +45,10 @@ fun AnimatedNumber(value: Int, modifier: Modifier = Modifier, style: TextStyle =
             (slideOutVertically(LabMotion.spatial(motion)) { -direction * it / 2 } + fadeOut(LabMotion.effects(motion))))
             .using(SizeTransform(clip = false))
     }, label = "number") { Text(text(it), style = style) }
+}
+
+@Composable
+fun LabSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val haptic = rememberToggleHaptic()
+    Switch(checked, { haptic(it); onCheckedChange(it) }, modifier)
 }

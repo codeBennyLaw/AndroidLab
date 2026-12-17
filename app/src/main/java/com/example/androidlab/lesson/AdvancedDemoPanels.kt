@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.androidlab.core.ui.LabSwitch
 import com.example.androidlab.core.ui.LabMotion
 import com.example.androidlab.core.ui.LocalMotionEnabled
 import com.example.androidlab.demo.compose.FlowCombineViewModel
@@ -28,7 +29,7 @@ fun MaterialMotionPanel() {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("原生圆角与弹簧过渡", Modifier.weight(1f))
-            Switch(checked = rounded, onCheckedChange = { rounded = it }, modifier = Modifier.testTag("motion-switch"))
+            LabSwitch(checked = rounded, onCheckedChange = { rounded = it }, modifier = Modifier.testTag("motion-switch"))
         }
         Box(Modifier.fillMaxWidth().height(128.dp), contentAlignment = Alignment.Center) {
             Surface(shape = RoundedCornerShape(radius.coerceAtLeast(0.dp)), color = color, modifier = Modifier.size(104.dp).testTag("motion-sample")) {
@@ -51,7 +52,7 @@ fun FlowCombinePanel(model: FlowCombineViewModel = viewModel()) {
             modifier = Modifier.fillMaxWidth().testTag("flow-query"))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("只显示不超过 4 个字母的名称", Modifier.weight(1f))
-            Switch(checked = shortOnly, onCheckedChange = model::setShortOnly)
+            LabSwitch(checked = shortOnly, onCheckedChange = model::setShortOnly)
         }
         Text("query + shortOnly → combine → UI", style = MaterialTheme.typography.labelLarge)
         Text(if (matches.isEmpty()) "没有匹配结果" else matches.joinToString(" · "), modifier = Modifier.testTag("flow-results"))

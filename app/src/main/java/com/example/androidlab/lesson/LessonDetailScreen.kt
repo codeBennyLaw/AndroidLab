@@ -22,6 +22,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
@@ -69,6 +73,24 @@ import androidx.compose.animation.AnimatedContent
 import com.example.androidlab.core.ui.LabMotion
 import com.example.androidlab.core.ui.LocalMotionEnabled
 
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import com.example.androidlab.core.ui.*
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LessonDetailScreen(
@@ -81,54 +103,82 @@ fun LessonDetailScreen(
     onClearLifecycle: () -> Unit,
     onAddLabNote: (String) -> Unit,
     onDeleteLabNote: (Long) -> Unit,
+    showBack: Boolean = true,
 ) {
     val context = LocalContext.current
-    var selectedTab by rememberSaveable(lesson.id) { mutableIntStateOf(0) }
-    val stateHolder = rememberSaveableStateHolder()
     val motion = LocalMotionEnabled.current
-    Scaffold(
-        contentWindowInsets = WindowInsets.safeDrawing,
+    val pager = rememberPagerState(pageCount = { 3 })
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
+    val haptic = rememberToggleHaptic()
+    val currentToggle by rememberUpdatedState(onToggleLearned)
+    var feedbackJob by remember { mutableStateOf<Job?>(null) }
+    val undo = stringResource(R.string.undo)
+    val markedMessage = stringResource(if (isLearned) R.string.unmarked_feedback else R.string.marked_feedback)
+    val copiedMessage = stringResource(R.string.code_copied)
+    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val labels = listOf(stringResource(R.string.overview), stringResource(if (lesson.isInteractive) R.string.interactive else R.string.reading), stringResource(R.string.practice))
+    Scaffold(modifier = Modifier.onPreviewKeyEvent {
+            if (it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 0 && it.isCtrlPressed && it.key == Key.Tab) {
+                val next = (pager.currentPage + if (it.isShiftPressed) 2 else 1) % 3
+                scope.launch { pager.animateScrollToPage(next) }; true
+            } else false
+        }.nestedScroll(scroll.nestedScrollConnection), contentWindowInsets = WindowInsets.safeDrawing,
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            Column {
-                TopAppBar(
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.back))
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                LargeTopAppBar(scrollBehavior = scroll,
+                    navigationIcon = { if (showBack) LabIconButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back), onClick = onBack) },
+                    title = { Text(lesson.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                    actions = {
+                        val label = stringResource(if (isLearned) R.string.unmark_learned else R.string.mark_learned)
+                        LabTooltip(label) {
+                            FilledTonalIconToggleButton(isLearned, {
+                                haptic(it); currentToggle()
+                                feedbackJob?.cancel(); snackbar.currentSnackbarData?.dismiss()
+                                feedbackJob = scope.launch {
+                                    if (snackbar.showSnackbar(markedMessage, undo) == SnackbarResult.ActionPerformed) { haptic(!it); currentToggle() }
+                                }
+                            }) {
+                                AnimatedContent(isLearned, transitionSpec = { LabMotion.content(motion) }, label = "detail-completed") {
+                                    Icon(if (it) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked, label)
+                                }
+                            }
                         }
-                    },
-                    title = { Text(lesson.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                )
-                PrimaryScrollableTabRow(selectedTabIndex = selectedTab, edgePadding = 16.dp) {
-                    listOf(stringResource(R.string.overview), stringResource(if (lesson.isInteractive) R.string.interactive else R.string.reading),
-                        stringResource(R.string.practice)).forEachIndexed { index, label ->
-                        Tab(selected = selectedTab == index, onClick = { selectedTab = index }, text = { Text(label, maxLines = 1) })
+                    })
+                PrimaryTabRow(selectedTabIndex = pager.currentPage, modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth(), indicator = {
+                    TabRowDefaults.PrimaryIndicator(modifier = Modifier.tabIndicatorLayout { measurable, constraints, positions ->
+                        val current = pager.currentPage
+                        val fraction = pager.currentPageOffsetFraction
+                        val next = (current + if (fraction >= 0) 1 else -1).coerceIn(0, 2)
+                        val x = positions[current].left + (positions[next].left - positions[current].left) * abs(fraction)
+                        val width = positions[current].width
+                        val indicatorWidth = 24.dp.roundToPx()
+                        val placeable = measurable.measure(constraints.copy(minWidth = indicatorWidth, maxWidth = indicatorWidth))
+                        layout(constraints.maxWidth, placeable.height) {
+                            placeable.placeRelative((x + (width - 24.dp) / 2).roundToPx(), 0)
+                        }
+                    })
+                }) {
+                    labels.forEachIndexed { index, label ->
+                        Tab(pager.currentPage == index, onClick = { scope.launch { pager.animateScrollToPage(index) } },
+                            text = { Text(label, maxLines = 2, textAlign = TextAlign.Center) })
                     }
                 }
             }
-        },
-    ) { padding ->
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            stateHolder.SaveableStateProvider("${lesson.id}-$selectedTab") {
-                    LazyColumn(
-                        modifier = Modifier
-                            .widthIn(max = 840.dp)
-                            .fillMaxSize()
-                            .consumeWindowInsets(padding),
-                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp,
-                            top = padding.calculateTopPadding() + 16.dp, bottom = padding.calculateBottomPadding() + 32.dp),
-                        verticalArrangement = Arrangement.spacedBy(18.dp),
-                    ) {
-                        if (selectedTab == 0) {
+        }) { padding ->
+        HorizontalPager(pager, modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).testTag("lesson-pager"), key = { it },
+            verticalAlignment = Alignment.Top) { page ->
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                LazyColumn(state = rememberLazyListState(), modifier = Modifier.widthIn(max = 840.dp).fillMaxSize(),
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 32.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                        if (page == 0) {
                             item(key = "intro", contentType = "intro") {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(lesson.category.label, color = MaterialTheme.colorScheme.secondary)
                                     Text(
-                                        lesson.title,
-                                        style = MaterialTheme.typography.headlineSmall,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                    Text(
-                                        "${lesson.difficulty.label} · 约 ${lesson.estimatedMinutes} 分钟",
+                                        stringResource(R.string.lesson_time, lesson.difficulty.label, lesson.estimatedMinutes),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                     Text(
@@ -136,21 +186,14 @@ fun LessonDetailScreen(
                                         style = MaterialTheme.typography.labelLarge,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
-                                    OutlinedButton(onClick = onToggleLearned) {
-                                        Icon(Icons.Outlined.Check, contentDescription = null)
-                                        Spacer(Modifier.width(8.dp))
-                                        AnimatedContent(targetState = isLearned, transitionSpec = { LabMotion.content(motion) }, label = "lesson-completion") { completed ->
-                                            Text(stringResource(if (completed) R.string.unmark_learned else R.string.mark_learned))
-                                        }
-                                    }
                                 }
                             }
-                            item(key = "objective", contentType = "text") { DetailSection("学习目标", lesson.objective) }
-                            item(key = "prerequisites", contentType = "text") { DetailSection("前置知识", lesson.prerequisites) }
-                            item(key = "apis", contentType = "bullets") { BulletSection("涉及的 Android API", lesson.apis) }
-                            item(key = "steps", contentType = "numbered") { NumberedSection(if (lesson.isInteractive) "运行步骤" else "独立练习步骤", lesson.steps) }
+                            item(key = "objective", contentType = "text") { DetailSection(stringResource(R.string.lesson_objective), lesson.objective) }
+                            item(key = "prerequisites", contentType = "text") { DetailSection(stringResource(R.string.lesson_prerequisites), lesson.prerequisites) }
+                            item(key = "apis", contentType = "bullets") { BulletSection(stringResource(R.string.lesson_apis), lesson.apis) }
+                            item(key = "steps", contentType = "numbered") { NumberedSection(if (lesson.isInteractive) stringResource(R.string.run_steps) else stringResource(R.string.guide_steps), lesson.steps) }
                         }
-                        if (selectedTab == 1) {
+                        if (page == 1) {
                             item(key = "demo-title", contentType = "heading") { SectionTitle(if (lesson.isInteractive) "交互实验" else "代码导读") }
                             item(key = "demo", contentType = "demo") {
                                 when (lesson.demoType) {
@@ -198,25 +241,25 @@ fun LessonDetailScreen(
                                         fadeInSpec = LabMotion.effects(motion), placementSpec = LabMotion.effects(motion), fadeOutSpec = LabMotion.effects(motion)))
                                 }
                             }
-                            lesson.codeExample?.let { example -> item(key = "code", contentType = "code") { CodeExampleSection(example) } }
-                            item(key = "notes", contentType = "bullets") { BulletSection("关键代码说明", lesson.codeNotes) }
+                            lesson.codeExample?.let { example -> item(key = "code", contentType = "code") { CodeExampleSection(example) { scope.launch { snackbar.showSnackbar(copiedMessage) } } } }
+                            item(key = "notes", contentType = "bullets") { BulletSection(stringResource(R.string.code_notes), lesson.codeNotes) }
                             item(key = "source", contentType = "source") {
                                 Surface(
                                     shape = MaterialTheme.shapes.large,
                                     color = MaterialTheme.colorScheme.secondaryContainer,
                                 ) {
                                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text("源码提示", fontWeight = FontWeight.Bold)
+                                        Text(stringResource(R.string.source_hint), fontWeight = FontWeight.Bold)
                                         Text(lesson.sourceHint)
                                     }
                                 }
                             }
                         }
-                        if (selectedTab == 2) {
+                        if (page == 2) {
                             item(key = "faq", contentType = "faq") { FaqSection(lesson.faq) }
-                            item(key = "exercises", contentType = "bullets") { BulletSection("可以尝试的练习", lesson.exercises) }
+                            item(key = "exercises", contentType = "bullets") { BulletSection(stringResource(R.string.lesson_exercises), lesson.exercises) }
                         }
-                    }
+                }
             }
         }
     }
@@ -228,22 +271,10 @@ private fun SectionTitle(title: String) {
 }
 
 @Composable
-private fun CodeExampleSection(example: String) {
+private fun CodeExampleSection(example: String, onCopied: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("关键代码", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) {
-            Text(
-                text = example,
-                modifier = Modifier.horizontalScroll(rememberScrollState()).padding(14.dp),
-                fontFamily = FontFamily.Monospace,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        Text(stringResource(R.string.key_code), style = MaterialTheme.typography.titleMedium)
+        CodeBlock(example, onCopied)
     }
 }
 
@@ -312,9 +343,8 @@ private fun LifecycleDemoPanel(events: List<LifecycleEvent>, onClear: () -> Unit
                     Text("最近的回调", fontWeight = FontWeight.Bold)
                     Text("日志保存在本机 SQLite", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                IconButton(onClick = onClear) {
-                    Icon(Icons.Outlined.DeleteSweep, contentDescription = "清空生命周期日志")
-                }
+                val feedback = rememberToggleHaptic()
+                LabIconButton(Icons.Outlined.DeleteSweep, stringResource(R.string.clear_lifecycle)) { feedback(false); onClear() }
             }
             if (events.isEmpty()) {
                 Text("暂时没有日志，旋转屏幕或切换后台试试。")
@@ -339,6 +369,7 @@ private fun LifecycleDemoPanel(events: List<LifecycleEvent>, onClear: () -> Unit
 
 @Composable
 private fun ComposeBasicsPanel() {
+    val haptic = rememberToggleHaptic()
     val motion = LocalMotionEnabled.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -350,12 +381,10 @@ private fun ComposeBasicsPanel() {
             var count by rememberSaveable { mutableIntStateOf(0) }
             var input by rememberSaveable { mutableStateOf("") }
             var items by rememberSaveable { mutableStateOf(listOf("观察一次重组")) }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = { count-- }) { Text("−") }
-                AnimatedContent(targetState = count, transitionSpec = { LabMotion.content(motion) }, label = "compose-counter") { value ->
-                    Text("$value", modifier = Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge)
-                }
-                Button(onClick = { count++ }) { Text("+") }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                LabTooltip(stringResource(R.string.decrease)) { FilledTonalIconButton(onClick = { haptic(false); count-- }) { Icon(Icons.Rounded.Remove, stringResource(R.string.decrease)) } }
+                AnimatedNumber(count, Modifier.widthIn(min = 48.dp), MaterialTheme.typography.titleLarge)
+                LabTooltip(stringResource(R.string.add)) { FilledTonalIconButton(onClick = { haptic(true); count++ }) { Icon(Icons.Rounded.Add, stringResource(R.string.add)) } }
             }
             androidx.compose.material3.OutlinedTextField(
                 value = input,

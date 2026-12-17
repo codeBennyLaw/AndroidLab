@@ -1,6 +1,12 @@
 package com.example.androidlab.lesson
 
 import android.Manifest
+import com.example.androidlab.R
+import com.example.androidlab.core.ui.*
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -119,7 +125,7 @@ fun CodeGuidePanel(lesson: Lesson) {
             "本课用代码导读、核心概念和练习建立知识地图；可交互实验会按学习路线逐步补充。",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("约 ${lesson.estimatedMinutes} 分钟")
             Text("·")
             Text(lesson.difficulty.label)
@@ -142,17 +148,16 @@ fun AndroidComponentsPanel(onOpenXml: () -> Unit) {
 @Composable
 fun ViewModelLessonPanel() {
     val motion = LocalMotionEnabled.current
+    val haptic = rememberToggleHaptic()
     val viewModel: StateFlowCounterViewModel = viewModel()
     val count by viewModel.count.collectAsStateWithLifecycle()
     DemoSurface {
-        AnimatedContent(targetState = count, transitionSpec = { LabMotion.content(motion) }, label = "viewmodel-counter") { value ->
-            Text("ViewModel 持有的计数：$value", style = MaterialTheme.typography.titleMedium)
-        }
-        Text("旋转设备后再回来，Activity 重建但这个 ViewModel 状态仍会保留。")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = viewModel::decrement) { Text("−") }
-            Button(onClick = viewModel::increment) { Text("增加") }
-            OutlinedButton(onClick = viewModel::reset) { Text("重置") }
+        Text(stringResource(R.string.viewmodel_counter_note))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            LabTooltip(stringResource(R.string.decrease)) { FilledTonalIconButton(onClick = { haptic(false); viewModel.decrement() }) { Icon(Icons.Rounded.Remove, stringResource(R.string.decrease)) } }
+            AnimatedNumber(count, style = MaterialTheme.typography.titleLarge)
+            LabTooltip(stringResource(R.string.add)) { FilledTonalIconButton(onClick = { haptic(true); viewModel.increment() }) { Icon(Icons.Rounded.Add, stringResource(R.string.add)) } }
+            OutlinedButton(onClick = viewModel::reset) { Text(stringResource(R.string.reset)) }
         }
     }
 }
@@ -214,9 +219,7 @@ fun LabNoteRow(note: LabNote, onDelete: (Long) -> Unit, modifier: Modifier = Mod
     androidx.compose.material3.ListItem(
         modifier = modifier,
         trailingContent = {
-            IconButton(onClick = { onDelete(note.id) }) {
-                Icon(Icons.Outlined.DeleteOutline, contentDescription = "删除笔记：${note.text}")
-            }
+            LabIconButton(Icons.Outlined.DeleteOutline, stringResource(R.string.delete_note_text, note.text)) { onDelete(note.id) }
         },
     ) { Text(note.text) }
 }
@@ -333,10 +336,10 @@ fun EdgeToEdgeDemoScreen(onBack: () -> Unit) {
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             TopAppBar(title = { Text("Insets 实验") }, navigationIcon = {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "返回课程") }
+                LabIconButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back), onClick = onBack)
             }, actions = {
                 Text("安全留白", style = MaterialTheme.typography.labelMedium)
-                Switch(checked = safeDrawing, onCheckedChange = { safeDrawing = it }, modifier = Modifier.padding(horizontal = 12.dp))
+                LabSwitch(checked = safeDrawing, onCheckedChange = { safeDrawing = it }, modifier = Modifier.padding(horizontal = 12.dp))
             })
         },
     ) { padding ->

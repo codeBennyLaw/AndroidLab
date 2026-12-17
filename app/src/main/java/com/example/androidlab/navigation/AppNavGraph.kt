@@ -6,40 +6,43 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.LocalActivity
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
-import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.*
 import androidx.compose.animation.core.animateDp
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
+import androidx.compose.material3.*
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.navigation3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
-import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.runtime.entryProvider
-import androidx.navigation3.runtime.rememberNavBackStack
-import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.runtime.*
+import androidx.navigation3.scene.*
 import androidx.navigation3.ui.NavDisplay
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
+import androidx.navigationevent.NavigationEventTransitionState.InProgress
 import com.example.androidlab.BuildConfig
+import com.example.androidlab.R
 import com.example.androidlab.core.ui.theme.AndroidLabTheme
-import com.example.androidlab.data.LearningRepository
-import com.example.androidlab.data.AppSnapshot
-import com.example.androidlab.data.ThemeMode
+import com.example.androidlab.data.*
 import com.example.androidlab.home.HomeScreen
 import com.example.androidlab.home.HomeViewModel
 import com.example.androidlab.lesson.LessonCatalog
@@ -49,90 +52,137 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object HomeRoute : NavKey
 @Serializable data class LessonRoute(val lessonId: String) : NavKey
+private val LocalPredictiveSession = staticCompositionLocalOf { false }
+private val LocalPredictiveActive = staticCompositionLocalOf { false }
+private val LocalTransitionSettled = staticCompositionLocalOf<() -> Unit> { {} }
 
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun AndroidLabApp(repository: LearningRepository, initialSnapshot: AppSnapshot? = null) {
     val homeViewModel: HomeViewModel = viewModel(factory = HomeViewModelFactory(repository, initialSnapshot))
-    // Search/results do not invalidate the app theme or navigation host on each keystroke.
-    val themeMode by repository.themeMode.collectAsStateWithLifecycle(initialValue = initialSnapshot?.themeMode ?: ThemeMode.SYSTEM)
-    val darkTheme = when (themeMode) {
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-    }
+    val mode by repository.themeMode.collectAsStateWithLifecycle(initialValue = initialSnapshot?.themeMode ?: ThemeMode.SYSTEM)
     val dynamic by repository.dynamicColor.collectAsStateWithLifecycle(initialValue = initialSnapshot?.dynamicColor ?: true)
-    AndroidLabTheme(darkTheme = darkTheme, dynamicColor = dynamic) {
+    val dark = when (mode) { ThemeMode.SYSTEM -> isSystemInDarkTheme(); ThemeMode.LIGHT -> false; ThemeMode.DARK -> true }
+    AndroidLabTheme(darkTheme = dark, dynamicColor = dynamic) {
         val activity = LocalActivity.current as? ComponentActivity
-        LaunchedEffect(darkTheme) {
+        DisposableEffect(activity, dark) {
             activity?.enableEdgeToEdge(
-                statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme },
-                navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme },
-            )
+                statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+                navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark })
             if (Build.VERSION.SDK_INT >= 29) activity?.window?.isNavigationBarContrastEnforced = false
+            onDispose {}
         }
-        val backStack = rememberNavBackStack(HomeRoute)
-        val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
-        val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-        NavDisplay(
-            backStack = backStack,
-            // NavDisplay owns gesture progress/cancellation. Use theme springs for ordinary navigation
-            // because Navigation 3 1.2's default forward/pop animations are 700 ms crossfades.
-            // At the root it leaves back-to-home to Android rather than consuming it for tabs.
-            onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
-            transitionSpec = {
-                (slideInHorizontally(spatial) { it / 12 } + fadeIn(effects)) togetherWith fadeOut(effects)
-            },
-            popTransitionSpec = {
-                fadeIn(effects) togetherWith (slideOutHorizontally(spatial) { it / 12 } + fadeOut(effects))
-            },
-            entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
-            entryProvider = entryProvider {
-                entry<HomeRoute> {
-                    val state by homeViewModel.uiState.collectAsStateWithLifecycle()
-                    Surface(Modifier.fillMaxSize()) {
-                        HomeScreen(state, BuildConfig.BUILD_VARIANT_LABEL,
-                            homeViewModel::setQuery, homeViewModel::setCategory, homeViewModel::setDifficulty,
-                            homeViewModel::setThemeMode, homeViewModel::toggleLearned,
-                            onOpenLesson = { id ->
-                                val route = LessonRoute(id)
-                                if (backStack.lastOrNull() != route) backStack.add(route)
-                            })
+        val stack = rememberNavBackStack(HomeRoute)
+        var homeDestination by rememberSaveable { mutableIntStateOf(0) }
+        var searchRequest by remember { mutableIntStateOf(0) }
+        val graphFocus = remember { FocusRequester() }
+        LaunchedEffect(Unit) { graphFocus.requestFocus() }
+        val keyboardModifier = Modifier.focusRequester(graphFocus).onPreviewKeyEvent { event ->
+            if (event.type != KeyEventType.KeyDown || event.nativeKeyEvent.repeatCount != 0) false
+            else {
+                val number = listOf(Key.One, Key.Two, Key.Three).indexOf(event.key)
+                val search = event.isCtrlPressed && (event.key == Key.K || event.key == Key.F) ||
+                    event.key == Key.Slash && homeDestination != 1 && stack.lastOrNull() == HomeRoute
+                when {
+                    event.isCtrlPressed && number >= 0 || search -> {
+                        while (stack.size > 1) stack.removeLastOrNull()
+                        homeDestination = if (search) 1 else number
+                        if (search) searchRequest++
+                        true
+                    }
+                    event.isCtrlPressed && event.key == Key.Tab && stack.lastOrNull() == HomeRoute -> {
+                        homeDestination = (homeDestination + if (event.isShiftPressed) 2 else 1) % 3; true
+                    }
+                    else -> false
+                }
+            }
+        }.focusable()
+        val strategy = rememberListDetailSceneStrategy<NavKey>()
+        val pop: () -> Unit = { if (stack.size > 1) stack.removeLastOrNull() }
+        val provider: (NavKey) -> NavEntry<NavKey> = entryProvider {
+            entry<HomeRoute>(metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = {
+                Surface(Modifier.fillMaxSize()) {
+                    Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(stringResource(R.string.choose_lesson), style = MaterialTheme.typography.headlineSmall)
+                        Spacer(Modifier.height(12.dp)); Text(stringResource(R.string.choose_lesson_note))
                     }
                 }
-                entry<LessonRoute> { route ->
-                    val lesson = LessonCatalog.all.first { it.id == route.lessonId }
-                    val learnedIds by homeViewModel.learnedLessonIds.collectAsStateWithLifecycle()
-                    val lifecycleEvents = if (lesson.demoType == DemoType.LIFECYCLE) {
-                        repository.lifecycleEvents.collectAsStateWithLifecycle(initialValue = emptyList()).value
-                    } else emptyList()
-                    val labNotes = if (lesson.demoType == DemoType.ROOM_SQLITE) {
-                        repository.labNotes.collectAsStateWithLifecycle(initialValue = emptyList()).value
-                    } else emptyList()
-                    NavigationLessonSurface {
-                        LessonDetailScreen(lesson, lesson.id in learnedIds, lifecycleEvents, labNotes,
-                            onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
-                            onToggleLearned = { homeViewModel.toggleLearned(lesson.id, lesson.id in learnedIds) },
-                            onClearLifecycle = homeViewModel::clearLifecycleLogs,
-                            onAddLabNote = homeViewModel::addLabNote, onDeleteLabNote = homeViewModel::deleteLabNote)
-                    }
+            })) {
+                val state by homeViewModel.uiState.collectAsStateWithLifecycle()
+                val dual = LocalListDetailSceneScope.current != null
+                NavigationSceneSurface(detail = false) {
+                    HomeScreen(state, BuildConfig.BUILD_VARIANT_LABEL,
+                        homeViewModel::setQuery, homeViewModel::setCategory, homeViewModel::setDifficulty,
+                        homeViewModel::setThemeMode, homeViewModel::toggleLearned,
+                        onOpenLesson = { id ->
+                            val route = LessonRoute(id)
+                            if (stack.lastOrNull() != route) {
+                                if (dual && stack.lastOrNull() is LessonRoute) stack[stack.lastIndex] = route else stack.add(route)
+                            }
+                        }, onDynamicColorChange = homeViewModel::setDynamicColor,
+                        onInteractiveOnlyChange = homeViewModel::setInteractiveOnly, onUnlearnedOnlyChange = homeViewModel::setUnlearnedOnly,
+                        selectedLessonId = (stack.lastOrNull() as? LessonRoute)?.lessonId,
+                        externalDestination = homeDestination, externalSearchRequest = searchRequest, onDestinationChange = { homeDestination = it })
                 }
-            },
-        )
+            }
+            entry<LessonRoute>(metadata = ListDetailSceneStrategy.detailPane()) { route ->
+                val lesson = LessonCatalog.all.first { it.id == route.lessonId }
+                val learned by homeViewModel.learnedLessonIds.collectAsStateWithLifecycle()
+                val events = if (lesson.demoType == DemoType.LIFECYCLE) repository.lifecycleEvents.collectAsStateWithLifecycle(initialValue = emptyList()).value else emptyList()
+                val notes = if (lesson.demoType == DemoType.ROOM_SQLITE) repository.labNotes.collectAsStateWithLifecycle(initialValue = emptyList()).value else emptyList()
+                val dual = LocalListDetailSceneScope.current != null
+                NavigationSceneSurface(detail = true) {
+                    LessonDetailScreen(lesson, lesson.id in learned, events, notes, onBack = pop,
+                        onToggleLearned = { homeViewModel.toggleLearned(lesson.id, lesson.id in learned) },
+                        onClearLifecycle = homeViewModel::clearLifecycleLogs, onAddLabNote = homeViewModel::addLabNote,
+                        onDeleteLabNote = homeViewModel::deleteLabNote, showBack = !dual)
+                }
+            }
+        }
+        val entries = rememberDecoratedNavEntries(stack, listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()), provider)
+        val scenes = rememberSceneState(entries, listOf(strategy), onBack = pop)
+        val navigation = rememberNavigationEventState(scenes)
+        NavigationBackHandler(scenes, navigation, onBackCompleted = pop)
+        val predictive by remember(navigation) { derivedStateOf { navigation.transitionState is InProgress } }
+        var predictiveSession by remember { mutableStateOf(false) }
+        LaunchedEffect(predictive) { if (predictive) predictiveSession = true }
+        val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+        val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+        val scale = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+        CompositionLocalProvider(LocalPredictiveSession provides (predictive || predictiveSession), LocalPredictiveActive provides predictive,
+            LocalTransitionSettled provides { if (!predictive) predictiveSession = false }) {
+            NavDisplay(sceneState = scenes, navigationEventState = navigation, modifier = keyboardModifier,
+                transitionSpec = {
+                    ((slideInHorizontally(spatial) { (it * .12f).toInt() } + fadeIn(effects)) togetherWith
+                        (slideOutHorizontally(spatial) { -(it * .08f).toInt() } + fadeOut(effects))).apply { targetContentZIndex = 1f }
+                }, popTransitionSpec = {
+                    ((slideInHorizontally(spatial) { -(it * .08f).toInt() } + fadeIn(effects)) togetherWith
+                        (slideOutHorizontally(spatial) { (it * .12f).toInt() } + fadeOut(effects))).apply { targetContentZIndex = -1f }
+                }, predictivePopTransitionSpec = {
+                    (fadeIn(effects) togetherWith (scaleOut(scale, targetScale = .9f) + fadeOut(effects))).apply { targetContentZIndex = -1f }
+                })
+        }
     }
 }
 
 @Composable
-private fun NavigationLessonSurface(content: @Composable () -> Unit) {
+private fun NavigationSceneSurface(detail: Boolean, content: @Composable () -> Unit) {
+    val transition = LocalNavAnimatedContentScope.current.transition
+    val session = LocalPredictiveSession.current
+    val active = LocalPredictiveActive.current
+    val settled = LocalTransitionSettled.current
     val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.Dp>()
-    val corner = LocalNavAnimatedContentScope.current.transition.animateDp(
-        transitionSpec = { spatial }, label = "destination-corner",
-    ) { state -> if (state == EnterExitState.Visible) 0.dp else 28.dp }
-    // This is part of NavDisplay's seekable transition, so cancelling a system gesture
-    // also reverses the corner without a separate back callback or progress observer.
+    val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    val corner = transition.animateDp({ spatial }, label = "predictive-corner") { if (session && detail && it != EnterExitState.Visible) 28.dp else 0.dp }
+    val scrim = transition.animateFloat({ effects }, label = "axis-scrim") { if (it == EnterExitState.Visible) 0f else .06f }
+    LaunchedEffect(active, transition.isRunning, transition.currentState, transition.targetState) {
+        if (!active && !transition.isRunning && transition.currentState == EnterExitState.Visible && transition.targetState == EnterExitState.Visible) settled()
+    }
     Surface(Modifier.fillMaxSize().graphicsLayer {
-        shape = RoundedCornerShape(corner.value.coerceAtLeast(0.dp))
-        clip = true
-    }, content = content)
+        // Native NavDisplay seeks/reverses this transition. Ordinary Shared Axis navigation stays rectangular.
+        shape = if (session && detail) RoundedCornerShape(corner.value.coerceAtLeast(0.dp)) else RectangleShape
+        clip = session && detail
+    }.drawWithContent { drawContent(); drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = scrim.value.coerceIn(0f, .06f))) }, content = content)
 }
 
 private class HomeViewModelFactory(private val repository: LearningRepository, private val initialSnapshot: AppSnapshot?) : androidx.lifecycle.ViewModelProvider.Factory {

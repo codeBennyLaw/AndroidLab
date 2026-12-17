@@ -72,7 +72,7 @@ class HomeScreenTest {
         val restoration = StateRestorationTester(composeRule)
         restoration.setContent {
             AndroidLabTheme(dynamicColor = false) {
-                RoadmapScreen(emptySet(), PaddingValues(0.dp)) { openedLessonId = it }
+                RoadmapScreen(emptySet(), PaddingValues(0.dp), onOpenLesson = { openedLessonId = it })
             }
         }
         composeRule.onNodeWithTag("roadmap-tree").performScrollToNode(hasTestTag("stage-connectivity"))
