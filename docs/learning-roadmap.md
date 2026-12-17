@@ -1,116 +1,120 @@
 # AndroidLab 学习路线
 
-目标是从 Kotlin 初学者开始，逐步完成传统 XML/View、Jetpack Compose、现代 Android 架构与数据层、联网应用、系统能力和工程发布。课程以 Android 15（API 35）为主要行为基线，并在涉及权限、后台执行和系统窗口时说明版本差异。
+当前路线覆盖原生 Android 开发的主要学习方向，**尚不能称为完整的 Android 全套课程**。共 14 个阶段、68 个知识节点：50 节已有课程（13 个交互实验、37 节代码导读），另有 18 个节点待补课程。
 
-## 如何阅读课程状态
+应用内“学习路线”就是可展开的知识树：阶段显示目标、先修建议与已提供节点数；课程可打开详情，待补节点只展示范围与验收目标。下一步建议按路线顺序选择尚未标记的已有课程，允许自由跳转，不把先修建议当作锁课条件。
 
-- **交互实验**：应用内有可操作的真实功能，并可在课程详情页观察结果。
-- **代码导读**：应用内有目标、步骤、API 解释、常见问题、源码提示和代码片段；该主题的独立可运行实验尚未补齐。
-- 课程路线的存在不代表所有平台 API 都已经做成演示。首页会为每节课标出课程形式和预计时间。
+学习标记、主题和实验笔记由 Room 保存到本机 SQLite；路线展开状态、页签、滚动位置和搜索状态参与页面恢复。课程覆盖数与个人学习进度分别统计；完成全部已有课程也不代表专项节点已完成。
 
-当前目录包含 **28 节课程：13 节交互实验、15 节代码导读**。数据完全保存在本机；演示不依赖远程账号或服务。
+## 知识树
 
-## 阶段 0：Kotlin 入门
+标记：`[实验]` 表示宿主应用可操作；`[导读]` 有讲解、示例与独立练习；`[待补]` 尚无应用内课程。
 
-| 课程 | 形式 | 先掌握什么 |
-| --- | --- | --- |
-| Kotlin 入门：变量、函数与集合 | 交互实验 | `val` / `var`、函数、`filter`、`map`；输入分数并观察集合处理结果 |
-| Kotlin 空安全：可空类型与默认值 | 交互实验 | `String?`、`?.`、`let`、`?:`；对比空输入和有效值 |
-| Kotlin 类型、data class 与集合 | 代码导读 | 数据模型、枚举、sealed 类型和不可变集合 |
+```text
+Android 开发
+├── 01 开发起步
+│   ├── 从零创建并运行第一个应用 [导读]
+│   └── 资源、Manifest 与应用配置 [导读]
+├── 02 Kotlin 与 Java 基础
+│   ├── Kotlin 入门：变量、函数与集合 [实验]
+│   ├── Kotlin 空安全：可空类型与默认值 [实验]
+│   ├── Kotlin 类型、data class 与集合 [导读]
+│   ├── 类、接口、密封类型与对象建模 [导读]
+│   ├── 泛型、高阶函数与扩展函数 [导读]
+│   └── Java 互操作与异常边界 [导读]
+├── 03 Android 运行与组件
+│   ├── Android 组件：Activity 与显式 Intent [实验]
+│   ├── Activity 生命周期 [实验]
+│   ├── App Links、深链与外部导航 [导读]
+│   ├── Service、BroadcastReceiver、ContentProvider 与 Binder [待补]
+│   └── 进程、线程、Looper 与应用启动 [待补]
+├── 04 XML 与 View 技术栈
+│   ├── View 布局、事件与自定义绘制入口 [导读]
+│   ├── XML RecyclerView 列表 [实验]
+│   ├── Fragment、返回栈与页面导航 [导读]
+│   ├── XML 与 Compose 对比 [实验]
+│   └── 自定义 View 与触摸分发进阶 [待补]
+├── 05 Compose 与 Material 设计
+│   ├── Compose 基础 [实验]
+│   ├── Compose 状态、重组与副作用 [导读]
+│   ├── Compose Navigation 与自适应布局 [导读]
+│   ├── Canvas、动画与手势 [导读]
+│   ├── 无障碍、国际化与大字体 [导读]
+│   └── Android 15：边到边与 WindowInsets [实验]
+├── 06 状态、导航与应用架构
+│   ├── ViewModel 与 StateFlow：让状态跨越旋转 [实验]
+│   ├── MVVM 数据流：从点击到 SQLite [实验]
+│   ├── 返回栈、SavedStateHandle 与进程重建 [导读]
+│   ├── 依赖注入与模块边界 [导读]
+│   └── 领域建模、MVI 与模块化权衡 [待补]
+├── 07 协程与响应式数据流
+│   ├── 协程：挂起、进度与取消 [实验]
+│   ├── Flow 的转换、合并与生命周期收集 [导读]
+│   ├── 结构化并发、异常与取消传播 [导读]
+│   └── 并发一致性与通道 [待补]
+├── 08 本地数据与文件
+│   ├── SQL 基础：查询、关联、事务与索引 [导读]
+│   ├── Room 与 SQLite：本地记录的增删查 [实验]
+│   ├── Room 迁移、事务与数据库测试 [导读]
+│   ├── DataStore：保存轻量设置 [导读]
+│   └── 文件、Storage Access Framework 与分享 [导读]
+├── 09 网络与离线优先
+│   ├── HTTP、Retrofit 与离线优先 [导读]
+│   ├── HTTP 状态、错误映射与缓存策略 [导读]
+│   ├── Paging、分页键与列表一致性 [导读]
+│   └── 实时连接、认证与同步冲突 [待补]
+├── 10 Android 15+ 系统与安全
+│   ├── 通知：运行时权限与通知渠道 [实验]
+│   ├── 权限与 Photo Picker：按需访问用户数据 [导读]
+│   ├── WorkManager：可延后的后台工作 [导读]
+│   ├── Foreground Service：用户可感知的持续任务 [导读]
+│   ├── 安全边界、密钥与最小权限 [导读]
+│   ├── 位置与传感器：权限、精度和耗电 [导读]
+│   ├── Android 15 行为核对与新版本适配 [待补]
+│   ├── 蓝牙、NFC 与设备连接 [待补]
+│   └── BiometricPrompt 与凭据登录 [待补]
+├── 11 相机、音视频与图形
+│   ├── CameraX 与图片处理生命周期 [导读]
+│   ├── Media3 播放与媒体会话 [待补]
+│   └── 录音、编码与媒体处理 [待补]
+├── 12 测试、性能与稳定性
+│   ├── 测试：ViewModel、Repository 与 Compose UI [导读]
+│   ├── 测试替身、虚拟时间与边界场景 [导读]
+│   ├── 启动、卡顿与 Perfetto 证据 [导读]
+│   ├── 内存、泄漏与大对象生命周期 [导读]
+│   └── 生产稳定性与可观测性 [待补]
+├── 13 构建、发布与综合实战
+│   ├── Gradle、依赖与构建约定 [导读]
+│   ├── 构建变体、R8、签名与 CI [导读]
+│   ├── 综合实战：离线课程应用的交付切片 [导读]
+│   └── 分发、升级与持续交付 [待补]
+└── 14 按产品方向继续深入
+    ├── 桌面小组件与 Glance [待补]
+    ├── NDK、JNI 与原生图形 [待补]
+    ├── Kotlin Multiplatform 与 Flutter 互操作 [待补]
+    ├── Wear OS、TV、Auto 与折叠屏专项 [待补]
+    └── WebView 与混合应用安全 [待补]
+```
 
-后续练习：类与接口、扩展函数、泛型、作用域函数、异常、包与 Gradle Kotlin DSL。遇到新语法时优先说明类型和空值行为，再进入 Android API。
+## 阶段之间的关系
 
-## 阶段 1：Android 应用基础
+开发起步 → Kotlin/Java → Android 组件。XML/View 与 Compose 是两条 UI 分支，主线建议均了解；随后学习架构与状态、协程、本地数据、网络。系统分支建立在组件和协程之上，媒体继续依赖系统能力；质量与发布汇合前面的数据和 UI 能力。专项方向可按产品需要选择。
 
-| 课程 | 形式 | 先掌握什么 |
-| --- | --- | --- |
-| 资源、Manifest 与应用配置 | 代码导读 | 资源 ID、组件声明、启动入口、夜间和语言限定资源 |
-| Android 组件：Activity 与显式 Intent | 交互实验 | 应用内页面启动、组件注册和 Manifest 导出边界 |
-| Activity 生命周期 | 交互实验 | 生命周期回调、配置变化、前后台切换和本地日志 |
+各阶段先修 ID 与节点 ID 保存在 `LearningRoadmap.kt`。单元测试核对 ID 唯一、所有课程恰好出现一次、先修只能指向更早阶段，以及下一课不会指向待补节点。
 
-下一组课程会加入 saved state、进程重建、任务与返回栈、隐式 Intent、深层链接、服务和广播。进程被系统终止时不保证 Activity 收到最后一个回调。
+## 怎样判断学会
 
-## 阶段 2A：传统 XML / View 技术栈
+1. 能说明问题、所选 API 和版本边界。
+2. 在独立工程中完成练习，解释失败、取消、重建与数据迁移路径。
+3. 通过相应逻辑测试与设备验证，保留真实证据。
+4. 将 UI、状态、SQLite、网络、系统能力和交付串成综合项目。
 
-| 课程 | 形式 | 先掌握什么 |
-| --- | --- | --- |
-| XML RecyclerView 列表 | 交互实验 | XML 布局、Adapter、ViewHolder、增删与列表复用 |
-| Fragment、返回栈与页面导航 | 代码导读 | Fragment 生命周期、Navigation 和返回行为 |
+已有的代码片段用于解释核心契约，部分省略导入、依赖或业务对象。它们不代表宿主已集成相机、网络、分页、位置或完整综合项目。待补节点在应用中提供自己的范围与验收目标，不参与已有课程学习进度。
 
-后续实验：ConstraintLayout、ViewBinding、Fragment Result、Navigation Component、RecyclerView 的 DiffUtil / ListAdapter、自定义 View，以及旧项目逐页迁移到 Compose。
+## Android 15+ 基线
 
-## 阶段 2B：Jetpack Compose 技术栈
+主要学习行为以 Android 15（API 35）为准；工程 `targetSdk=35`、`compileSdk=37.1`、`minSdk=26`。编译版本不等于设备版本，也不等于已验证所有新版本行为。
 
-| 课程 | 形式 | 先掌握什么 |
-| --- | --- | --- |
-| Compose 基础 | 交互实验 | Composable、状态、重组、`rememberSaveable` 和 `LazyColumn` |
-| Compose 状态、重组与副作用 | 代码导读 | 状态提升、Effect API 和组合生命周期 |
-| Compose Navigation 与自适应布局 | 代码导读 | 导航目的地、返回栈和按窗口空间调整布局 |
-| Canvas、动画与手势 | 代码导读 | 基础绘制、状态动画、指针输入和无障碍替代操作 |
-| XML 与 Compose 对比 | 交互实验 | 同一应用内共存、布局表达与迁移思路 |
+重点核对边到边与输入法 Insets、通知渠道和运行时授权、前台服务类型与超时、后台启动、媒体选择和最小权限。API 35 之外的差异应按目标 SDK 和实际设备分别验证，参见 [Android 15 官方行为变更](https://developer.android.com/about/versions/15/behavior-changes-15)。
 
-后续实验：表单验证、列表筛选、Material 3 组件、动画状态机、窗口尺寸、TalkBack、键盘和减少动态效果。
-
-## 阶段 3：状态、架构与可维护性
-
-| 课程 | 形式 | 先掌握什么 |
-| --- | --- | --- |
-| ViewModel 与 StateFlow | 交互实验 | 状态持有、单向数据流和配置变化后的状态保留 |
-| MVVM 数据流 | 交互实验 | 从 UI 事件经过 ViewModel、Repository 到 Room，再通过 Flow 返回 |
-| 依赖注入与模块边界 | 代码导读 | 构造函数注入、Hilt 的适用时机和模块拆分取舍 |
-
-逐步加入 UI State、错误建模、SavedStateHandle、Repository 测试和 feature 边界。先用显式构造函数表达依赖；当依赖图或协作规模产生实际负担时，再引入 Hilt 与 Gradle 多模块。
-
-## 阶段 4：SQLite 与本地数据
-
-| 课程 | 形式 | 先掌握什么 |
-| --- | --- | --- |
-| Room 与 SQLite | 交互实验 | Entity、DAO、SQLite 查询、Flow 和 1→2 数据库迁移 |
-| DataStore | 代码导读 | 轻量设置的异步读取与更新，以及和 Room 的选择边界 |
-
-后续实验：数据库关系、分页、索引、事务、Migration 测试、DataStore 偏好、文件选择、JSON 导入导出和系统分享。Room 是 SQLite 之上的持久化库，不取代 SQL 数据库本身。
-
-## 阶段 5：协程、网络与离线数据
-
-| 课程 | 形式 | 先掌握什么 |
-| --- | --- | --- |
-| 协程：挂起、进度与取消 | 交互实验 | `launch`、`delay`、结构化并发和协作式取消 |
-| HTTP、Retrofit 与离线优先 | 代码导读 | API、序列化、加载/错误状态和 Room 缓存 |
-| 文件、Storage Access Framework 与分享 | 代码导读 | Content URI、系统文件选择器和 Sharesheet |
-
-后续实验：公开测试 API、本地 Mock、请求超时、重试、分页、缓存过期、错误映射和断网体验。网络演示须有本地数据路径，不把可用性建立在第三方服务永远在线的假设上。
-
-## 阶段 6：Android 15 系统能力
-
-| 课程 | 形式 | 先掌握什么 |
-| --- | --- | --- |
-| Android 15：边到边与 WindowInsets | 交互实验 | API 35 目标应用的系统栏、窗口 Insets 和安全绘制区域 |
-| 通知：运行时权限与通知渠道 | 交互实验 | Android 13+ 通知授权、渠道和发送本地通知 |
-| 权限与 Photo Picker | 代码导读 | 最小权限、用户选择访问、URI 授权和拒绝后的路径 |
-| WorkManager | 代码导读 | 有约束的可延后任务、状态观察与取消 |
-| Foreground Service | 代码导读 | 持续用户可见任务、服务类型和后台启动限制 |
-
-下一组实验：照片选择器、媒体 URI、精确闹钟与普通提醒的区别、前台服务类型、系统分享，以及 API 26、33、35 的行为差异。优先采用系统 Picker；只有功能确实需要广泛访问时才请求相应权限。
-
-## 阶段 7：测试、性能与发布
-
-| 课程 | 形式 | 先掌握什么 |
-| --- | --- | --- |
-| ViewModel、Repository 与 Compose UI 测试 | 代码导读 | Fake、协程测试调度器、语义查询和状态断言 |
-| 构建变体、R8、签名与 CI | 代码导读 | Debug/Release、代码优化、签名安全和自动构建 |
-
-后续实验：Room Migration 测试、Macrobenchmark、Baseline Profile、Lint、ABI APK 拆分、AAB、崩溃堆栈 mapping 文件和发布校验。发布签名密钥不得提交进仓库。
-
-## 三条实践路线
-
-- **Compose 新应用**：Kotlin → Activity/状态 → Compose → Navigation/自适应布局 → ViewModel/MVVM → Room/DataStore → 网络 → 系统 API → 测试与发布。
-- **XML 维护与开发**：Kotlin → Activity/Intent → XML/View → RecyclerView/Fragment → Navigation → ViewModel/MVVM → Room → Compose 混合迁移 → 测试与发布。
-- **全栈 Android 工程能力**：完成以上 UI 路线后，继续学习后台工作、权限与媒体、文件分享、架构边界、CI、性能分析和版本适配。
-
-## Android 15 与当前工程
-
-- `targetSdk = 35`，重点课程以 Android 15 行为为主；`compileSdk = 37.1` 用于满足项目当前 AndroidX 依赖要求。
-- API 35 目标应用需正确处理边到边窗口；重要控件按 `WindowInsets` 留在安全区域，背景可以延伸到系统栏。
-- 通知权限从 API 33 开始在运行时请求；Android 8（API 26）及以上创建通知时还要关联渠道。
-- Debug 与 Release 使用不同 applicationId 和标识；两者都用 R8 移除未使用代码，Debug 保留类名和源码行号以方便调试。
-- 课程进度、主题、生命周期事件和实验笔记都存入本地 SQLite / Room，不需要登录或云端服务。
+每个阶段的官方资料入口保存在路线模型中；Kotlin 语法和协程分别指向 Kotlin 官方文档，其余以 Android Developers 为主。
