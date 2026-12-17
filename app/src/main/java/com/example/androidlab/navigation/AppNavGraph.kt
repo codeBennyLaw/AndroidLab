@@ -63,7 +63,7 @@ private val LocalTransitionSettled = staticCompositionLocalOf<() -> Unit> { {} }
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
-fun AndroidLabApp(repository: LearningRepository, initialSnapshot: AppSnapshot? = null) {
+fun AndroidLabApp(repository: LearningRepository, initialSnapshot: AppSnapshot? = null, trainingDao: com.example.androidlab.data.local.TrainingDao? = null) {
     val homeViewModel: HomeViewModel = viewModel(factory = HomeViewModelFactory(repository, initialSnapshot))
     val mode by repository.themeMode.collectAsStateWithLifecycle(initialValue = initialSnapshot?.themeMode ?: ThemeMode.SYSTEM)
     val dynamic by repository.dynamicColor.collectAsStateWithLifecycle(initialValue = initialSnapshot?.dynamicColor ?: true)
@@ -148,7 +148,7 @@ fun AndroidLabApp(repository: LearningRepository, initialSnapshot: AppSnapshot? 
                     LessonDetailScreen(lesson, lesson.id in learned, events, notes, onBack = pop,
                         onToggleLearned = { homeViewModel.toggleLearned(lesson.id, lesson.id in learned) },
                         onClearLifecycle = homeViewModel::clearLifecycleLogs, onAddLabNote = homeViewModel::addLabNote,
-                        onDeleteLabNote = homeViewModel::deleteLabNote, showBack = !dual)
+                        onDeleteLabNote = homeViewModel::deleteLabNote, showBack = !dual, trainingDao = trainingDao)
                 }
             }
         }

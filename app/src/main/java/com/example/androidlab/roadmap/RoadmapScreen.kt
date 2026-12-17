@@ -53,6 +53,7 @@ fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson:
         item(key = "intro", contentType = "intro") {
             Column(Modifier.animateItem(LabMotion.effects(motion), LabMotion.spatial(motion), LabMotion.effects(motion)), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.roadmap_headline), style = MaterialTheme.typography.headlineSmall)
+                FilledTonalButton(onClick = { onOpenLesson("project-filter") }) { Text("边学边练：拆解 AndroidLab") }
                 if (next != null) NextLessonCard(next, learnedIds.isNotEmpty(), onOpenLesson)
                 else Text(stringResource(R.string.available_completed))
             }

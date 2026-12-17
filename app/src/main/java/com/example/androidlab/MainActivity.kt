@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
                 if (value == null) value = container.snapshot.filterNotNull().first()
             }
             snapshot?.let {
-                AndroidLabApp(repository = repository, initialSnapshot = it)
+                AndroidLabApp(repository = repository, initialSnapshot = it, trainingDao = container.trainingDao)
                 androidx.compose.runtime.SideEffect { contentReady = true }
             }
         }

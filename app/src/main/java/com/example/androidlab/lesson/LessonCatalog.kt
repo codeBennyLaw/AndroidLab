@@ -433,7 +433,7 @@ Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
 
 notificationManager.createNotificationChannel(channel)""",
         ),
-    ) + GuidedLessonCatalog.lessons + FoundationLessonCatalog.lessons + AdvancedLessonCatalog.lessons).sortedWith(
+    ) + GuidedLessonCatalog.lessons + FoundationLessonCatalog.lessons + AdvancedLessonCatalog.lessons + ProjectLessonCatalog.lessons).sortedWith(
         compareBy<Lesson>({ it.category.ordinal }, { if (it.isInteractive) 0 else 1 }),
     )
 }

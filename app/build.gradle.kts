@@ -145,3 +145,36 @@ kotlin {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
     }
 }
+
+
+abstract class BundleLearningSourcesTask : DefaultTask() {
+    @get:InputDirectory
+    abstract val sourceRoot: org.gradle.api.file.DirectoryProperty
+    @get:Input
+    abstract val sourcePaths: org.gradle.api.provider.ListProperty<String>
+    @get:OutputDirectory
+    abstract val outputDirectory: org.gradle.api.file.DirectoryProperty
+    @get:javax.inject.Inject
+    abstract val fileOperations: org.gradle.api.file.FileSystemOperations
+
+    @TaskAction
+    fun bundle() {
+        fileOperations.sync {
+            from(sourceRoot) { include(sourcePaths.get()) }
+            into(outputDirectory)
+        }
+    }
+}
+val bundleLearningSources = tasks.register<BundleLearningSourcesTask>("bundleLearningSources") {
+    sourceRoot.set(layout.projectDirectory.dir("src/main/java"))
+    sourcePaths.set(listOf("com/example/androidlab/home/HomeViewModel.kt", "com/example/androidlab/home/HomeScreen.kt",
+        "com/example/androidlab/home/LessonLibrary.kt", "com/example/androidlab/navigation/AppNavGraph.kt",
+        "com/example/androidlab/lesson/ProjectLabPanels.kt", "com/example/androidlab/lesson/SqlWorkspace.kt",
+        "com/example/androidlab/lesson/OfflineCache.kt", "com/example/androidlab/data/LearningRepository.kt",
+        "com/example/androidlab/data/local/AndroidLabDatabase.kt", "com/example/androidlab/data/local/TrainingDao.kt",
+        "com/example/androidlab/data/StartupAppearanceCache.kt", "com/example/androidlab/MainActivity.kt"))
+    outputDirectory.set(layout.buildDirectory.dir("generated/learningSources"))
+}
+androidComponents.onVariants { variant ->
+    variant.sources.assets?.addGeneratedSourceDirectory(bundleLearningSources) { it.outputDirectory }
+}

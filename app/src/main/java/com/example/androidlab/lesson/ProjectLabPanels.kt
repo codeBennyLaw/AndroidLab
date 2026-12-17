@@ -1,0 +1,165 @@
+package com.example.androidlab.lesson
+
+import android.os.CancellationSignal
+import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.ui.NavDisplay
+import kotlinx.coroutines.*
+
+@Composable
+fun ProjectLabPanel(id: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        when (id) {
+            "project-filter" -> CatalogFilterLab()
+            "project-state" -> RestorationLab()
+            "project-keys" -> KeysLab()
+            "project-sql" -> SqlLab()
+            "project-navigation" -> NavigationLab()
+            "project-search" -> SearchCancellationLab()
+            "project-cache" -> CacheLab()
+        }
+    }
+}
+
+@Composable
+private fun CatalogFilterLab() {
+    var query by rememberSaveable { mutableStateOf("") }
+    var interactive by rememberSaveable { mutableStateOf(false) }
+    var unlearned by rememberSaveable { mutableStateOf(false) }
+    var learned by rememberSaveable { mutableStateOf(listOf<String>()) }
+    val results = remember(query, interactive, unlearned, learned) {
+        LessonCatalog.all.filter { (it.title.contains(query.trim(), true) || it.summary.contains(query.trim(), true)) &&
+            (!interactive || it.isInteractive) && (!unlearned || it.id !in learned) }
+    }
+    Text("正式目录，临时标记：不会改变你的个人已学记录。")
+    OutlinedTextField(query, { query = it }, label = { Text("搜索真实课程") }, modifier = Modifier.fillMaxWidth())
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(interactive, { interactive = !interactive }, label = { Text("交互实验") })
+        FilterChip(unlearned, { unlearned = !unlearned }, label = { Text("未学习") })
+    }
+    Text("命中 ${results.size} / ${LessonCatalog.all.size} 节；展示前 5 节。")
+    results.take(5).forEach { lesson -> key(lesson.id) {
+        OutlinedButton(onClick = { learned = if (lesson.id in learned) learned - lesson.id else learned + lesson.id }) {
+            Text("${if (lesson.id in learned) "已标记" else "未标记"} · ${lesson.title}")
+        }
+    } }
+}
+
+@Composable
+private fun RestorationLab() {
+    var temporary by remember { mutableIntStateOf(0) }
+    var restored by rememberSaveable { mutableIntStateOf(0) }
+    val activity = LocalActivity.current
+    Text("先给两个计数加值，再真正重建当前 Activity。临时计数会清零；可保存计数应恢复。")
+    OutlinedButton({ temporary++ }) { Text("remember：$temporary  ＋") }
+    OutlinedButton({ restored++ }) { Text("rememberSaveable：$restored  ＋") }
+    Button({ activity?.recreate() }, enabled = activity != null) { Text("重建当前 Activity") }
+}
+
+@Composable
+private fun KeysLab() {
+    var stable by rememberSaveable { mutableStateOf(false) }
+    var reverse by rememberSaveable { mutableStateOf(false) }
+    val lessons = listOf("Kotlin", "Compose", "Room").let { if (reverse) it.reversed() else it }
+    Text("给课程写不同备注，再反转列表。切换 key 模式会重建实验区。")
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(stable, { stable = !stable }, label = { Text("稳定课程 key") })
+        OutlinedButton({ reverse = !reverse }) { Text("反转列表") }
+    }
+    key(stable) { lessons.forEachIndexed { index, lesson -> key(if (stable) lesson else index) {
+        var draft by rememberSaveable { mutableStateOf("") }
+        OutlinedTextField(draft, { draft = it }, label = { Text("$lesson 的备注") }, modifier = Modifier.fillMaxWidth())
+    } } }
+}
+
+@Composable
+private fun SqlLab() {
+    var query by rememberSaveable { mutableStateOf(SqlWorkspace.DEFAULT_QUERY) }
+    var result by rememberSaveable { mutableStateOf("") }
+    var running by remember { mutableStateOf(false) }
+    var activeSignal by remember { mutableStateOf<CancellationSignal?>(null) }
+    DisposableEffect(Unit) { onDispose { activeSignal?.cancel() } }
+    val scope = rememberCoroutineScope()
+    Text("独立内存 SQLite，每次运行重新建表示例，不修改学习记录。字段：id、title、minutes、learned、kind；共 5 行。")
+    Text("Kotlin/15/1/实验；Compose/20/0/实验；Room/25/1/实验；Flow/18/0/实验；网络/30/0/导读。")
+    OutlinedTextField(query, { query = it.take(2000) }, label = { Text("SELECT 查询") }, minLines = 3,
+        modifier = Modifier.fillMaxWidth().testTag("sql-query"))
+    Button(enabled = !running, onClick = {
+        running = true
+        scope.launch {
+            val cancellation = CancellationSignal()
+            activeSignal = cancellation
+            val timeout = launch { delay(2000); cancellation.cancel() }
+            try { result = withContext(Dispatchers.IO) { SqlWorkspace.run(query, cancellation) } }
+            finally { timeout.cancel(); cancellation.cancel(); activeSignal = null; running = false }
+        }
+    }) { Text(if (running) "查询中…" else "运行 SQL") }
+    if (running) TextButton(onClick = { activeSignal?.cancel() }) { Text("取消查询") }
+    if (result.isNotEmpty()) Text(result, modifier = Modifier.testTag("sql-result"), style = MaterialTheme.typography.bodyMedium)
+}
+
+@Composable
+private fun NavigationLab() {
+    var entries by rememberSaveable { mutableStateOf(listOf("目录")) }
+    Text("这是本页独立的 NavDisplay；实验返回只操作下方栈。")
+    Text("栈底 → ${entries.joinToString(" → ")} ← 栈顶")
+    NavDisplay(backStack = entries, modifier = Modifier.fillMaxWidth().height(200.dp),
+        onBack = { if (entries.size > 1) entries = entries.dropLast(1) },
+        entryProvider = { entry -> NavEntry(entry) {
+            Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.large) {
+                Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("实验$entry", style = MaterialTheme.typography.titleLarge)
+                    if (entry != "详情") Button(onClick = { entries = entries + if (entry == "目录") "列表" else "详情" }) { Text("进入下一级") }
+                    else Text("已到详情；返回将显示列表。")
+                }
+            }
+        } })
+    OutlinedButton(onClick = { entries = entries.dropLast(1) }, enabled = entries.size > 1) { Text("实验返回") }
+}
+
+@Composable
+private fun SearchCancellationLab() {
+    var query by rememberSaveable { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<String>>(emptyList()) }
+    var logs by remember { mutableStateOf(listOf<String>()) }
+    fun log(value: String) { logs = (listOf(value) + logs).take(8) }
+    LaunchedEffect(query) {
+        val snapshot = query
+        log("开始：[$snapshot]")
+        try {
+            delay(350)
+            delay(500) // Controllable local latency; there is no HTTP request.
+            results = LessonCatalog.all.filter { it.title.contains(snapshot, true) }.map { it.title }
+            log("完成：[$snapshot]，${results.size} 条")
+        } catch (cancelled: CancellationException) { log("取消：[$snapshot]"); throw cancelled }
+    }
+    Text("350ms 等待 + 500ms 本地延迟。快速输入，观察取消日志；没有发送网络请求。")
+    OutlinedTextField(query, { query = it }, label = { Text("尝试 Room / Compose") }, modifier = Modifier.fillMaxWidth())
+    results.take(3).forEach { Text(it) }
+    Text(logs.joinToString("\n"), style = MaterialTheme.typography.bodySmall)
+}
+
+@Composable
+private fun CacheLab() {
+    var body by rememberSaveable { mutableStateOf<String?>(null) }
+    var message by rememberSaveable { mutableStateOf("尚未加载") }
+    Text("本地可控响应模型，不发送 HTTP 请求。先模拟断网，再接收 200 并再次断网。")
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(200, 304, 401, 500, 0).forEach { status ->
+            OutlinedButton(onClick = {
+                val next = OfflineCache(body, message).receive(status)
+                body = next.body; message = next.message
+            }) { Text(if (status == 0) "断网" else "$status") }
+        }
+    }
+    Text(body ?: "没有缓存内容", style = MaterialTheme.typography.titleMedium)
+    Text(message)
+    TextButton({ body = null; message = "缓存已清空" }) { Text("清空实验缓存") }
+}

@@ -108,6 +108,7 @@ fun LessonDetailScreen(
     onAddLabNote: (String) -> Unit,
     onDeleteLabNote: (Long) -> Unit,
     showBack: Boolean = true,
+    trainingDao: com.example.androidlab.data.local.TrainingDao? = null,
 ) {
     val context = LocalContext.current
     val motion = LocalMotionEnabled.current
@@ -210,6 +211,7 @@ fun LessonDetailScreen(
                             item(key = "demo-title", contentType = "heading") { SectionTitle(if (lesson.isInteractive) "交互实验" else "代码导读") }
                             item(key = "demo", contentType = "demo") {
                                 when (lesson.demoType) {
+                                    DemoType.PROJECT_LAB -> ProjectLabPanel(lesson.id)
                                     DemoType.CODE_GUIDE -> CodeGuidePanel(lesson = lesson)
                                     DemoType.LIFECYCLE -> LifecycleDemoPanel(
                                         events = lifecycleEvents,
@@ -254,6 +256,7 @@ fun LessonDetailScreen(
                                         fadeInSpec = LabMotion.effects(motion), placementSpec = LabMotion.effects(motion), fadeOutSpec = LabMotion.effects(motion)))
                                 }
                             }
+                            item(key = "app-source", contentType = "source-reader") { LearningSourcePanel(lesson.id) }
                             lesson.codeExample?.let { example -> item(key = "code", contentType = "code") { CodeExampleSection(example) { scope.launch { snackbar.showSnackbar(copiedMessage) } } } }
                             item(key = "notes", contentType = "bullets") { BulletSection(stringResource(R.string.code_notes), lesson.codeNotes) }
                             item(key = "source", contentType = "source") {
@@ -269,6 +272,7 @@ fun LessonDetailScreen(
                             }
                         }
                         if (page == 2) {
+                            item(key = "training", contentType = "training") { LessonTrainingPanel(lesson.id, trainingDao) }
                             item(key = "faq", contentType = "faq") { FaqSection(lesson.faq) }
                             item(key = "exercises", contentType = "bullets") { BulletSection(stringResource(R.string.lesson_exercises), lesson.exercises) }
                         }

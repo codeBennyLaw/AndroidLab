@@ -113,6 +113,9 @@ object LearningRoadmap {
             planned("billing-distribution", "付费、订阅与渠道专项", "渠道支付契约、服务端验单、购买恢复和隐私披露。", "在所选渠道沙盒验证取消、重复回调、恢复购买与服务端授权。"),
             planned("server-contract", "服务端契约与协作专项", "HTTP/WebSocket 协议、鉴权、版本兼容与可观测性。", "实现可部署的测试服务并通过端到端测试验证失败恢复和客户端兼容。"),
         ), "https://developer.android.com/topic/architecture"),
+        RoadmapStage("project-labs", "在 AndroidLab 边学边练", "直接操作本应用的技术案例，阅读本版本源码，完成并保存课内训练。", emptyList(),
+            com.example.androidlab.lesson.ProjectLessonCatalog.lessons.map { lesson(it.id) }, "https://developer.android.com/courses"),
+
     )
 
     val topics: List<RoadmapTopic> = stages.flatMap { it.topics }

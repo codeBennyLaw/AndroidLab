@@ -43,6 +43,7 @@ data class Lesson(
 
 enum class DemoType {
     CODE_GUIDE,
+    PROJECT_LAB,
     KOTLIN_BASICS,
     LIFECYCLE,
     ANDROID_COMPONENTS,

@@ -43,6 +43,8 @@ class AppContainer(application: Application) {
         onDynamicColorPersisted = startupAppearance::writeDynamicColor,
     )
 
+    val trainingDao = database.trainingDao()
+
     val snapshot = combine(repository.themeMode, repository.dynamicColor, repository.progress, ::AppSnapshot)
         .stateIn(applicationScope, SharingStarted.Eagerly, null)
 
