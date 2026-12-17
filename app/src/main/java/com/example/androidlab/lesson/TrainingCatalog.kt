@@ -3,7 +3,7 @@ package com.example.androidlab.lesson
 data class TrainingQuestion(val id: String, val prompt: String, val code: String,
     val options: List<String>, val accepted: Set<String>, val explanation: String) {
     fun check(answer: String): Boolean = answer.isNotBlank() && accepted.any { normalize(it) == normalize(answer) }
-    private fun normalize(value: String) = value.filterNot(Char::isWhitespace)
+    private fun normalize(value: String) = value.trim()
 }
 
 /** Authored exercises; these check one explicit decision/token, not arbitrary Kotlin programs. */

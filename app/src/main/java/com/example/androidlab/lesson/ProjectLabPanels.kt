@@ -142,6 +142,7 @@ private fun SearchCancellationLab() {
     }
     Text("350ms 等待 + 500ms 本地延迟。快速输入，观察取消日志；没有发送网络请求。")
     OutlinedTextField(query, { query = it }, label = { Text("尝试 Room / Compose") }, modifier = Modifier.fillMaxWidth())
+    Text("最近一次完成的结果；新查询完成后替换：")
     results.take(3).forEach { Text(it) }
     Text(logs.joinToString("\n"), style = MaterialTheme.typography.bodySmall)
 }
