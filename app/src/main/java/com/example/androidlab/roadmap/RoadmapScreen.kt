@@ -13,6 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalUriHandler
@@ -22,6 +23,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.example.androidlab.R
+import com.example.androidlab.model.Lesson
 
 @Composable
 fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson: (String) -> Unit) {
@@ -29,38 +31,27 @@ fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson:
     val initialStage = next?.let { LearningRoadmap.stageFor(it.id)?.id } ?: LearningRoadmap.stages.first().id
     var expandedStages by rememberSaveable { mutableStateOf(listOf(initialStage)) }
     var pendingTopicId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showCoverage by rememberSaveable { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
     LazyColumn(
         modifier = Modifier.widthIn(max = 840.dp).fillMaxSize().consumeWindowInsets(padding).testTag("roadmap-tree"),
         contentPadding = PaddingValues(16.dp, padding.calculateTopPadding() + 12.dp, 16.dp, padding.calculateBottomPadding() + 24.dp),
     ) {
         item(key = "intro", contentType = "intro") {
-            Column(Modifier.padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.roadmap_headline), style = MaterialTheme.typography.headlineMedium)
-                Text(stringResource(R.string.roadmap_intro), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-                    Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.coverage_title), style = MaterialTheme.typography.titleSmall)
-                        Text(stringResource(R.string.coverage_counts, LearningRoadmap.stages.size,
-                            LearningRoadmap.topics.size, LearningRoadmap.topics.count { it.lessonId != null },
-                            LearningRoadmap.topics.count { it.lessonId == null }), style = MaterialTheme.typography.bodyMedium)
-                        Text(stringResource(R.string.coverage_note), style = MaterialTheme.typography.bodySmall)
-                    }
-                }
+            Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text(stringResource(R.string.roadmap_headline), style = MaterialTheme.typography.headlineSmall)
                 if (next != null) {
-                    Card(onClick = { onOpenLesson(next.id) },
-                        modifier = Modifier.fillMaxWidth().testTag("next-lesson"),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(stringResource(R.string.next_lesson), style = MaterialTheme.typography.labelLarge)
-                            Text(next.title, style = MaterialTheme.typography.titleLarge)
-                            Icon(Icons.AutoMirrored.Outlined.ArrowForward, null)
-                        }
-                    }
+                    NextLessonCard(next, learnedIds.isNotEmpty(), onOpenLesson)
                 } else {
                     Text(stringResource(R.string.available_completed), style = MaterialTheme.typography.titleMedium)
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = { showCoverage = true }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Outlined.Info, null, Modifier.size(20.dp))
+                    Text(stringResource(R.string.coverage_short, LearningRoadmap.topics.count { it.lessonId != null }, LearningRoadmap.topics.size),
+                        Modifier.weight(1f).padding(horizontal = 12.dp), style = MaterialTheme.typography.bodyMedium)
+                    Icon(Icons.Outlined.ExpandMore, null, Modifier.size(20.dp))
+                }
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     TextButton(onClick = { expandedStages = LearningRoadmap.stages.map { it.id } }) { Text(stringResource(R.string.expand_all)) }
                     TextButton(onClick = { expandedStages = emptyList() }) { Text(stringResource(R.string.collapse_all)) }
                 }
@@ -74,6 +65,7 @@ fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson:
                     onClick = { expandedStages = if (expanded) expandedStages - stage.id else expandedStages + stage.id },
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("stage-${stage.id}")
                         .semantics { stateDescription = expandedDescription },
+                    shape = MaterialTheme.shapes.large,
                 ) {
                     ListItem(
                         supportingContent = {
@@ -118,6 +110,7 @@ fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson:
                             drawLine(line, Offset(x, size.height / 2), Offset(end, size.height / 2), 1.dp.toPx())
                         },
                         contentPadding = PaddingValues(start = 48.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
+                        shape = MaterialTheme.shapes.medium,
                     ) {
                         Icon(when {
                             learned -> Icons.Outlined.CheckCircle
@@ -139,6 +132,18 @@ fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson:
             }
         }
     }
+    if (showCoverage) {
+        AlertDialog(onDismissRequest = { showCoverage = false },
+            title = { Text(stringResource(R.string.coverage_title)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text(stringResource(R.string.coverage_counts, LearningRoadmap.stages.size, LearningRoadmap.topics.size,
+                        LearningRoadmap.topics.count { it.lessonId != null }, LearningRoadmap.topics.count { it.lessonId == null }))
+                    Text(stringResource(R.string.coverage_note))
+                    Text(stringResource(R.string.roadmap_intro))
+                }
+            }, confirmButton = { TextButton(onClick = { showCoverage = false }) { Text(stringResource(R.string.done)) } })
+    }
     val topic = pendingTopicId?.let { id -> LearningRoadmap.topics.firstOrNull { it.id == id } }
     if (topic != null) {
         AlertDialog(onDismissRequest = { pendingTopicId = null },
@@ -151,6 +156,32 @@ fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson:
                 }
             },
             confirmButton = { TextButton(onClick = { pendingTopicId = null }) { Text(stringResource(R.string.done)) } })
+    }
+}
+
+@Composable
+private fun NextLessonCard(lesson: Lesson, started: Boolean, onOpenLesson: (String) -> Unit) {
+    Card(shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+        Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary) {
+                    Icon(Icons.Outlined.School, null, Modifier.padding(12.dp).size(24.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.next_lesson), style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.lesson_meta, lesson.difficulty.label, lesson.estimatedMinutes),
+                        style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            Text(lesson.title, style = MaterialTheme.typography.titleLarge)
+            Button(onClick = { onOpenLesson(lesson.id) }, modifier = Modifier.testTag("next-lesson")) {
+                Text(stringResource(if (started) R.string.continue_learning else R.string.start_learning))
+                Spacer(Modifier.width(8.dp))
+                Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.size(20.dp))
+            }
+        }
     }
 }
 

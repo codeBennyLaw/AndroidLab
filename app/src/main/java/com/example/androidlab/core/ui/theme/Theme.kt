@@ -7,9 +7,12 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.Shapes
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 
 private val LightColors = lightColorScheme(
     primary = Color(0xFF415F91),
@@ -25,6 +28,8 @@ private val LightColors = lightColorScheme(
     tertiaryContainer = Color(0xFFFAD8FD),
     onTertiaryContainer = Color(0xFF28132E),
     surface = Color(0xFFF9F9FF),
+    background = Color(0xFFF9F9FF),
+    onBackground = Color(0xFF191C20),
     onSurface = Color(0xFF191C20),
     onSurfaceVariant = Color(0xFF44474F),
     outline = Color(0xFF74777F),
@@ -32,6 +37,15 @@ private val LightColors = lightColorScheme(
     surfaceContainerLow = Color(0xFFF3F3FA),
     surfaceContainer = Color(0xFFEDEDF4),
     surfaceContainerHigh = Color(0xFFE7E8EE),
+    surfaceContainerHighest = Color(0xFFE2E2E9),
+    surfaceContainerLowest = Color.White,
+    surfaceDim = Color(0xFFD9D9E0),
+    surfaceBright = Color(0xFFF9F9FF),
+    surfaceVariant = Color(0xFFE0E2EC),
+    inverseSurface = Color(0xFF2E3036),
+    inverseOnSurface = Color(0xFFF0F0F7),
+    inversePrimary = Color(0xFFAAC7FF),
+    surfaceTint = Color(0xFF415F91),
 )
 
 private val DarkColors = darkColorScheme(
@@ -48,6 +62,8 @@ private val DarkColors = darkColorScheme(
     tertiaryContainer = Color(0xFF573E5D),
     onTertiaryContainer = Color(0xFFFAD8FD),
     surface = Color(0xFF111318),
+    background = Color(0xFF111318),
+    onBackground = Color(0xFFE2E2E9),
     onSurface = Color(0xFFE2E2E9),
     onSurfaceVariant = Color(0xFFC4C6D0),
     outline = Color(0xFF8E9099),
@@ -55,6 +71,23 @@ private val DarkColors = darkColorScheme(
     surfaceContainerLow = Color(0xFF191C20),
     surfaceContainer = Color(0xFF1D2024),
     surfaceContainerHigh = Color(0xFF282A2F),
+    surfaceContainerHighest = Color(0xFF33353A),
+    surfaceContainerLowest = Color(0xFF0C0E13),
+    surfaceDim = Color(0xFF111318),
+    surfaceBright = Color(0xFF37393E),
+    surfaceVariant = Color(0xFF44474F),
+    inverseSurface = Color(0xFFE2E2E9),
+    inverseOnSurface = Color(0xFF2E3036),
+    inversePrimary = Color(0xFF415F91),
+    surfaceTint = Color(0xFFAAC7FF),
+)
+
+private val LabShapes = Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )
 
 @Composable
@@ -73,6 +106,7 @@ fun AndroidLabTheme(
     MaterialTheme(
         colorScheme = colors,
         typography = androidx.compose.material3.Typography(),
+        shapes = LabShapes,
         content = content,
     )
 }

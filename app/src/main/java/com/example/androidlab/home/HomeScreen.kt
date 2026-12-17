@@ -91,7 +91,7 @@ private fun LessonLibrary(
     var filtersExpanded by rememberSaveable { mutableStateOf(false) }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(320.dp),
-        modifier = Modifier.widthIn(max = 1200.dp).fillMaxSize().consumeWindowInsets(padding).testTag("lesson-grid"),
+        modifier = Modifier.widthIn(max = 1120.dp).fillMaxSize().consumeWindowInsets(padding).testTag("lesson-grid"),
         contentPadding = PaddingValues(16.dp, padding.calculateTopPadding() + 12.dp, 16.dp, padding.calculateBottomPadding() + 24.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -172,7 +172,8 @@ private fun FilterOption(label: String, selected: Boolean, onClick: () -> Unit) 
 
 @Composable
 private fun LessonCard(lesson: Lesson, learned: Boolean, onClick: () -> Unit, onToggleLearned: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(if (lesson.isInteractive) Icons.Outlined.Science else Icons.AutoMirrored.Outlined.MenuBook,
@@ -187,7 +188,7 @@ private fun LessonCard(lesson: Lesson, learned: Boolean, onClick: () -> Unit, on
             Text(lesson.title, style = MaterialTheme.typography.titleMedium)
             Text(lesson.summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 3, overflow = TextOverflow.Ellipsis)
-            Text("${lesson.category.label} · ${lesson.difficulty.label} · ${lesson.estimatedMinutes} min",
+            Text("${lesson.category.label} · ${stringResource(R.string.lesson_meta, lesson.difficulty.label, lesson.estimatedMinutes)}",
                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -201,7 +202,7 @@ private fun LearningProfile(state: HomeUiState, padding: PaddingValues, buildLab
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item(key = "progress", contentType = "progress") {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+            Card(shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                 Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.learning_progress), style = MaterialTheme.typography.titleMedium)
                     Text("${state.learnedCount} / ${state.totalCount}", style = MaterialTheme.typography.headlineLarge)
@@ -210,7 +211,12 @@ private fun LearningProfile(state: HomeUiState, padding: PaddingValues, buildLab
                 }
             }
         }
-        item(key = "theme-heading", contentType = "heading") { Text(stringResource(R.string.appearance), style = MaterialTheme.typography.titleMedium) }
+        item(key = "theme-heading", contentType = "heading") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.appearance), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.appearance_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         items(ThemeMode.entries, key = { it.name }, contentType = { "theme" }) { mode ->
             FilterOption(mode.label, state.themeMode == mode) { onThemeChange(mode) }
         }

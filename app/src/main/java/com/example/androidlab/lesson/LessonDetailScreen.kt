@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -194,7 +193,7 @@ fun LessonDetailScreen(
                         item(key = "notes", contentType = "bullets") { BulletSection("关键代码说明", lesson.codeNotes) }
                         item(key = "source", contentType = "source") {
                             Surface(
-                                shape = RoundedCornerShape(16.dp),
+                                shape = MaterialTheme.shapes.large,
                                 color = MaterialTheme.colorScheme.secondaryContainer,
                             ) {
                                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -225,7 +224,7 @@ private fun CodeExampleSection(example: String) {
         Text("关键代码", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
+            shape = MaterialTheme.shapes.medium,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             Text(
@@ -292,7 +291,7 @@ private fun LifecycleDemoPanel(events: List<LifecycleEvent>, onClear: () -> Unit
     val timeFormatter = remember(locale) { SimpleDateFormat("HH:mm:ss", locale) }
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -333,7 +332,7 @@ private fun LifecycleDemoPanel(events: List<LifecycleEvent>, onClear: () -> Unit
 private fun ComposeBasicsPanel() {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -371,7 +370,7 @@ private fun ComposeBasicsPanel() {
 private fun XmlRecyclerViewPanel(onOpen: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -391,7 +390,7 @@ private fun XmlComposeComparisonPanel(onOpenXml: () -> Unit) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column {
