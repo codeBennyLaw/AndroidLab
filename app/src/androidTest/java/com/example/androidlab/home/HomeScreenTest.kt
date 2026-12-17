@@ -75,11 +75,11 @@ class HomeScreenTest {
                 RoadmapScreen(emptySet(), PaddingValues(0.dp)) { openedLessonId = it }
             }
         }
-        composeRule.onNodeWithTag("roadmap-tree").performScrollToNode(hasTestTag("stage-system"))
-        composeRule.onNodeWithTag("stage-system").performClick()
+        composeRule.onNodeWithTag("roadmap-tree").performScrollToNode(hasTestTag("stage-connectivity"))
+        composeRule.onNodeWithTag("stage-connectivity").performClick()
         restoration.emulateSavedInstanceStateRestore()
-        composeRule.onNodeWithTag("roadmap-tree").performScrollToNode(hasTestTag("topic-device-connectivity"))
-        composeRule.onNodeWithTag("topic-device-connectivity").performClick()
+        composeRule.onNodeWithTag("roadmap-tree").performScrollToNode(hasTestTag("topic-uwb-matter"))
+        composeRule.onNodeWithTag("topic-uwb-matter").performClick()
         composeRule.onNodeWithText("学习范围").assertIsDisplayed()
         restoration.emulateSavedInstanceStateRestore()
         composeRule.onNodeWithText("学习范围").assertIsDisplayed()

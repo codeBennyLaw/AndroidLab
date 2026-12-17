@@ -10,10 +10,10 @@ class LessonCatalogTest {
     fun curriculumHasUniqueIdsAndCompleteBeginnerFriendlyLessonGuides() {
         val lessons = LessonCatalog.all
 
-        assertEquals(50, lessons.size)
+        assertEquals(82, lessons.size)
         assertEquals(lessons.size, lessons.map { it.id }.distinct().size)
-        assertEquals(13, lessons.count { it.isInteractive })
-        assertEquals(37, lessons.count { it.demoType == DemoType.CODE_GUIDE })
+        assertEquals(15, lessons.count { it.isInteractive })
+        assertEquals(67, lessons.count { it.demoType == DemoType.CODE_GUIDE })
 
         lessons.forEach { lesson ->
             assertTrue(lesson.objective.isNotBlank())

@@ -53,7 +53,7 @@ class HomeViewModelTest {
         assertEquals(LessonCatalog.all.size, viewModel.uiState.value.lessons.size)
         assertEquals(LessonCatalog.all.size, viewModel.uiState.value.totalCount)
 
-        viewModel.setQuery("RecyclerView")
+        viewModel.setQuery("XML RecyclerView 列表")
         advanceUntilIdle()
 
         assertEquals(listOf("xml-recyclerview"), viewModel.uiState.value.lessons.map { it.id })

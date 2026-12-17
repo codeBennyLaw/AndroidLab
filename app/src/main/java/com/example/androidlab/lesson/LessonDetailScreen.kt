@@ -188,6 +188,8 @@ fun LessonDetailScreen(
                                         },
                                     )
                                     DemoType.NOTIFICATION -> NotificationLessonPanel()
+                                    DemoType.MATERIAL_MOTION -> MaterialMotionPanel()
+                                    DemoType.FLOW_COMBINE -> FlowCombinePanel()
                                 }
                             }
                             if (lesson.demoType == DemoType.ROOM_SQLITE) {
