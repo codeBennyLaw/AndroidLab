@@ -33,7 +33,7 @@ class HomeViewModelTest {
         assertEquals(setOf("room-sqlite"), model.uiState.value.learnedLessonIds)
         assertEquals(ThemeMode.DARK, model.uiState.value.themeMode)
         assertEquals(false, model.uiState.value.dynamicColor)
-        assertTrue(model.uiState.value.lessons.isEmpty())
+        assertEquals(setOf("project-room", "project-sql"), model.uiState.value.lessons.map { it.id }.toSet())
         assertTrue(model.uiState.value.interactiveOnly && model.uiState.value.unlearnedOnly)
     }
 

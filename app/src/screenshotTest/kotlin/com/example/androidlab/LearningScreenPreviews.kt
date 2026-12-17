@@ -12,6 +12,36 @@ import com.example.androidlab.home.HomeUiState
 import com.example.androidlab.home.HomeTab
 import com.example.androidlab.lesson.LessonCatalog
 import com.example.androidlab.lesson.LessonDetailScreen
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.example.androidlab.lesson.ProjectLabPanel
+
+@PreviewTest
+@Preview(name = "SQL phone", widthDp = 375, heightDp = 812, locale = "zh")
+@Preview(name = "SQL dark large font", widthDp = 360, heightDp = 800, fontScale = 2f, locale = "zh", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun SqlPracticePreview() {
+    AndroidLabTheme(dynamicColor = false) {
+        androidx.compose.material3.Surface {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) { ProjectLabPanel("project-sql") }
+        }
+    }
+}
+
+@PreviewTest
+@Preview(name = "Catalog filter", widthDp = 375, heightDp = 812, locale = "zh")
+@Preview(name = "Catalog filter tablet", widthDp = 1000, heightDp = 800, locale = "zh")
+@Composable
+fun CatalogPracticePreview() {
+    AndroidLabTheme(dynamicColor = false) {
+        androidx.compose.material3.Surface {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) { ProjectLabPanel("project-filter") }
+        }
+    }
+}
 
 @Preview(name = "Phone", device = Devices.PHONE, locale = "zh")
 @Preview(name = "Foldable", device = Devices.FOLDABLE, locale = "zh")
