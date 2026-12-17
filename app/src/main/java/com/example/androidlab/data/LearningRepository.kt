@@ -51,6 +51,7 @@ class RoomLearningRepository(
     private val lifecycleEventDao: LifecycleEventDao,
     private val labNoteDao: LabNoteDao,
     private val settingsDao: SettingsDao,
+    private val onDynamicColorPersisted: (Boolean) -> Unit = {},
 ) : LearningRepository {
     override val progress: Flow<Map<String, Boolean>> = progressDao.observeAll().map { items ->
         items.associate { it.lessonId to it.completed }
@@ -71,6 +72,7 @@ class RoomLearningRepository(
 
     override suspend fun setDynamicColor(enabled: Boolean) {
         settingsDao.upsert(AppSettingEntity(key = "dynamic_color", value = enabled.toString()))
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { onDynamicColorPersisted(enabled) }
     }
 
     override suspend fun setLessonCompleted(lessonId: String, completed: Boolean) {

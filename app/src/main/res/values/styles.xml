@@ -11,7 +11,7 @@
     <style name="ShapeAppearance.AndroidLab.Large" parent="ShapeAppearance.Material3.Corner.Large"><item name="cornerSize">20dp</item></style>
     <style name="Theme.AndroidLab.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/lab_surface</item>
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_androidlab</item>
         <item name="postSplashScreenTheme">@style/Theme.AndroidLab</item>
     </style>
 </resources>

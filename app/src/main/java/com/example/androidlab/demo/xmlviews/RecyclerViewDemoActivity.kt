@@ -80,18 +80,34 @@ class RecyclerViewDemoActivity : AppCompatActivity() {
             }
         }
 
+        fun message(text: String, duration: Int): Snackbar {
+            val bar = Snackbar.make(root, text, duration).setGestureInsetBottomIgnored(true)
+            val margins = bar.view.layoutParams as android.view.ViewGroup.MarginLayoutParams
+            val baseMargin = margins.bottomMargin
+            // Replace the default nav-only inset listener: account for IME without counting nav twice.
+            ViewCompat.setOnApplyWindowInsetsListener(bar.view) { view, insets ->
+                val bottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.ime()).bottom
+                val params = view.layoutParams as android.view.ViewGroup.MarginLayoutParams
+                if (params.bottomMargin != baseMargin + bottom) {
+                    params.bottomMargin = baseMargin + bottom
+                    view.layoutParams = params
+                }
+                insets
+            }
+            return bar
+        }
         val input = findViewById<TextInputEditText>(R.id.item_input)
         val recyclerView = list
         adapter = LessonItemAdapter(
             items = items,
             onItemClick = { item ->
-                Snackbar.make(root, getString(R.string.xml_clicked, item), Snackbar.LENGTH_SHORT).show()
+                message(getString(R.string.xml_clicked, item), Snackbar.LENGTH_SHORT).show()
             },
             onDeleteClick = { position ->
                 val removed = items.removeAt(position)
                 adapter.notifyItemRemoved(position)
                 root.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
-                Snackbar.make(root, getString(R.string.xml_deleted, removed), Snackbar.LENGTH_LONG)
+                message(getString(R.string.xml_deleted, removed), Snackbar.LENGTH_LONG)
                     .setAction(R.string.undo) {
                         val restoredPosition = position.coerceAtMost(items.size)
                         items.add(restoredPosition, removed)
