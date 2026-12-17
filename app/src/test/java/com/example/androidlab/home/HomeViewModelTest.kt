@@ -26,6 +26,35 @@ class HomeViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
+    @Test fun startupSnapshotAlreadyContainsPersistedProgressAndAppearance() = runTest(mainDispatcherRule.dispatcher) {
+        val snapshot = com.example.androidlab.data.AppSnapshot(ThemeMode.DARK, false, mapOf("room-sqlite" to true))
+        val restored = SavedStateHandle(mapOf("category" to LessonCategory.DATA.label, "interactiveOnly" to true, "unlearnedOnly" to true))
+        val model = HomeViewModel(FakeLearningRepository(), restored, mainDispatcherRule.dispatcher, snapshot)
+        assertEquals(setOf("room-sqlite"), model.uiState.value.learnedLessonIds)
+        assertEquals(ThemeMode.DARK, model.uiState.value.themeMode)
+        assertEquals(false, model.uiState.value.dynamicColor)
+        assertTrue(model.uiState.value.lessons.isEmpty())
+        assertTrue(model.uiState.value.interactiveOnly && model.uiState.value.unlearnedOnly)
+    }
+
+    @Test fun quickFiltersIntersectAndCompletionRemovesAnUnlearnedResult() = runTest(mainDispatcherRule.dispatcher) {
+        val repository = FakeLearningRepository()
+        val saved = SavedStateHandle()
+        val model = HomeViewModel(repository, saved, mainDispatcherRule.dispatcher)
+        backgroundScope.launch { model.uiState.collect {} }
+        model.setInteractiveOnly(true)
+        model.setUnlearnedOnly(true)
+        advanceUntilIdle()
+        assertTrue(model.uiState.value.lessons.all { it.isInteractive })
+        val before = model.uiState.value.lessons.size
+        repository.setLessonCompleted("room-sqlite", true)
+        advanceUntilIdle()
+        assertEquals(before - 1, model.uiState.value.lessons.size)
+        assertTrue(model.uiState.value.lessons.none { it.id == "room-sqlite" })
+        assertEquals(true, saved.get<Boolean>("interactiveOnly"))
+        assertEquals(true, saved.get<Boolean>("unlearnedOnly"))
+    }
+
     @Test
     fun completionAndThemeChangesReuseTheFilteredCatalog() = runTest(mainDispatcherRule.dispatcher) {
         val repository = FakeLearningRepository()

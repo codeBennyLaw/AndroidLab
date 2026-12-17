@@ -108,3 +108,28 @@ fun ReducedMotionPreview() {
         }
     }
 }
+
+
+@OptIn(androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi::class)
+@PreviewTest
+@Preview(name = "Tablet list detail", widthDp = 1280, heightDp = 800, locale = "zh")
+@Preview(name = "Foldable list detail", widthDp = 1000, heightDp = 900, locale = "zh")
+@Preview(name = "Compact list detail", widthDp = 375, heightDp = 812, locale = "zh")
+@Composable
+fun NativeListDetailPreview() {
+    AndroidLabTheme(dynamicColor = false) {
+        val lesson = LessonCatalog.all.first()
+        val strategy = androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy<String>()
+        androidx.navigation3.ui.NavDisplay(backStack = listOf("list", "detail"), onBack = {}, sceneStrategies = listOf(strategy),
+            entryProvider = { key ->
+                androidx.navigation3.runtime.NavEntry(key, metadata = if (key == "list")
+                    androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy.listPane()
+                    else androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy.detailPane()) {
+                    if (key == "list") HomeScreen(HomeUiState(lessons = LessonCatalog.all, totalLessonCount = LessonCatalog.all.size),
+                        "调试版", {}, {}, {}, {}, { _, _ -> }, {}, initialTab = HomeTab.LABS, selectedLessonId = lesson.id)
+                    else LessonDetailScreen(lesson, false, emptyList(), emptyList(), {}, {}, {}, {}, {},
+                        showBack = androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope.current == null)
+                }
+            })
+    }
+}
