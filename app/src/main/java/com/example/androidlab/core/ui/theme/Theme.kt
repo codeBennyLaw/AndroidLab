@@ -8,6 +8,9 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.Shapes
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
@@ -83,8 +86,24 @@ private val DarkColors = darkColorScheme(
     surfaceTint = Color(0xFFAAC7FF),
 )
 
-private val LabShapes = Shapes()
-private val LabTypography = androidx.compose.material3.Typography()
+private val LabShapes = Shapes(extraSmall = RoundedCornerShape(4.dp), small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp), large = RoundedCornerShape(20.dp), extraLarge = RoundedCornerShape(24.dp))
+private val LabTypography = androidx.compose.material3.Typography().let { base ->
+    base.copy(
+        bodyLarge = base.bodyLarge.copy(lineHeight = 25.sp),
+        bodyMedium = base.bodyMedium.copy(lineHeight = 22.sp),
+        bodySmall = base.bodySmall.copy(lineHeight = 18.sp),
+        headlineLarge = base.headlineLarge.copy(fontFeatureSettings = "tnum"),
+        headlineMedium = base.headlineMedium.copy(fontFeatureSettings = "tnum"),
+        headlineSmall = base.headlineSmall.copy(fontFeatureSettings = "tnum"),
+        titleLarge = base.titleLarge.copy(fontFeatureSettings = "tnum"),
+        titleMedium = base.titleMedium.copy(fontFeatureSettings = "tnum"),
+        titleSmall = base.titleSmall.copy(fontFeatureSettings = "tnum"),
+        labelLarge = base.labelLarge.copy(fontFeatureSettings = "tnum"),
+        labelMedium = base.labelMedium.copy(fontFeatureSettings = "tnum"),
+        labelSmall = base.labelSmall.copy(fontFeatureSettings = "tnum"),
+    )
+}
 
 @Composable
 fun AndroidLabTheme(

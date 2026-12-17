@@ -38,6 +38,7 @@ import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import com.example.androidlab.BuildConfig
 import com.example.androidlab.core.ui.theme.AndroidLabTheme
 import com.example.androidlab.data.LearningRepository
+import com.example.androidlab.data.AppSnapshot
 import com.example.androidlab.data.ThemeMode
 import com.example.androidlab.home.HomeScreen
 import com.example.androidlab.home.HomeViewModel
@@ -50,16 +51,17 @@ import kotlinx.serialization.Serializable
 @Serializable data class LessonRoute(val lessonId: String) : NavKey
 
 @Composable
-fun AndroidLabApp(repository: LearningRepository) {
-    val homeViewModel: HomeViewModel = viewModel(factory = HomeViewModelFactory(repository))
+fun AndroidLabApp(repository: LearningRepository, initialSnapshot: AppSnapshot? = null) {
+    val homeViewModel: HomeViewModel = viewModel(factory = HomeViewModelFactory(repository, initialSnapshot))
     // Search/results do not invalidate the app theme or navigation host on each keystroke.
-    val themeMode by repository.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
+    val themeMode by repository.themeMode.collectAsStateWithLifecycle(initialValue = initialSnapshot?.themeMode ?: ThemeMode.SYSTEM)
     val darkTheme = when (themeMode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
-    AndroidLabTheme(darkTheme = darkTheme) {
+    val dynamic by repository.dynamicColor.collectAsStateWithLifecycle(initialValue = initialSnapshot?.dynamicColor ?: true)
+    AndroidLabTheme(darkTheme = darkTheme, dynamicColor = dynamic) {
         val activity = LocalActivity.current as? ComponentActivity
         LaunchedEffect(darkTheme) {
             activity?.enableEdgeToEdge(
@@ -133,8 +135,8 @@ private fun NavigationLessonSurface(content: @Composable () -> Unit) {
     }, content = content)
 }
 
-private class HomeViewModelFactory(private val repository: LearningRepository) : androidx.lifecycle.ViewModelProvider.Factory {
+private class HomeViewModelFactory(private val repository: LearningRepository, private val initialSnapshot: AppSnapshot?) : androidx.lifecycle.ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T =
-        HomeViewModel(repository, extras.createSavedStateHandle()) as T
+        HomeViewModel(repository, extras.createSavedStateHandle(), initialSnapshot = initialSnapshot) as T
 }

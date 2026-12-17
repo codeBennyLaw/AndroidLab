@@ -1,6 +1,12 @@
 package com.example.androidlab
 
 import android.os.Bundle
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.compose.runtime.produceState
+import com.example.androidlab.data.AppSnapshot
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.getValue
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -13,12 +19,21 @@ class MainActivity : ComponentActivity() {
         get() = (application as AndroidLabApplication).container.repository
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        val container = (application as AndroidLabApplication).container
+        splash.setKeepOnScreenCondition { container.snapshot.value == null }
+        splash.setOnExitAnimationListener { provider ->
+            provider.view.animate().alpha(0f).setDuration(120).withEndAction { provider.remove() }.start()
+        }
         enableEdgeToEdge()
         if (android.os.Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         recordLifecycle("onCreate")
         setContent {
-            AndroidLabApp(repository = repository)
+            val snapshot by produceState<AppSnapshot?>(initialValue = container.snapshot.value) {
+                if (value == null) value = container.snapshot.filterNotNull().first()
+            }
+            snapshot?.let { AndroidLabApp(repository = repository, initialSnapshot = it) }
         }
     }
 

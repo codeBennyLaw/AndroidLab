@@ -394,7 +394,7 @@ private fun sendLearningNotification(context: Context) {
         NotificationChannel(channelId, "学习实验", NotificationManager.IMPORTANCE_DEFAULT),
     )
     val notification = NotificationCompat.Builder(context, channelId)
-        .setSmallIcon(android.R.drawable.ic_dialog_info)
+        .setSmallIcon(com.example.androidlab.R.drawable.ic_stat_androidlab)
         .setContentTitle("AndroidLab 通知实验")
         .setContentText("运行时权限和通知渠道已接通。")
         .setAutoCancel(true)

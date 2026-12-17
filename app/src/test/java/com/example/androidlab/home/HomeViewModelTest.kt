@@ -101,6 +101,8 @@ class HomeViewModelTest {
 }
 
 private class FakeLearningRepository : LearningRepository {
+    override val dynamicColor = MutableStateFlow(true)
+    override suspend fun setDynamicColor(enabled: Boolean) { dynamicColor.value = enabled }
     override val progress = MutableStateFlow<Map<String, Boolean>>(emptyMap())
     private val theme = MutableStateFlow(ThemeMode.SYSTEM)
 

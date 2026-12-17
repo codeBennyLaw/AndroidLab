@@ -11,6 +11,9 @@ data class HomeUiState(
     val selectedCategory: String? = null,
     val selectedDifficulty: Difficulty? = null,
     val learnedLessonIds: Set<String> = emptySet(),
+    val dynamicColor: Boolean = true,
+    val interactiveOnly: Boolean = false,
+    val unlearnedOnly: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
 ) {
     val totalCount: Int get() = totalLessonCount

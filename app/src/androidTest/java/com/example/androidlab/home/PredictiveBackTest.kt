@@ -65,6 +65,8 @@ class PredictiveBackTest {
 }
 
 private class BackTestRepository : LearningRepository {
+    override val dynamicColor = MutableStateFlow(true)
+    override suspend fun setDynamicColor(enabled: Boolean) { dynamicColor.value = enabled }
     override val progress = MutableStateFlow<Map<String, Boolean>>(emptyMap())
     override val themeMode = MutableStateFlow(ThemeMode.SYSTEM)
     override val lifecycleEvents = MutableStateFlow<List<LifecycleEvent>>(emptyList())

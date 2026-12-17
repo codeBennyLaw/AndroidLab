@@ -28,11 +28,14 @@ data class LabNote(
     val createdAt: Long,
 )
 
+data class AppSnapshot(val themeMode: ThemeMode, val dynamicColor: Boolean, val progress: Map<String, Boolean>)
+
 interface LearningRepository {
     val progress: Flow<Map<String, Boolean>>
     val lifecycleEvents: Flow<List<LifecycleEvent>>
     val labNotes: Flow<List<LabNote>>
     val themeMode: Flow<ThemeMode>
+    val dynamicColor: Flow<Boolean>
 
     suspend fun setLessonCompleted(lessonId: String, completed: Boolean)
     suspend fun recordLifecycleEvent(eventName: String)
@@ -40,6 +43,7 @@ interface LearningRepository {
     suspend fun addLabNote(text: String)
     suspend fun deleteLabNote(id: Long)
     suspend fun setThemeMode(mode: ThemeMode)
+    suspend fun setDynamicColor(enabled: Boolean)
 }
 
 class RoomLearningRepository(
@@ -62,6 +66,11 @@ class RoomLearningRepository(
 
     override val themeMode: Flow<ThemeMode> = settingsDao.observe(THEME_KEY).map { setting ->
         ThemeMode.entries.firstOrNull { it.storageValue == setting?.value } ?: ThemeMode.SYSTEM
+    }
+    override val dynamicColor: Flow<Boolean> = settingsDao.observe("dynamic_color").map { it?.value != "false" }
+
+    override suspend fun setDynamicColor(enabled: Boolean) {
+        settingsDao.upsert(AppSettingEntity(key = "dynamic_color", value = enabled.toString()))
     }
 
     override suspend fun setLessonCompleted(lessonId: String, completed: Boolean) {

@@ -11,7 +11,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 
 /** Only leaf state changes use this scheme; pages use Navigation 3's own transitions. */
 object LabMotion {
-    val scheme = MotionScheme.standard()
+    val scheme = MotionScheme.expressive()
     fun <T> effects(enabled: Boolean): FiniteAnimationSpec<T> =
         if (enabled) scheme.fastEffectsSpec() else snap()
     fun <T> spatial(enabled: Boolean): FiniteAnimationSpec<T> =
