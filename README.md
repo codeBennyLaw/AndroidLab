@@ -11,7 +11,7 @@ AndroidLab 是面向 Android 初学者的本地课程与实验室，目标是从
 
 ## 技术栈
 
-- Kotlin、Jetpack Compose、Material 3、Navigation Compose
+- Kotlin、Jetpack Compose、Material 3 Expressive、Navigation 3
 - Room、Kotlin Coroutines、StateFlow
 - XML View、AppCompat、Material Components、RecyclerView
 - 单模块 Gradle Kotlin DSL 项目
@@ -43,7 +43,7 @@ AndroidLab 是面向 Android 初学者的本地课程与实验室，目标是从
 
 首页采用 Google Material 3 组件，分为学习路线、实验室、我的。路线支持树形展开、先修建议、阶段目标和下一课；实验室支持搜索、分类与难度筛选。手机使用底部导航，较大窗口切换导航栏并显示多列课程；正文限制阅读宽度。支持动态取色、深浅主题和保存页面状态。学习进度、主题和实验记录保存在本机 SQLite。
 
-圆角使用 Material 3 默认 Shapes，跟随系统深浅模式与动态配色。顶栏、搜索筛选区和路线工具栏固定，列表单独滚动；取消整卡缩放、批量条目位移与待机呼吸。普通导航采用 MotionScheme 弹簧，Navigation 3 驱动可预测式返回进度、取消和完成，根页面交回系统处理返回桌面。参见[界面与动效约定](docs/motion-design.md)。
+界面采用 Material 3 Expressive 动效、统一中文排版与圆角、动态壁纸配色和深浅主题。一级顶栏固定并随滚动抬升色阶；药丸搜索和筛选 Chip 在宽窗口并排、窄窗口分行，课程列表独立滚动。详情使用可收拢大标题、跟手 Pager、代码复制与换行；Navigation 3 在宽屏提供真实目录/详情双栏，可预测式返回单独处理手势缩放和窗口圆角。[16 项改造与验证记录](docs/expressive-modernization.md)。
 
 ## 项目结构
 
@@ -71,7 +71,7 @@ app/src/main/java/com/example/androidlab/
    .\gradlew.bat :app:assembleDebug
    ```
 
-应用图标位于 `app/src/main/res/mipmap-nodpi/app_logo.png`，可直接替换该文件以更新图标。
+应用彩色图标源仍为 `app/src/main/res/mipmap-nodpi/app_logo.png`。Manifest 引用自适应图标 `mipmap-anydpi-v26/ic_launcher.xml`，其前景继续使用这张 PNG；主题单色层位于 `drawable/ic_launcher_monochrome.xml`，通知小图标位于 `drawable/ic_stat_androidlab.xml`。更新 PNG 可替换彩色图标，品牌轮廓变化时应同时调整单色层。
 
 本机可编辑图标素材放在 `design/app-icon/AndroidLabLogo.psd` 和 `design/app-icon/AndroidLabLogo.png`，该目录已加入 `.gitignore`。修改 PSD 并导出 PNG 后，将 PNG 复制到上述应用资源路径即可使用新图标。
 
@@ -95,7 +95,7 @@ Demo 状态、涉及 API、练习与后续方向记录在 [docs/learning-roadmap
 .\gradlew.bat :app:testDebugScreenshotTestDefaultTestSuite
 ```
 
-截图测试使用 AGP test suites，覆盖手机、折叠屏、平板、桌面、大字体和深色界面。它验证宿主渲染和像素回归，不能代替 API 35+ 设备上的手势导航、输入法、TalkBack 和运行性能验证。当前交互、构建变体和验证边界见[滚动与返回验证](docs/scroll-performance.md)。
+截图测试使用 AGP test suites，覆盖手机、折叠屏、平板、桌面、大字体和深色界面。它验证宿主渲染和像素回归，不能代替 API 35+ 设备上的手势导航、输入法、TalkBack 和运行性能验证。当前交互、构建变体和验证边界见[Expressive 改造记录](docs/expressive-modernization.md)。
 
 ## 已知限制
 
