@@ -39,7 +39,9 @@ android {
             buildConfigField("String", "BUILD_VARIANT_LABEL", "\"调试版\"")
         }
         release {
-            isMinifyEnabled = false
+            optimization {
+                enable = true
+            }
             buildConfigField("String", "BUILD_VARIANT_LABEL", "\"正式版\"")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
