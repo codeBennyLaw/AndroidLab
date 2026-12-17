@@ -1,5 +1,7 @@
 # 界面与性能分析记录
 
+> 本文记录此前阶段的审查快照。当前课程为 20 阶段、90 节点与 82 节课程；交互及验证结论以 [滚动与返回验证](scroll-performance.md) 为准。
+
 分析日期：2026-12-17。范围包括应用 Kotlin 源码、Compose 列表与状态、XML 实验、Manifest、Room DAO/生成代码及构建配置。目标行为以 Android 15 为主。
 
 本页记录 `d6642d0` 阶段的分析与产物大小。后续图标和动效修改的设计及验证边界见[原生界面与动效约定](motion-design.md)。
@@ -72,7 +74,7 @@ APK 比较应使用同样条件的干净构建和同一变体。Debug 含工具�
 本轮可运行检查：
 
 ```powershell
-.\gradlew.bat :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin
+.\gradlew.bat :app:testUiTestUnitTest :app:compileUiTestAndroidTestKotlin
 .\gradlew.bat :app:testDebugScreenshotTestDefaultTestSuite
 .\gradlew.bat :app:assembleDebug :app:assembleRelease :app:lintDebug :app:lintRelease
 .\gradlew.bat :app:analyzeReleaseR8Config

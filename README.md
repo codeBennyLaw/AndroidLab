@@ -21,7 +21,7 @@ AndroidLab 是面向 Android 初学者的本地课程与实验室，目标是从
 
 ## 当前课程与实验
 
-学习树包含 **14 个阶段、68 个知识节点**。其中 **50 节已有课程：13 个交互实验、37 节代码导读**；另有 **18 个待补课程节点**，提供范围与项目验收目标。它是覆盖主要方向的路线，当前课程尚不能称为完整 Android 全套教程。详细分支见[学习路线](docs/learning-roadmap.md)。
+学习树包含 **20 个阶段、90 个知识节点**。其中 **82 节已有课程：15 个交互实验、67 节代码导读**；另有 **8 个待补课程节点**，提供范围与项目验收目标。它是覆盖主要方向的路线，当前课程尚不能称为完整 Android 全套教程。详细分支见[学习路线](docs/learning-roadmap.md)。
 
 已完成的交互实验：
 
@@ -39,11 +39,11 @@ AndroidLab 是面向 Android 初学者的本地课程与实验室，目标是从
 | Android 15 边到边 | 切换安全区域留白并观察系统栏 Insets | API 35、WindowInsets、`safeDrawing` |
 | 通知权限与渠道 | 检查/请求权限、创建渠道并发出通知 | `POST_NOTIFICATIONS`、NotificationChannel |
 
-37 节代码导读还覆盖环境搭建、Java 互操作、泛型、状态恢复、Flow/并发错误、SQL/迁移、分页/缓存、安全、相机/位置、无障碍、性能/内存和综合项目等主题。片段解释核心契约，独立练习需自行补齐依赖和业务实现；导读课不等于可运行实验。
+67 节代码导读还覆盖环境搭建、Java 互操作、泛型、状态恢复、Flow/并发错误、SQL/迁移、分页/缓存、安全、相机/位置、无障碍、性能/内存和综合项目等主题。片段解释核心契约，独立练习需自行补齐依赖和业务实现；导读课不等于可运行实验。
 
 首页采用 Google Material 3 组件，分为学习路线、实验室、我的。路线支持树形展开、先修建议、阶段目标和下一课；实验室支持搜索、分类与难度筛选。手机使用底部导航，较大窗口切换导航栏并显示多列课程；正文限制阅读宽度。支持动态取色、深浅主题和保存页面状态。学习进度、主题和实验记录保存在本机 SQLite。
 
-圆角与表面色由主题统一管理，推荐入口优先展示，详细覆盖说明按需打开。页面、页签、路线展开、学习标记和进度提供可中断过渡，完成操作可撤销。推荐图标在空闲时轻微呼吸两次后静止，操作、滚动、失焦和后台状态会停止提示；系统关闭动画时自定义过渡直接到达目标状态。设计与验证边界见[原生界面与动效约定](docs/motion-design.md)。
+圆角使用 Material 3 默认 Shapes，跟随系统深浅模式与动态配色。顶栏、搜索筛选区和路线工具栏固定，列表单独滚动；取消整卡缩放、批量条目位移与待机呼吸。普通导航采用 MotionScheme 弹簧，Navigation 3 驱动可预测式返回进度、取消和完成，根页面交回系统处理返回桌面。参见[界面与动效约定](docs/motion-design.md)。
 
 ## 项目结构
 
@@ -88,18 +88,18 @@ Demo 状态、涉及 API、练习与后续方向记录在 [docs/learning-roadmap
 ## 验证命令
 
 ```powershell
-.\gradlew.bat :app:testDebugUnitTest
-.\gradlew.bat :app:connectedDebugAndroidTest
+.\gradlew.bat :app:testUiTestUnitTest
+.\gradlew.bat :app:connectedUiTestAndroidTest
 .\gradlew.bat :app:assembleDebug
 .\gradlew.bat :app:lintDebug
 .\gradlew.bat :app:testDebugScreenshotTestDefaultTestSuite
 ```
 
-截图测试使用 AGP test suites，覆盖手机、折叠屏、平板、桌面、大字体和深色界面。它验证宿主渲染和像素回归，不能代替 API 35+ 设备上的手势导航、输入法、TalkBack 和运行性能验证。分析结果与本轮验证边界见[界面与性能分析](docs/ui-performance-review.md)。
+截图测试使用 AGP test suites，覆盖手机、折叠屏、平板、桌面、大字体和深色界面。它验证宿主渲染和像素回归，不能代替 API 35+ 设备上的手势导航、输入法、TalkBack 和运行性能验证。当前交互、构建变体和验证边界见[滚动与返回验证](docs/scroll-performance.md)。
 
 ## 已知限制
 
-- 37 节代码导读未全部配有独立交互实验；18 个专项节点尚无应用内课程。
+- 67 节代码导读需要在独立工程中完成练习；8 个专项节点尚无应用内课程。
 - 登录、云同步和远程服务不在当前版本范围。
 - Room 当前为版本 2，包含从版本 1 增加实验笔记表的迁移示例；更复杂的迁移测试仍待补充。
 - 目前没有为 Release 配置正式签名。
@@ -109,3 +109,5 @@ Demo 状态、涉及 API、练习与后续方向记录在 [docs/learning-roadmap
 - 优先将网络离线缓存、WorkManager、文件选择和迁移导读补成可运行实验。
 - 按树中阶段目标补齐媒体、组件通信、安全和专项工程。
 - 用真实设备记录无障碍、进程恢复、帧时间和内存证据。
+
+性能分析可构建 `:app:assembleProfile`：该变体启用 R8、不可调试、允许 shell 分析，使用 debug 签名且应用 ID 为 `com.example.androidlab.profile`。它与日用 debug 版独立安装；真机滚动与返回手势的复测方法见 [滚动与返回验证](docs/scroll-performance.md)。

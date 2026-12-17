@@ -6,6 +6,7 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import com.example.androidlab.data.*
 import com.example.androidlab.navigation.AndroidLabApp
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,6 +17,23 @@ import org.junit.Test
 /** Drives the actual dispatcher; physical edge gestures still require device acceptance. */
 class PredictiveBackTest {
     @get:Rule val rule = createComposeRule()
+
+    @Test fun savedNavigationRestoresTheLessonBeforePoppingBackToTheTree() {
+        val restoration = StateRestorationTester(rule)
+        val repository = BackTestRepository()
+        lateinit var dispatcher: OnBackPressedDispatcher
+        restoration.setContent {
+            val owner = LocalOnBackPressedDispatcherOwner.current!!
+            SideEffect { dispatcher = owner.onBackPressedDispatcher }
+            AndroidLabApp(repository)
+        }
+        rule.onNodeWithTag("next-lesson").performClick()
+        rule.onNodeWithText("学习目标").assertIsDisplayed()
+        restoration.emulateSavedInstanceStateRestore()
+        rule.onNodeWithText("学习目标").assertIsDisplayed()
+        rule.runOnIdle { dispatcher.onBackPressed() }
+        rule.onNodeWithTag("roadmap-tree").assertIsDisplayed()
+    }
 
     @Test fun cancelledGestureKeepsTheLessonAndCommittedGesturePopsOneEntry() {
         val repository = BackTestRepository()

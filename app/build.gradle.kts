@@ -10,7 +10,7 @@ androidComponents {
         variant.outputs.forEach { output ->
             output.outputFileName.set(
                 output.versionName.map { versionName ->
-                    val normalizedVersion = versionName.removeSuffix("-debug").replace('.', '-')
+                    val normalizedVersion = versionName.removeSuffix("-debug").removeSuffix("-profile").removeSuffix("-uitest").replace('.', '-')
                     "${rootProject.name}-${variant.name}-v-$normalizedVersion.apk"
                 }
             )
@@ -58,7 +58,26 @@ android {
                 "proguard-rules.pro",
             )
         }
+        create("profile") {
+            initWith(getByName("release"))
+            isDebuggable = false
+            signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = ".profile"
+            versionNameSuffix = "-profile"
+            matchingFallbacks += "release"
+            buildConfigField("String", "BUILD_VARIANT_LABEL", "\"性能分析版\"")
+        }
+        // Instrumentation shares app dependencies. Run its reflective Kotlin/Compose APIs
+        // without shrinking; profile the optimized, non-debuggable profile variant separately.
+        create("uiTest") {
+            initWith(getByName("debug"))
+            optimization { enable = false }
+            applicationIdSuffix = ".uitest"
+            versionNameSuffix = "-uitest"
+            matchingFallbacks += "debug"
+        }
     }
+    testBuildType = "uiTest"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
@@ -116,6 +135,7 @@ dependencies {
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+    add("uiTestImplementation", libs.androidx.compose.ui.test.manifest)
 }
 
 kotlin {
