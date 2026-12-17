@@ -4,6 +4,19 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+androidComponents {
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            output.outputFileName.set(
+                output.versionName.map { versionName ->
+                    val normalizedVersion = versionName.removeSuffix("-debug").replace('.', '-')
+                    "${rootProject.name}-${variant.name}-v-$normalizedVersion.apk"
+                }
+            )
+        }
+    }
+}
+
 android {
     namespace = "com.example.androidlab"
     compileSdk = 37
