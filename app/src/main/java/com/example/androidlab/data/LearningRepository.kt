@@ -1,0 +1,81 @@
+package com.example.androidlab.data
+
+import com.example.androidlab.data.local.AppSettingEntity
+import com.example.androidlab.data.local.LearningProgressDao
+import com.example.androidlab.data.local.LearningProgressEntity
+import com.example.androidlab.data.local.LifecycleEventDao
+import com.example.androidlab.data.local.LifecycleEventEntity
+import com.example.androidlab.data.local.SettingsDao
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+enum class ThemeMode(val storageValue: String, val label: String) {
+    SYSTEM("system", "跟随系统"),
+    LIGHT("light", "浅色"),
+    DARK("dark", "深色"),
+}
+
+data class LifecycleEvent(
+    val name: String,
+    val recordedAt: Long,
+)
+
+interface LearningRepository {
+    val progress: Flow<Map<String, Boolean>>
+    val lifecycleEvents: Flow<List<LifecycleEvent>>
+    val themeMode: Flow<ThemeMode>
+
+    suspend fun setLessonCompleted(lessonId: String, completed: Boolean)
+    suspend fun recordLifecycleEvent(eventName: String)
+    suspend fun clearLifecycleEvents()
+    suspend fun setThemeMode(mode: ThemeMode)
+}
+
+class RoomLearningRepository(
+    private val progressDao: LearningProgressDao,
+    private val lifecycleEventDao: LifecycleEventDao,
+    private val settingsDao: SettingsDao,
+) : LearningRepository {
+    override val progress: Flow<Map<String, Boolean>> = progressDao.observeAll().map { items ->
+        items.associate { it.lessonId to it.completed }
+    }
+
+    override val lifecycleEvents: Flow<List<LifecycleEvent>> = lifecycleEventDao.observeRecent().map { items ->
+        items.map { LifecycleEvent(name = it.eventName, recordedAt = it.recordedAt) }
+    }
+
+    override val themeMode: Flow<ThemeMode> = settingsDao.observe(THEME_KEY).map { setting ->
+        ThemeMode.entries.firstOrNull { it.storageValue == setting?.value } ?: ThemeMode.SYSTEM
+    }
+
+    override suspend fun setLessonCompleted(lessonId: String, completed: Boolean) {
+        progressDao.upsert(
+            LearningProgressEntity(
+                lessonId = lessonId,
+                completed = completed,
+                updatedAt = System.currentTimeMillis(),
+            ),
+        )
+    }
+
+    override suspend fun recordLifecycleEvent(eventName: String) {
+        lifecycleEventDao.insert(
+            LifecycleEventEntity(
+                eventName = eventName,
+                recordedAt = System.currentTimeMillis(),
+            ),
+        )
+    }
+
+    override suspend fun clearLifecycleEvents() {
+        lifecycleEventDao.clear()
+    }
+
+    override suspend fun setThemeMode(mode: ThemeMode) {
+        settingsDao.upsert(AppSettingEntity(key = THEME_KEY, value = mode.storageValue))
+    }
+
+    private companion object {
+        const val THEME_KEY = "theme_mode"
+    }
+}
