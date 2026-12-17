@@ -1,14 +1,9 @@
 package com.example.androidlab.home
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.animation.*
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.example.androidlab.core.ui.LabMotion
 import com.example.androidlab.core.ui.LocalMotionEnabled
 import androidx.compose.foundation.layout.*
@@ -58,9 +53,6 @@ fun HomeScreen(
     initialTab: HomeTab = HomeTab.ROADMAP,
 ) {
     var destination by rememberSaveable { mutableIntStateOf(initialTab.ordinal) }
-    val motion = LocalMotionEnabled.current
-    val appBarStates = listOf(rememberTopAppBarState(), rememberTopAppBarState(), rememberTopAppBarState())
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(appBarStates[destination])
     val stateHolder = rememberSaveableStateHolder()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -80,7 +72,6 @@ fun HomeScreen(
     }
     val titles = listOf(stringResource(R.string.nav_roadmap), stringResource(R.string.nav_labs), stringResource(R.string.nav_profile))
     val icons = listOf(Icons.Outlined.AccountTree, Icons.Outlined.Science, Icons.Outlined.PersonOutline)
-    BackHandler(enabled = destination != 0) { destination = 0 }
     NavigationSuiteScaffold(
         navigationSuiteItems = {
             titles.forEachIndexed { index, title ->
@@ -90,23 +81,20 @@ fun HomeScreen(
         },
     ) {
         Scaffold(
-            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
             snackbarHost = { SnackbarHost(snackbar) },
             contentWindowInsets = WindowInsets.safeDrawing,
             topBar = {
-                TopAppBar(scrollBehavior = scrollBehavior, title = {
-                    AnimatedContent(targetState = destination, transitionSpec = { LabMotion.content(motion) }, label = "destination-title") { target -> Text(titles[target]) }
+                TopAppBar(modifier = Modifier.testTag("fixed-app-bar"), title = {
+                    Text(titles[destination])
                 }, actions = {
                     Text("AndroidLab", style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
                 })
             },
         ) { padding ->
-            AnimatedContent(targetState = destination, modifier = Modifier.fillMaxSize(),
-                transitionSpec = { LabMotion.content(motion) }, label = "home-destination") { target ->
-                stateHolder.SaveableStateProvider(target) {
+                stateHolder.SaveableStateProvider(destination) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                        when (target) {
+                        when (destination) {
                             0 -> RoadmapScreen(state.learnedLessonIds, padding, onOpenLesson)
                             1 -> LessonLibrary(state, padding, onQueryChange, onCategoryChange,
                                 onDifficultyChange, toggleWithFeedback, onOpenLesson)
@@ -114,7 +102,6 @@ fun HomeScreen(
                         }
                     }
                 }
-            }
         }
     }
 }
@@ -127,16 +114,11 @@ private fun LessonLibrary(
     onToggleLearned: (String, Boolean) -> Unit, onOpenLesson: (String) -> Unit,
 ) {
     var filtersExpanded by rememberSaveable { mutableStateOf(false) }
-    val motion = LocalMotionEnabled.current
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(320.dp),
-        modifier = Modifier.widthIn(max = 1120.dp).fillMaxSize().consumeWindowInsets(padding).testTag("lesson-grid"),
-        contentPadding = PaddingValues(16.dp, padding.calculateTopPadding() + 12.dp, 16.dp, padding.calculateBottomPadding() + 24.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item(key = "search", span = { GridItemSpan(maxLineSpan) }, contentType = "search") {
-            OutlinedTextField(
-                value = state.query, onValueChange = onQueryChange,
+    val filtered = state.selectedCategory != null || state.selectedDifficulty != null
+    Column(Modifier.widthIn(max = 1120.dp).fillMaxSize()
+        .padding(top = padding.calculateTopPadding()).consumeWindowInsets(padding)) {
+        Column(Modifier.fillMaxWidth().testTag("fixed-library-controls").padding(horizontal = 16.dp, vertical = 8.dp)) {
+            OutlinedTextField(value = state.query, onValueChange = onQueryChange,
                 modifier = Modifier.fillMaxWidth().testTag("lesson-search"), singleLine = true,
                 label = { Text(stringResource(R.string.search_hint)) },
                 leadingIcon = { Icon(Icons.Outlined.Search, null) },
@@ -144,47 +126,44 @@ private fun LessonLibrary(
                     if (state.query.isNotEmpty()) IconButton(onClick = { onQueryChange("") }) {
                         Icon(Icons.Outlined.Close, stringResource(R.string.clear_search))
                     }
-                }, shape = MaterialTheme.shapes.extraLarge,
-            )
-        }
-        item(key = "filters", span = { GridItemSpan(maxLineSpan) }, contentType = "filters") {
-            Column {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    AnimatedContent(targetState = state.lessons.size, Modifier.weight(1f),
-                        transitionSpec = { LabMotion.content(motion) }, label = "search-count") { count ->
-                        Text(stringResource(R.string.results_count, count), style = MaterialTheme.typography.titleSmall)
-                    }
-                    TextButton(onClick = { filtersExpanded = !filtersExpanded }) {
-                        Icon(Icons.Outlined.Tune, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.filters))
-                    }
+                })
+            Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.results_count, state.lessons.size), style = MaterialTheme.typography.titleSmall)
+                    Text(if (filtered) "${state.selectedCategory ?: stringResource(R.string.all_categories)} · ${state.selectedDifficulty?.label ?: stringResource(R.string.all_levels)}"
+                        else stringResource(R.string.all_categories), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                AnimatedVisibility(visible = state.selectedCategory != null || state.selectedDifficulty != null,
-                    enter = fadeIn(LabMotion.spec(motion)) + expandVertically(LabMotion.spec(motion)),
-                    exit = fadeOut(LabMotion.spec(motion, LabMotion.Exit)) + shrinkVertically(LabMotion.spec(motion, LabMotion.Exit))) {
-                    Column {
-                    Text("${state.selectedCategory ?: stringResource(R.string.all_categories)} · ${state.selectedDifficulty?.label ?: stringResource(R.string.all_levels)}",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                    TextButton(onClick = { onCategoryChange(null); onDifficultyChange(null) }) { Text(stringResource(R.string.clear_filters)) }
-                    }
+                // Reserve the same action width so filtering never moves the header's controls.
+                if (filtered) IconButton(onClick = { onCategoryChange(null); onDifficultyChange(null) }) {
+                    Icon(Icons.Outlined.FilterAltOff, stringResource(R.string.clear_filters))
+                } else Spacer(Modifier.size(48.dp))
+                FilledTonalIconButton(onClick = { filtersExpanded = true }) {
+                    Icon(Icons.Outlined.Tune, stringResource(R.string.filters))
                 }
             }
         }
-        if (state.lessons.isEmpty()) {
-            item(key = "empty", span = { GridItemSpan(maxLineSpan) }, contentType = "empty") {
-                Column(Modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Outlined.SearchOff, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(stringResource(R.string.no_results), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
-                    TextButton(onClick = { onQueryChange(""); onCategoryChange(null); onDifficultyChange(null) }) {
-                        Text(stringResource(R.string.reset_search))
+        LazyVerticalGrid(columns = GridCells.Adaptive(320.dp),
+            modifier = Modifier.weight(1f).fillMaxWidth().testTag("lesson-grid"),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp,
+                bottom = padding.calculateBottomPadding() + 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (state.lessons.isEmpty()) {
+                item(key = "empty", span = { GridItemSpan(maxLineSpan) }, contentType = "empty") {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Outlined.SearchOff, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.no_results), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
+                        TextButton(onClick = { onQueryChange(""); onCategoryChange(null); onDifficultyChange(null) }) {
+                            Text(stringResource(R.string.reset_search))
+                        }
                     }
                 }
             }
-        }
-        items(state.lessons, key = { it.id }, contentType = { "lesson" }) { lesson ->
-            LessonCard(lesson, lesson.id in state.learnedLessonIds, modifier = Modifier.animateItem(
-                fadeInSpec = LabMotion.spec(motion), placementSpec = LabMotion.spec(motion), fadeOutSpec = LabMotion.spec(motion, LabMotion.Exit)), onClick = { onOpenLesson(lesson.id) },
-                onToggleLearned = { onToggleLearned(lesson.id, lesson.id in state.learnedLessonIds) })
+            items(state.lessons, key = { it.id }, contentType = { "lesson" }) { lesson ->
+                LessonCard(lesson, lesson.id in state.learnedLessonIds, modifier = Modifier,
+                    onClick = { onOpenLesson(lesson.id) },
+                    onToggleLearned = { onToggleLearned(lesson.id, lesson.id in state.learnedLessonIds) })
+            }
         }
     }
     if (filtersExpanded) {
@@ -220,11 +199,8 @@ private fun FilterOption(label: String, selected: Boolean, onClick: () -> Unit) 
 @Composable
 private fun LessonCard(lesson: Lesson, learned: Boolean, modifier: Modifier, onClick: () -> Unit, onToggleLearned: () -> Unit) {
     val motion = LocalMotionEnabled.current
-    val interactions = remember { MutableInteractionSource() }
-    val pressed by interactions.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.985f else 1f, LabMotion.spec(motion, LabMotion.Feedback), label = "card-press")
-    Card(onClick = onClick, interactionSource = interactions,
-        modifier = modifier.fillMaxWidth().graphicsLayer { scaleX = scale; scaleY = scale }, shape = MaterialTheme.shapes.large,
+    Card(onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -252,7 +228,7 @@ private fun LessonCard(lesson: Lesson, learned: Boolean, modifier: Modifier, onC
 @Composable
 private fun LearningProfile(state: HomeUiState, padding: PaddingValues, buildLabel: String, onThemeChange: (ThemeMode) -> Unit) {
     val motion = LocalMotionEnabled.current
-    val progress by animateFloatAsState(state.progress, LabMotion.spec(motion, LabMotion.Page), label = "learning-progress")
+    val progress by animateFloatAsState(state.progress, LabMotion.effects(motion), label = "learning-progress")
     LazyColumn(
         modifier = Modifier.widthIn(max = 840.dp).fillMaxSize().consumeWindowInsets(padding),
         contentPadding = PaddingValues(16.dp, padding.calculateTopPadding() + 12.dp, 16.dp, padding.calculateBottomPadding() + 24.dp),

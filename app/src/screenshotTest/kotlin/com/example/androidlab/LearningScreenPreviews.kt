@@ -3,7 +3,6 @@ package com.example.androidlab
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import com.example.androidlab.core.ui.LocalMotionEnabled
-import com.example.androidlab.core.ui.LocalAmbientMotionEnabled
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
@@ -103,7 +102,7 @@ fun DarkLibraryPreview() {
 @Composable
 fun ReducedMotionPreview() {
     AndroidLabTheme(dynamicColor = false) {
-        CompositionLocalProvider(LocalMotionEnabled provides false, LocalAmbientMotionEnabled provides false) {
+        CompositionLocalProvider(LocalMotionEnabled provides false) {
             HomeScreen(HomeUiState(lessons = LessonCatalog.all, totalLessonCount = LessonCatalog.all.size),
                 "调试版", {}, {}, {}, {}, { _, _ -> }, {})
         }

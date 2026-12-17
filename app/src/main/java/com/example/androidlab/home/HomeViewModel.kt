@@ -12,10 +12,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 
 class HomeViewModel(
     private val repository: LearningRepository,
     private val savedState: SavedStateHandle,
+    computationDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     private val query = savedState.getStateFlow("query", "")
     private val selectedCategory = savedState.getStateFlow<String?>("category", null)
@@ -25,30 +31,35 @@ class HomeViewModel(
         lesson.id to "${lesson.title} ${lesson.summary} ${lesson.technologies.joinToString(" ")}".lowercase()
     }
 
-    val uiState: StateFlow<HomeUiState> = combine(
-        query,
-        selectedCategory,
-        selectedDifficulty,
-        repository.progress,
-        repository.themeMode,
-    ) { currentQuery, category, difficulty, progress, themeMode ->
-        val normalizedQuery = currentQuery.trim().lowercase()
+    private data class Filters(val query: String, val category: String?, val difficulty: Difficulty?)
+    private val filters = combine(query, selectedCategory, selectedDifficulty, ::Filters)
+    private val results = filters.map { filter ->
+        val normalizedQuery = filter.query.trim().lowercase()
         val filtered = LessonCatalog.all.filter { lesson ->
             val matchesQuery = normalizedQuery.isBlank() || searchIndex.getValue(lesson.id).contains(normalizedQuery)
-            val matchesCategory = category == null || lesson.category.label == category
-            val matchesDifficulty = difficulty == null || lesson.difficulty == difficulty
+            val matchesCategory = filter.category == null || lesson.category.label == filter.category
+            val matchesDifficulty = filter.difficulty == null || lesson.difficulty == filter.difficulty
             matchesQuery && matchesCategory && matchesDifficulty
         }
+        filter to filtered
+    }.flowOn(computationDispatcher)
+
+    val learnedLessonIds: StateFlow<Set<String>> = repository.progress.map { progress ->
+        progress.filter { (id, completed) -> completed && id in catalogIds }.keys.toSet()
+    }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    val uiState: StateFlow<HomeUiState> = combine(results, learnedLessonIds, repository.themeMode) { (filter, filtered), learned, themeMode ->
         HomeUiState(
             lessons = filtered,
             totalLessonCount = LessonCatalog.all.size,
-            query = currentQuery,
-            selectedCategory = category,
-            selectedDifficulty = difficulty,
-            learnedLessonIds = progress.filter { (id, completed) -> completed && id in catalogIds }.keys,
+            query = filter.query,
+            selectedCategory = filter.category,
+            selectedDifficulty = filter.difficulty,
+            learnedLessonIds = learned,
             themeMode = themeMode,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000),
+        HomeUiState(lessons = LessonCatalog.all, totalLessonCount = LessonCatalog.all.size))
 
     fun setQuery(value: String) {
         savedState["query"] = value

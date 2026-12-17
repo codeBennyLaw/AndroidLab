@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertSame
 import org.junit.Rule
 import org.junit.Test
 import androidx.lifecycle.SavedStateHandle
@@ -26,9 +27,26 @@ class HomeViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     @Test
+    fun completionAndThemeChangesReuseTheFilteredCatalog() = runTest(mainDispatcherRule.dispatcher) {
+        val repository = FakeLearningRepository()
+        val viewModel = HomeViewModel(repository, SavedStateHandle(), mainDispatcherRule.dispatcher)
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        advanceUntilIdle()
+        viewModel.setCategory(LessonCategory.DATA.label)
+        advanceUntilIdle()
+        val results = viewModel.uiState.value.lessons
+        repository.setLessonCompleted("room-sqlite", true)
+        repository.setThemeMode(ThemeMode.DARK)
+        advanceUntilIdle()
+        assertSame(results, viewModel.uiState.value.lessons)
+        assertEquals(setOf("room-sqlite"), viewModel.uiState.value.learnedLessonIds)
+        assertEquals(ThemeMode.DARK, viewModel.uiState.value.themeMode)
+    }
+
+    @Test
     fun searchFiltersTitleAndProgressRemainsBasedOnFullCatalog() = runTest(mainDispatcherRule.dispatcher) {
         val repository = FakeLearningRepository()
-        val viewModel = HomeViewModel(repository, SavedStateHandle())
+        val viewModel = HomeViewModel(repository, SavedStateHandle(), mainDispatcherRule.dispatcher)
         val subscription = backgroundScope.launch { viewModel.uiState.collect {} }
 
         advanceUntilIdle()
@@ -47,7 +65,7 @@ class HomeViewModelTest {
     @Test
     fun categoryFilterAndLearnedStateAreReflectedInUiState() = runTest(mainDispatcherRule.dispatcher) {
         val repository = FakeLearningRepository()
-        val viewModel = HomeViewModel(repository, SavedStateHandle())
+        val viewModel = HomeViewModel(repository, SavedStateHandle(), mainDispatcherRule.dispatcher)
         val subscription = backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()
 
@@ -69,7 +87,7 @@ class HomeViewModelTest {
         repository.progress.value = mapOf("removed-lesson" to true, "room-sqlite" to true)
         val saved = SavedStateHandle(mapOf("query" to "SQLite", "category" to LessonCategory.DATA.label,
             "difficulty" to Difficulty.BEGINNER))
-        val viewModel = HomeViewModel(repository, saved)
+        val viewModel = HomeViewModel(repository, saved, mainDispatcherRule.dispatcher)
         val subscription = backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()
         assertEquals("SQLite", viewModel.uiState.value.query)

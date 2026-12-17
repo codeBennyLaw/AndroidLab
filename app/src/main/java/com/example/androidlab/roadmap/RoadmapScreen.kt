@@ -10,7 +10,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.graphicsLayer
 import com.example.androidlab.core.ui.LabMotion
 import com.example.androidlab.core.ui.LocalMotionEnabled
-import com.example.androidlab.core.ui.IdleLearningEmblem
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
@@ -43,42 +42,45 @@ fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson:
     val uriHandler = LocalUriHandler.current
     val listState = rememberLazyListState()
     val motion = LocalMotionEnabled.current
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.widthIn(max = 840.dp).fillMaxSize().consumeWindowInsets(padding).testTag("roadmap-tree"),
-        contentPadding = PaddingValues(16.dp, padding.calculateTopPadding() + 12.dp, 16.dp, padding.calculateBottomPadding() + 24.dp),
-    ) {
-        item(key = "intro", contentType = "intro") {
-            Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text(stringResource(R.string.roadmap_headline), style = MaterialTheme.typography.headlineSmall)
-                if (next != null) {
-                    NextLessonCard(next, learnedIds.isNotEmpty(), { listState.isScrollInProgress }, onOpenLesson)
-                } else {
-                    Text(stringResource(R.string.available_completed), style = MaterialTheme.typography.titleMedium)
-                }
-                TextButton(onClick = { showCoverage = true }, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Outlined.Info, null, Modifier.size(20.dp))
-                    Text(stringResource(R.string.coverage_short, LearningRoadmap.topics.count { it.lessonId != null }, LearningRoadmap.topics.size),
-                        Modifier.weight(1f).padding(horizontal = 12.dp), style = MaterialTheme.typography.bodyMedium)
-                    Icon(Icons.Outlined.ExpandMore, null, Modifier.size(20.dp))
-                }
-                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { expandedStages = LearningRoadmap.stages.map { it.id } }) { Text(stringResource(R.string.expand_all)) }
-                    TextButton(onClick = { expandedStages = emptyList() }) { Text(stringResource(R.string.collapse_all)) }
-                }
+    Column(Modifier.widthIn(max = 840.dp).fillMaxSize()
+        .padding(top = padding.calculateTopPadding()).consumeWindowInsets(padding)) {
+        Row(Modifier.fillMaxWidth().testTag("fixed-roadmap-controls").padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { showCoverage = true }, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Outlined.Info, null, Modifier.size(20.dp))
+                Text(stringResource(R.string.coverage_short, LearningRoadmap.topics.count { it.lessonId != null }, LearningRoadmap.topics.size),
+                    Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelLarge)
+            }
+            IconButton(onClick = { expandedStages = LearningRoadmap.stages.map { it.id } }) {
+                Icon(Icons.Outlined.UnfoldMore, stringResource(R.string.expand_all))
+            }
+            IconButton(onClick = { expandedStages = emptyList() }) {
+                Icon(Icons.Outlined.UnfoldLess, stringResource(R.string.collapse_all))
             }
         }
+        HorizontalDivider()
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxWidth().weight(1f).testTag("roadmap-tree"),
+            contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, padding.calculateBottomPadding() + 24.dp),
+        ) {
+            item(key = "intro", contentType = "intro") {
+                Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.roadmap_headline), style = MaterialTheme.typography.headlineSmall)
+                    if (next != null) NextLessonCard(next, learnedIds.isNotEmpty(), onOpenLesson)
+                    else Text(stringResource(R.string.available_completed), style = MaterialTheme.typography.titleMedium)
+                }
+            }
         LearningRoadmap.stages.forEachIndexed { index, stage ->
             val expanded = stage.id in expandedStages
             item(key = "stage-${stage.id}", contentType = "stage") {
                 val expandedDescription = stringResource(if (expanded) R.string.expanded else R.string.collapsed)
-                val arrow by animateFloatAsState(if (expanded) 180f else 0f, LabMotion.spec(motion), label = "stage-arrow")
+                val arrow by animateFloatAsState(if (expanded) 180f else 0f, LabMotion.spatial(motion), label = "stage-arrow")
                 OutlinedCard(
                     onClick = { expandedStages = if (expanded) expandedStages - stage.id else expandedStages + stage.id },
-                    modifier = Modifier.animateItem(fadeInSpec = LabMotion.spec(motion), placementSpec = LabMotion.spec(motion),
-                        fadeOutSpec = LabMotion.spec(motion, LabMotion.Exit)).fillMaxWidth().padding(top = 8.dp).testTag("stage-${stage.id}")
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("stage-${stage.id}")
                         .semantics { stateDescription = expandedDescription },
-                    shape = MaterialTheme.shapes.large,
+
                 ) {
                     ListItem(
                         supportingContent = {
@@ -94,8 +96,7 @@ fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson:
             }
             if (expanded) {
                 item(key = "outcome-${stage.id}", contentType = "outcome") {
-                    Column(Modifier.animateItem(fadeInSpec = LabMotion.spec(motion), placementSpec = LabMotion.spec(motion),
-                        fadeOutSpec = LabMotion.spec(motion, LabMotion.Exit)).padding(start = 24.dp, top = 16.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.padding(start = 24.dp, top = 16.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stage.outcome, style = MaterialTheme.typography.bodyMedium)
                         if (stage.prerequisites.isNotEmpty()) {
                             val names = stage.prerequisites.map { id -> LearningRoadmap.stages.first { it.id == id }.title }
@@ -117,8 +118,7 @@ fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson:
                     val label = if (lesson != null) "${lesson.difficulty.label} · ${lesson.estimatedMinutes} min · $status" else status
                     TextButton(
                         onClick = { if (lesson != null) onOpenLesson(lesson.id) else pendingTopicId = topic.id },
-                        modifier = Modifier.animateItem(fadeInSpec = LabMotion.spec(motion), placementSpec = LabMotion.spec(motion),
-                            fadeOutSpec = LabMotion.spec(motion, LabMotion.Exit)).fillMaxWidth().testTag("topic-${topic.id}").drawBehind {
+                        modifier = Modifier.fillMaxWidth().testTag("topic-${topic.id}").drawBehind {
                             val x = if (layoutDirection == LayoutDirection.Ltr) 24.dp.toPx() else size.width - 24.dp.toPx()
                             drawLine(line, Offset(x, 0f), Offset(x, if (topicIndex == stage.topics.lastIndex) size.height / 2 else size.height), 1.dp.toPx())
                             val end = if (layoutDirection == LayoutDirection.Ltr) x + 16.dp.toPx() else x - 16.dp.toPx()
@@ -140,14 +140,14 @@ fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson:
                     }
                 }
                 item(key = "reference-${stage.id}", contentType = "reference") {
-                    TextButton(onClick = { uriHandler.openUri(stage.referenceUrl) }, modifier = Modifier.animateItem(
-                        fadeInSpec = LabMotion.spec(motion), placementSpec = LabMotion.spec(motion), fadeOutSpec = LabMotion.spec(motion, LabMotion.Exit))
+                    TextButton(onClick = { uriHandler.openUri(stage.referenceUrl) }, modifier = Modifier
                         .padding(start = 36.dp, bottom = 12.dp)) {
                         Text(stringResource(R.string.official_reference))
                     }
                 }
             }
         }
+    }
     }
     if (showCoverage) {
         AlertDialog(onDismissRequest = { showCoverage = false },
@@ -177,16 +177,16 @@ fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson:
 }
 
 @Composable
-private fun NextLessonCard(lesson: Lesson, started: Boolean, isScrolling: () -> Boolean, onOpenLesson: (String) -> Unit) {
+private fun NextLessonCard(lesson: Lesson, started: Boolean, onOpenLesson: (String) -> Unit) {
     val compactHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() < 480.dp }
     Card(shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
         Column(Modifier.fillMaxWidth().padding(if (compactHeight) 16.dp else 24.dp),
             verticalArrangement = Arrangement.spacedBy(if (compactHeight) 8.dp else 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primary,
+                Surface( color = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary) {
-                    IdleLearningEmblem(isScrolling, Modifier.padding(12.dp))
+                    Icon(Icons.Outlined.School, null, Modifier.padding(12.dp).size(24.dp))
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.next_lesson), style = MaterialTheme.typography.labelLarge)

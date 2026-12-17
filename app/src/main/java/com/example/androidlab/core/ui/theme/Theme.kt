@@ -8,12 +8,12 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.Shapes
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
-import com.example.androidlab.core.ui.ProvideAppMotion
+import com.example.androidlab.core.ui.LabMotion
 
 private val LightColors = lightColorScheme(
     primary = Color(0xFF415F91),
@@ -83,13 +83,8 @@ private val DarkColors = darkColorScheme(
     surfaceTint = Color(0xFFAAC7FF),
 )
 
-private val LabShapes = Shapes(
-    extraSmall = RoundedCornerShape(4.dp),
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(28.dp),
-)
+private val LabShapes = Shapes()
+private val LabTypography = androidx.compose.material3.Typography()
 
 @Composable
 fun AndroidLabTheme(
@@ -98,16 +93,18 @@ fun AndroidLabTheme(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val colors = when {
+    val configuration = LocalConfiguration.current
+    val colors = remember(context, configuration, darkTheme, dynamicColor) { when {
         dynamicColor && Build.VERSION.SDK_INT >= 31 ->
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         darkTheme -> DarkColors
         else -> LightColors
-    }
+    } }
     MaterialTheme(
         colorScheme = colors,
-        typography = androidx.compose.material3.Typography(),
+        typography = LabTypography,
         shapes = LabShapes,
-        content = { ProvideAppMotion(content) },
+        motionScheme = LabMotion.scheme,
+        content = content,
     )
 }

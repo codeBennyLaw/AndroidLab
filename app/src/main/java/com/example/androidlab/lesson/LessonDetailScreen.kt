@@ -108,9 +108,7 @@ fun LessonDetailScreen(
         },
     ) { padding ->
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            AnimatedContent(targetState = selectedTab, modifier = Modifier.fillMaxSize(),
-                transitionSpec = { LabMotion.content(motion) }, label = "lesson-tab") { targetTab ->
-                stateHolder.SaveableStateProvider("${lesson.id}-$targetTab") {
+            stateHolder.SaveableStateProvider("${lesson.id}-$selectedTab") {
                     LazyColumn(
                         modifier = Modifier
                             .widthIn(max = 840.dp)
@@ -120,7 +118,7 @@ fun LessonDetailScreen(
                             top = padding.calculateTopPadding() + 16.dp, bottom = padding.calculateBottomPadding() + 32.dp),
                         verticalArrangement = Arrangement.spacedBy(18.dp),
                     ) {
-                        if (targetTab == 0) {
+                        if (selectedTab == 0) {
                             item(key = "intro", contentType = "intro") {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(lesson.category.label, color = MaterialTheme.colorScheme.secondary)
@@ -152,7 +150,7 @@ fun LessonDetailScreen(
                             item(key = "apis", contentType = "bullets") { BulletSection("涉及的 Android API", lesson.apis) }
                             item(key = "steps", contentType = "numbered") { NumberedSection(if (lesson.isInteractive) "运行步骤" else "独立练习步骤", lesson.steps) }
                         }
-                        if (targetTab == 1) {
+                        if (selectedTab == 1) {
                             item(key = "demo-title", contentType = "heading") { SectionTitle(if (lesson.isInteractive) "交互实验" else "代码导读") }
                             item(key = "demo", contentType = "demo") {
                                 when (lesson.demoType) {
@@ -195,7 +193,7 @@ fun LessonDetailScreen(
                             if (lesson.demoType == DemoType.ROOM_SQLITE) {
                                 items(labNotes, key = { "note-${it.id}" }, contentType = { "lab-note" }) { note ->
                                     LabNoteRow(note, onDeleteLabNote, Modifier.animateItem(
-                                        fadeInSpec = LabMotion.spec(motion), placementSpec = LabMotion.spec(motion), fadeOutSpec = LabMotion.spec(motion, LabMotion.Exit)))
+                                        fadeInSpec = LabMotion.effects(motion), placementSpec = LabMotion.effects(motion), fadeOutSpec = LabMotion.effects(motion)))
                                 }
                             }
                             lesson.codeExample?.let { example -> item(key = "code", contentType = "code") { CodeExampleSection(example) } }
@@ -212,12 +210,11 @@ fun LessonDetailScreen(
                                 }
                             }
                         }
-                        if (targetTab == 2) {
+                        if (selectedTab == 2) {
                             item(key = "faq", contentType = "faq") { FaqSection(lesson.faq) }
                             item(key = "exercises", contentType = "bullets") { BulletSection("可以尝试的练习", lesson.exercises) }
                         }
                     }
-                }
             }
         }
     }

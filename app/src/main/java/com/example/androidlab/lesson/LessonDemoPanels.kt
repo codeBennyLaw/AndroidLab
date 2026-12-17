@@ -72,7 +72,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import com.example.androidlab.core.ui.LabMotion
 import com.example.androidlab.core.ui.LocalMotionEnabled
@@ -230,7 +229,7 @@ fun CoroutineCancellationPanel() {
     var status by rememberSaveable { mutableStateOf("任务尚未启动") }
     var job by remember { mutableStateOf<Job?>(null) }
     val running = job?.isActive == true
-    val displayedProgress by animateFloatAsState(progress / 5f, LabMotion.spec(motion, LabMotion.Page), label = "coroutine-progress")
+    val displayedProgress by animateFloatAsState(progress / 5f, LabMotion.effects(motion), label = "coroutine-progress")
 
     DemoSurface {
         Text(if (!running && status == "任务运行中") "上次任务已随页面关闭而停止" else status, fontWeight = FontWeight.SemiBold)
@@ -374,7 +373,7 @@ private fun DemoSurface(content: @Composable ColumnScope.() -> Unit) {
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(
-            modifier = Modifier.animateContentSize(LabMotion.spec(motion)).padding(16.dp),
+            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content,
         )
