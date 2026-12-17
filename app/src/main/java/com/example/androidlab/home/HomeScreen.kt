@@ -21,6 +21,8 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -115,11 +117,13 @@ private fun LessonLibrary(
 ) {
     var filtersExpanded by rememberSaveable { mutableStateOf(false) }
     val filtered = state.selectedCategory != null || state.selectedDifficulty != null
+    val compactHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() < 480.dp }
     Column(Modifier.widthIn(max = 1120.dp).fillMaxSize()
         .padding(top = padding.calculateTopPadding()).consumeWindowInsets(padding)) {
         Column(Modifier.fillMaxWidth().testTag("fixed-library-controls").padding(horizontal = 16.dp, vertical = 8.dp)) {
-            OutlinedTextField(value = state.query, onValueChange = onQueryChange,
-                modifier = Modifier.fillMaxWidth().testTag("lesson-search"), singleLine = true,
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = state.query, onValueChange = onQueryChange,
+                modifier = Modifier.weight(1f).testTag("lesson-search"), singleLine = true,
                 label = { Text(stringResource(R.string.search_hint)) },
                 leadingIcon = { Icon(Icons.Outlined.Search, null) },
                 trailingIcon = {
@@ -127,7 +131,14 @@ private fun LessonLibrary(
                         Icon(Icons.Outlined.Close, stringResource(R.string.clear_search))
                     }
                 })
-            Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (compactHeight) FilledTonalIconButton(onClick = { filtersExpanded = true }) {
+                    Icon(Icons.Outlined.Tune, stringResource(R.string.filters))
+                }
+            }
+            if (compactHeight) {
+                Text(stringResource(R.string.results_count, state.lessons.size), style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(top = 4.dp))
+            } else Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.results_count, state.lessons.size), style = MaterialTheme.typography.titleSmall)
                     Text(if (filtered) "${state.selectedCategory ?: stringResource(R.string.all_categories)} · ${state.selectedDifficulty?.label ?: stringResource(R.string.all_levels)}"

@@ -9,6 +9,17 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.core.animateDp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,6 +34,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import com.example.androidlab.BuildConfig
 import com.example.androidlab.core.ui.theme.AndroidLabTheme
 import com.example.androidlab.data.LearningRepository
@@ -57,11 +69,20 @@ fun AndroidLabApp(repository: LearningRepository) {
             if (Build.VERSION.SDK_INT >= 29) activity?.window?.isNavigationBarContrastEnforced = false
         }
         val backStack = rememberNavBackStack(HomeRoute)
+        val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
+        val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
         NavDisplay(
             backStack = backStack,
-            // NavDisplay owns the gesture progress/cancellation and native transition specs.
+            // NavDisplay owns gesture progress/cancellation. Use theme springs for ordinary navigation
+            // because Navigation 3 1.2's default forward/pop animations are 700 ms crossfades.
             // At the root it leaves back-to-home to Android rather than consuming it for tabs.
             onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
+            transitionSpec = {
+                (slideInHorizontally(spatial) { it / 12 } + fadeIn(effects)) togetherWith fadeOut(effects)
+            },
+            popTransitionSpec = {
+                fadeIn(effects) togetherWith (slideOutHorizontally(spatial) { it / 12 } + fadeOut(effects))
+            },
             entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
             entryProvider = entryProvider {
                 entry<HomeRoute> {
@@ -85,7 +106,7 @@ fun AndroidLabApp(repository: LearningRepository) {
                     val labNotes = if (lesson.demoType == DemoType.ROOM_SQLITE) {
                         repository.labNotes.collectAsStateWithLifecycle(initialValue = emptyList()).value
                     } else emptyList()
-                    Surface(Modifier.fillMaxSize()) {
+                    NavigationLessonSurface {
                         LessonDetailScreen(lesson, lesson.id in learnedIds, lifecycleEvents, labNotes,
                             onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
                             onToggleLearned = { homeViewModel.toggleLearned(lesson.id, lesson.id in learnedIds) },
@@ -96,6 +117,20 @@ fun AndroidLabApp(repository: LearningRepository) {
             },
         )
     }
+}
+
+@Composable
+private fun NavigationLessonSurface(content: @Composable () -> Unit) {
+    val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.Dp>()
+    val corner = LocalNavAnimatedContentScope.current.transition.animateDp(
+        transitionSpec = { spatial }, label = "destination-corner",
+    ) { state -> if (state == EnterExitState.Visible) 0.dp else 28.dp }
+    // This is part of NavDisplay's seekable transition, so cancelling a system gesture
+    // also reverses the corner without a separate back callback or progress observer.
+    Surface(Modifier.fillMaxSize().graphicsLayer {
+        shape = RoundedCornerShape(corner.value.coerceAtLeast(0.dp))
+        clip = true
+    }, content = content)
 }
 
 private class HomeViewModelFactory(private val repository: LearningRepository) : androidx.lifecycle.ViewModelProvider.Factory {

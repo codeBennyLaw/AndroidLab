@@ -31,7 +31,7 @@ fun MaterialMotionPanel() {
             Switch(checked = rounded, onCheckedChange = { rounded = it }, modifier = Modifier.testTag("motion-switch"))
         }
         Box(Modifier.fillMaxWidth().height(128.dp), contentAlignment = Alignment.Center) {
-            Surface(shape = RoundedCornerShape(radius), color = color, modifier = Modifier.size(104.dp).testTag("motion-sample")) {
+            Surface(shape = RoundedCornerShape(radius.coerceAtLeast(0.dp)), color = color, modifier = Modifier.size(104.dp).testTag("motion-sample")) {
                 Box(contentAlignment = Alignment.Center) { Text(if (rounded) "圆角" else "直角") }
             }
         }

@@ -1,0 +1,62 @@
+package com.example.androidlab.home
+
+import androidx.activity.BackEventCompat
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import com.example.androidlab.data.*
+import com.example.androidlab.navigation.AndroidLabApp
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+/** Drives the actual dispatcher; physical edge gestures still require device acceptance. */
+class PredictiveBackTest {
+    @get:Rule val rule = createComposeRule()
+
+    @Test fun cancelledGestureKeepsTheLessonAndCommittedGesturePopsOneEntry() {
+        val repository = BackTestRepository()
+        lateinit var dispatcher: OnBackPressedDispatcher
+        rule.setContent {
+            val owner = LocalOnBackPressedDispatcherOwner.current!!
+            SideEffect { dispatcher = owner.onBackPressedDispatcher }
+            AndroidLabApp(repository)
+        }
+        rule.onNodeWithTag("next-lesson").performClick()
+        rule.onNodeWithText("学习目标").assertIsDisplayed()
+        rule.runOnIdle {
+            dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 500f, 0f, BackEventCompat.EDGE_LEFT))
+            dispatcher.dispatchOnBackProgressed(BackEventCompat(160f, 500f, .6f, BackEventCompat.EDGE_LEFT))
+            dispatcher.dispatchOnBackCancelled()
+        }
+        rule.waitForIdle()
+        rule.onNodeWithText("学习目标").assertIsDisplayed()
+        rule.runOnIdle {
+            assertEquals(emptyMap<String, Boolean>(), repository.progress.value)
+            dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 500f, 0f, BackEventCompat.EDGE_RIGHT))
+            dispatcher.dispatchOnBackProgressed(BackEventCompat(160f, 500f, .9f, BackEventCompat.EDGE_RIGHT))
+            dispatcher.onBackPressed()
+        }
+        rule.waitForIdle()
+        rule.onNodeWithTag("roadmap-tree").assertIsDisplayed()
+        rule.runOnIdle { assertEquals(emptyMap<String, Boolean>(), repository.progress.value) }
+    }
+}
+
+private class BackTestRepository : LearningRepository {
+    override val progress = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+    override val themeMode = MutableStateFlow(ThemeMode.SYSTEM)
+    override val lifecycleEvents = MutableStateFlow<List<LifecycleEvent>>(emptyList())
+    override val labNotes = MutableStateFlow<List<LabNote>>(emptyList())
+    override suspend fun setLessonCompleted(lessonId: String, completed: Boolean) {
+        progress.value = progress.value + (lessonId to completed)
+    }
+    override suspend fun setThemeMode(mode: ThemeMode) { themeMode.value = mode }
+    override suspend fun recordLifecycleEvent(eventName: String) = Unit
+    override suspend fun clearLifecycleEvents() = Unit
+    override suspend fun addLabNote(text: String) = Unit
+    override suspend fun deleteLabNote(id: Long) = Unit
+}

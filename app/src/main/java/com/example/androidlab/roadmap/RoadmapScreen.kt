@@ -184,7 +184,7 @@ private fun NextLessonCard(lesson: Lesson, started: Boolean, onOpenLesson: (Stri
         Column(Modifier.fillMaxWidth().padding(if (compactHeight) 16.dp else 24.dp),
             verticalArrangement = Arrangement.spacedBy(if (compactHeight) 8.dp else 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Surface( color = MaterialTheme.colorScheme.primary,
+                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary) {
                     Icon(Icons.Outlined.School, null, Modifier.padding(12.dp).size(24.dp))
                 }

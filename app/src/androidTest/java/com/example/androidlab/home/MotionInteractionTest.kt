@@ -13,6 +13,24 @@ import org.junit.Test
 class MotionInteractionTest {
     @get:Rule val rule = createComposeRule()
 
+    @Test fun interruptedCornerSpringsRemainValidAtTheZeroRadiusBoundary() {
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            AndroidLabTheme(dynamicColor = false) {
+                com.example.androidlab.lesson.MaterialMotionPanel()
+            }
+        }
+        repeat(3) {
+            rule.onNodeWithTag("motion-switch").performClick()
+            rule.mainClock.advanceTimeBy(48)
+        }
+        rule.mainClock.advanceTimeBy(1_500)
+        rule.onNodeWithText("直角").assertIsDisplayed()
+        rule.onNodeWithTag("motion-switch").performClick()
+        rule.mainClock.advanceTimeBy(1_500)
+        rule.onNodeWithText("圆角").assertIsDisplayed()
+    }
+
     @Test fun libraryScrollKeepsTheAppBarAndSearchControlsFixed() {
         rule.setContent {
             AndroidLabTheme(dynamicColor = false) {
