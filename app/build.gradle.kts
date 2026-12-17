@@ -19,7 +19,9 @@ androidComponents {
 
 android {
     namespace = "com.example.androidlab"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "com.example.androidlab"
@@ -34,6 +36,13 @@ android {
 
     buildTypes {
         debug {
+            optimization {
+                enable = true
+            }
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-debug.pro",
+            )
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             buildConfigField("String", "BUILD_VARIANT_LABEL", "\"调试版\"")
