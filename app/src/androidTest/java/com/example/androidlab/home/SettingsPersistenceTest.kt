@@ -14,15 +14,22 @@ class SettingsPersistenceTest {
     @Test fun dynamicColorAndThemeSurviveClosingAndReopeningSQLite() = runBlocking<Unit> {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val name = "expressive-settings-test.db"
+        context.deleteSharedPreferences(name)
         context.deleteDatabase(name)
+        val cache = com.example.androidlab.data.StartupAppearanceCache(context, name)
+        assertFalse(cache.dynamicColor)
         fun open() = Room.databaseBuilder(context, AndroidLabDatabase::class.java, name).build()
-        fun repository(db: AndroidLabDatabase) = RoomLearningRepository(db.learningProgressDao(), db.lifecycleEventDao(), db.labNoteDao(), db.settingsDao())
+        fun repository(db: AndroidLabDatabase) = RoomLearningRepository(db.learningProgressDao(), db.lifecycleEventDao(), db.labNoteDao(), db.settingsDao(), cache::writeDynamicColor)
         try {
             val first = open()
             try {
                 val data = repository(first)
                 assertTrue(data.dynamicColor.first())
+                cache.initializeFromRoom(true)
+                assertTrue(cache.dynamicColor)
                 data.setDynamicColor(false)
+                cache.initializeFromRoom(true)
+                assertFalse(com.example.androidlab.data.StartupAppearanceCache(context, name).dynamicColor)
                 data.setThemeMode(ThemeMode.DARK)
                 data.setLessonCompleted("room-sqlite", true)
             } finally { first.close() }
@@ -33,6 +40,6 @@ class SettingsPersistenceTest {
                 assertEquals(ThemeMode.DARK, data.themeMode.first())
                 assertEquals(true, data.progress.first()["room-sqlite"])
             } finally { reopened.close() }
-        } finally { context.deleteDatabase(name) }
+        } finally { context.deleteDatabase(name); context.deleteSharedPreferences(name) }
     }
 }

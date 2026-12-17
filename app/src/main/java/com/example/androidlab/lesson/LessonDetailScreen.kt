@@ -152,7 +152,7 @@ fun LessonDetailScreen(
                                     Icon(if (it) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle, null, tint = completionColor)
                                 }
                                 Spacer(Modifier.width(8.dp))
-                                Text(stringResource(if (isLearned) R.string.learned_state else R.string.mark_learned))
+                                Text(stringResource(if (isLearned) R.string.learned_state else R.string.mark_learned_short))
                             }
                         }
                     })
@@ -183,7 +183,7 @@ fun LessonDetailScreen(
         HorizontalPager(pager, modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding(), start = padding.calculateStartPadding(direction), end = padding.calculateEndPadding(direction)).consumeWindowInsets(padding).testTag("lesson-pager"), key = { it },
             verticalAlignment = Alignment.Top) { page ->
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                LazyColumn(state = listStates[page], modifier = Modifier.widthIn(max = 840.dp).fillMaxSize(),
+                LazyColumn(state = listStates[page], modifier = Modifier.widthIn(max = 840.dp).fillMaxSize().testTag("lesson-page-$page"),
                     contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = padding.calculateBottomPadding() + 32.dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp)) {
                         if (page == 0) {

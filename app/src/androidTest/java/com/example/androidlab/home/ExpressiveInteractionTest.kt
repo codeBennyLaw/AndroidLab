@@ -44,6 +44,21 @@ class ExpressiveInteractionTest {
         rule.onNode(hasText("概览") and hasClickAction()).performClick().assertIsSelected()
     }
 
+    @Test fun overviewScrollSurvivesVisitingBothOtherPages() {
+        rule.setContent { Box(Modifier.height(420.dp)) { AndroidLabTheme(dynamicColor = false) {
+            LessonDetailScreen(LessonCatalog.all.first { it.id == "compose-basics" }, false, emptyList(), emptyList(), {}, {}, {}, {}, {})
+        } } }
+        rule.onNodeWithTag("lesson-page-0").performScrollToIndex(4)
+        val scrollKey = androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange
+        val before = rule.onNodeWithTag("lesson-page-0").fetchSemanticsNode().config[scrollKey].value()
+        rule.onNode(hasText("交互实验") and hasClickAction()).performClick()
+        rule.onNode(hasText("练习") and hasClickAction()).performClick()
+        rule.onNode(hasText("概览") and hasClickAction()).performClick()
+        val after = rule.onNodeWithTag("lesson-page-0").fetchSemanticsNode().config[scrollKey].value()
+        assertTrue(before > 0f)
+        assertEquals(before, after, 1f)
+    }
+
     @Test fun codeWrapChangesLayoutAndCopyPreservesTheExactSource() {
         val code = "val longName = \"a deliberately long line of code to verify native code wrapping at a narrow width\""
         var copied = 0
@@ -66,6 +81,7 @@ class ExpressiveInteractionTest {
         rule.onNodeWithTag("lesson-search").assertIsFocused().performTextInput("Room")
         rule.onRoot().performKeyInput { pressKey(Key.Escape) }
         rule.waitUntil { rule.onNodeWithTag("lesson-search").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text.isEmpty() }
+        rule.onNodeWithTag("lesson-search").assertIsNotFocused()
     }
 }
 

@@ -53,4 +53,5 @@
     <string name="notification_title">AndroidLab 通知实验</string>
     <string name="total_completion">总完成率 %1$d%%</string>
     <string name="learned_state">已学习</string>
+    <string name="mark_learned_short">标记已学</string>
 </resources>
