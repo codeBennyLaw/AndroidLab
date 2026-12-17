@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.example.androidlab.core.ui.ProvideAppMotion
 
 private val LightColors = lightColorScheme(
     primary = Color(0xFF415F91),
@@ -107,6 +108,6 @@ fun AndroidLabTheme(
         colorScheme = colors,
         typography = androidx.compose.material3.Typography(),
         shapes = LabShapes,
-        content = content,
+        content = { ProvideAppMotion(content) },
     )
 }

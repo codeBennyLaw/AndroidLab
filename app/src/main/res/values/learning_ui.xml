@@ -19,6 +19,9 @@
     <string name="learned">已学习</string>
     <string name="mark_learned">标记为已学习</string>
     <string name="unmark_learned">取消已学习</string>
+    <string name="marked_feedback">已标记为已学习</string>
+    <string name="unmarked_feedback">已取消学习标记</string>
+    <string name="undo">撤销</string>
     <string name="learning_progress">我的学习进度</string>
     <string name="progress_note">进度只统计已有课程的手动学习标记，不代表掌握整个 Android 体系。</string>
     <string name="appearance">外观</string>
@@ -27,7 +30,7 @@
     <string name="local_data">本地数据</string>
     <string name="local_data_note">学习标记、主题与实验笔记保存在本机 SQLite。</string>
     <string name="roadmap_headline">一步一步，构建 Android 应用</string>
-    <string name="coverage_short">课程覆盖：%1$d/%2$d 个节点</string>
+    <string name="coverage_short">课程节点 %1$d/%2$d</string>
     <string name="start_learning">开始学习</string>
     <string name="continue_learning">继续学习</string>
     <string name="lesson_meta">%1$s · %2$d 分钟</string>

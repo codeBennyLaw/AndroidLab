@@ -26,6 +26,13 @@ import com.example.androidlab.home.HomeViewModel
 import com.example.androidlab.lesson.LessonCatalog
 import com.example.androidlab.lesson.LessonDetailScreen
 import com.example.androidlab.core.ui.theme.AndroidLabTheme
+import com.example.androidlab.core.ui.LocalMotionEnabled
+import com.example.androidlab.core.ui.LabMotion
+import com.example.androidlab.core.ui.trackUserActivity
+import androidx.compose.animation.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 
 @Composable
 fun AndroidLabApp(repository: LearningRepository) {
@@ -49,7 +56,14 @@ fun AndroidLabApp(repository: LearningRepository) {
             if (android.os.Build.VERSION.SDK_INT >= 29) activity?.window?.isNavigationBarContrastEnforced = false
         }
         val navController = rememberNavController()
-        NavHost(navController = navController, startDestination = "home") {
+        val motion = LocalMotionEnabled.current
+        val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
+        NavHost(navController = navController, startDestination = "home", modifier = Modifier.trackUserActivity(),
+            enterTransition = { fadeIn(LabMotion.spec(motion, LabMotion.Page)) + slideInHorizontally(LabMotion.spec(motion, LabMotion.Page)) { it / 12 * direction } },
+            exitTransition = { fadeOut(LabMotion.spec(motion, LabMotion.Exit)) },
+            popEnterTransition = { fadeIn(LabMotion.spec(motion, LabMotion.Enter)) },
+            popExitTransition = { fadeOut(LabMotion.spec(motion, LabMotion.Enter)) + slideOutHorizontally(LabMotion.spec(motion, LabMotion.Enter)) { it / 12 * direction } },
+        ) {
             composable("home") {
                 HomeScreen(
                     state = homeState,
@@ -59,7 +73,7 @@ fun AndroidLabApp(repository: LearningRepository) {
                     onDifficultyChange = homeViewModel::setDifficulty,
                     onThemeModeChange = homeViewModel::setThemeMode,
                     onToggleLearned = homeViewModel::toggleLearned,
-                    onOpenLesson = { lessonId -> navController.navigate("lesson/$lessonId") },
+                    onOpenLesson = { lessonId -> navController.navigate("lesson/$lessonId") { launchSingleTop = true } },
                 )
             }
             composable(

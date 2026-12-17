@@ -71,6 +71,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import com.example.androidlab.core.ui.LabMotion
+import com.example.androidlab.core.ui.LocalMotionEnabled
 
 @Composable
 fun KotlinPlaygroundPanel(lesson: Lesson) {
@@ -137,10 +142,13 @@ fun AndroidComponentsPanel(onOpenXml: () -> Unit) {
 
 @Composable
 fun ViewModelLessonPanel() {
+    val motion = LocalMotionEnabled.current
     val viewModel: StateFlowCounterViewModel = viewModel()
     val count by viewModel.count.collectAsStateWithLifecycle()
     DemoSurface {
-        Text("ViewModel 持有的计数：$count", style = MaterialTheme.typography.titleMedium)
+        AnimatedContent(targetState = count, transitionSpec = { LabMotion.content(motion) }, label = "viewmodel-counter") { value ->
+            Text("ViewModel 持有的计数：$value", style = MaterialTheme.typography.titleMedium)
+        }
         Text("旋转设备后再回来，Activity 重建但这个 ViewModel 状态仍会保留。")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = viewModel::decrement) { Text("−") }
@@ -203,8 +211,9 @@ fun RoomNotesPanel(noteCount: Int, onAdd: (String) -> Unit) {
 }
 
 @Composable
-fun LabNoteRow(note: LabNote, onDelete: (Long) -> Unit) {
+fun LabNoteRow(note: LabNote, onDelete: (Long) -> Unit, modifier: Modifier = Modifier) {
     androidx.compose.material3.ListItem(
+        modifier = modifier,
         trailingContent = {
             IconButton(onClick = { onDelete(note.id) }) {
                 Icon(Icons.Outlined.DeleteOutline, contentDescription = "删除笔记：${note.text}")
@@ -215,16 +224,18 @@ fun LabNoteRow(note: LabNote, onDelete: (Long) -> Unit) {
 
 @Composable
 fun CoroutineCancellationPanel() {
+    val motion = LocalMotionEnabled.current
     val scope = rememberCoroutineScope()
     var progress by rememberSaveable { mutableIntStateOf(0) }
     var status by rememberSaveable { mutableStateOf("任务尚未启动") }
     var job by remember { mutableStateOf<Job?>(null) }
     val running = job?.isActive == true
+    val displayedProgress by animateFloatAsState(progress / 5f, LabMotion.spec(motion, LabMotion.Page), label = "coroutine-progress")
 
     DemoSurface {
-        Text(status, fontWeight = FontWeight.SemiBold)
+        Text(if (!running && status == "任务运行中") "上次任务已随页面关闭而停止" else status, fontWeight = FontWeight.SemiBold)
         LinearProgressIndicator(
-            progress = { progress / 5f },
+            progress = { displayedProgress },
             modifier = Modifier.fillMaxWidth(),
         )
         Text("已完成 $progress / 5 步")
@@ -356,13 +367,14 @@ fun EdgeToEdgeDemoScreen(onBack: () -> Unit) {
 
 @Composable
 private fun DemoSurface(content: @Composable ColumnScope.() -> Unit) {
+    val motion = LocalMotionEnabled.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.animateContentSize(LabMotion.spec(motion)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content,
         )

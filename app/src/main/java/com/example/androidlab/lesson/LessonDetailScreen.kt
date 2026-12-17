@@ -65,6 +65,9 @@ import com.example.androidlab.model.DemoType
 import com.example.androidlab.model.Lesson
 import java.text.SimpleDateFormat
 import java.util.Date
+import androidx.compose.animation.AnimatedContent
+import com.example.androidlab.core.ui.LabMotion
+import com.example.androidlab.core.ui.LocalMotionEnabled
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,6 +85,7 @@ fun LessonDetailScreen(
     val context = LocalContext.current
     var selectedTab by rememberSaveable(lesson.id) { mutableIntStateOf(0) }
     val stateHolder = rememberSaveableStateHolder()
+    val motion = LocalMotionEnabled.current
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
@@ -104,108 +108,114 @@ fun LessonDetailScreen(
         },
     ) { padding ->
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            stateHolder.SaveableStateProvider("${lesson.id}-$selectedTab") {
-                LazyColumn(
-                    modifier = Modifier
-                        .widthIn(max = 840.dp)
-                        .fillMaxSize()
-                        .consumeWindowInsets(padding),
-                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp,
-                        top = padding.calculateTopPadding() + 16.dp, bottom = padding.calculateBottomPadding() + 32.dp),
-                    verticalArrangement = Arrangement.spacedBy(18.dp),
-                ) {
-                    if (selectedTab == 0) {
-                        item(key = "intro", contentType = "intro") {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(lesson.category.label, color = MaterialTheme.colorScheme.secondary)
-                                Text(
-                                    lesson.title,
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                                Text(
-                                    "${lesson.difficulty.label} · 约 ${lesson.estimatedMinutes} 分钟",
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                Text(
-                                    lesson.technologies.joinToString(" · "),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                OutlinedButton(onClick = onToggleLearned) {
-                                    Icon(Icons.Outlined.Check, contentDescription = null)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(if (isLearned) "已学会，可再次练习" else "标记为已学习")
+            AnimatedContent(targetState = selectedTab, modifier = Modifier.fillMaxSize(),
+                transitionSpec = { LabMotion.content(motion) }, label = "lesson-tab") { targetTab ->
+                stateHolder.SaveableStateProvider("${lesson.id}-$targetTab") {
+                    LazyColumn(
+                        modifier = Modifier
+                            .widthIn(max = 840.dp)
+                            .fillMaxSize()
+                            .consumeWindowInsets(padding),
+                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp,
+                            top = padding.calculateTopPadding() + 16.dp, bottom = padding.calculateBottomPadding() + 32.dp),
+                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                    ) {
+                        if (targetTab == 0) {
+                            item(key = "intro", contentType = "intro") {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(lesson.category.label, color = MaterialTheme.colorScheme.secondary)
+                                    Text(
+                                        lesson.title,
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                    Text(
+                                        "${lesson.difficulty.label} · 约 ${lesson.estimatedMinutes} 分钟",
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Text(
+                                        lesson.technologies.joinToString(" · "),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    OutlinedButton(onClick = onToggleLearned) {
+                                        Icon(Icons.Outlined.Check, contentDescription = null)
+                                        Spacer(Modifier.width(8.dp))
+                                        AnimatedContent(targetState = isLearned, transitionSpec = { LabMotion.content(motion) }, label = "lesson-completion") { completed ->
+                                            Text(stringResource(if (completed) R.string.unmark_learned else R.string.mark_learned))
+                                        }
+                                    }
+                                }
+                            }
+                            item(key = "objective", contentType = "text") { DetailSection("学习目标", lesson.objective) }
+                            item(key = "prerequisites", contentType = "text") { DetailSection("前置知识", lesson.prerequisites) }
+                            item(key = "apis", contentType = "bullets") { BulletSection("涉及的 Android API", lesson.apis) }
+                            item(key = "steps", contentType = "numbered") { NumberedSection(if (lesson.isInteractive) "运行步骤" else "独立练习步骤", lesson.steps) }
+                        }
+                        if (targetTab == 1) {
+                            item(key = "demo-title", contentType = "heading") { SectionTitle(if (lesson.isInteractive) "交互实验" else "代码导读") }
+                            item(key = "demo", contentType = "demo") {
+                                when (lesson.demoType) {
+                                    DemoType.CODE_GUIDE -> CodeGuidePanel(lesson = lesson)
+                                    DemoType.LIFECYCLE -> LifecycleDemoPanel(
+                                        events = lifecycleEvents,
+                                        onClear = onClearLifecycle,
+                                    )
+                                    DemoType.KOTLIN_BASICS -> KotlinPlaygroundPanel(lesson = lesson)
+                                    DemoType.ANDROID_COMPONENTS -> AndroidComponentsPanel(
+                                        onOpenXml = {
+                                            context.startActivity(Intent(context, RecyclerViewDemoActivity::class.java))
+                                        },
+                                    )
+                                    DemoType.COMPOSE_BASICS -> ComposeBasicsPanel()
+                                    DemoType.XML_RECYCLERVIEW -> XmlRecyclerViewPanel(
+                                        onOpen = { context.startActivity(Intent(context, RecyclerViewDemoActivity::class.java)) },
+                                    )
+                                    DemoType.XML_COMPOSE_COMPARISON -> XmlComposeComparisonPanel(
+                                        onOpenXml = { context.startActivity(Intent(context, RecyclerViewDemoActivity::class.java)) },
+                                    )
+                                    DemoType.VIEWMODEL_STATEFLOW -> ViewModelLessonPanel()
+                                    DemoType.MVVM_DATA_FLOW -> MvvmDataFlowPanel(
+                                        isLearned = isLearned,
+                                        onToggleLearned = onToggleLearned,
+                                    )
+                                    DemoType.ROOM_SQLITE -> RoomNotesPanel(
+                                        noteCount = labNotes.size,
+                                        onAdd = onAddLabNote,
+                                    )
+                                    DemoType.COROUTINE_CANCELLATION -> CoroutineCancellationPanel()
+                                    DemoType.EDGE_TO_EDGE -> EdgeToEdgeLessonPanel(
+                                        onOpen = {
+                                            context.startActivity(Intent(context, EdgeToEdgeDemoActivity::class.java))
+                                        },
+                                    )
+                                    DemoType.NOTIFICATION -> NotificationLessonPanel()
+                                }
+                            }
+                            if (lesson.demoType == DemoType.ROOM_SQLITE) {
+                                items(labNotes, key = { "note-${it.id}" }, contentType = { "lab-note" }) { note ->
+                                    LabNoteRow(note, onDeleteLabNote, Modifier.animateItem(
+                                        fadeInSpec = LabMotion.spec(motion), placementSpec = LabMotion.spec(motion), fadeOutSpec = LabMotion.spec(motion, LabMotion.Exit)))
+                                }
+                            }
+                            lesson.codeExample?.let { example -> item(key = "code", contentType = "code") { CodeExampleSection(example) } }
+                            item(key = "notes", contentType = "bullets") { BulletSection("关键代码说明", lesson.codeNotes) }
+                            item(key = "source", contentType = "source") {
+                                Surface(
+                                    shape = MaterialTheme.shapes.large,
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                ) {
+                                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text("源码提示", fontWeight = FontWeight.Bold)
+                                        Text(lesson.sourceHint)
+                                    }
                                 }
                             }
                         }
-                        item(key = "objective", contentType = "text") { DetailSection("学习目标", lesson.objective) }
-                        item(key = "prerequisites", contentType = "text") { DetailSection("前置知识", lesson.prerequisites) }
-                        item(key = "apis", contentType = "bullets") { BulletSection("涉及的 Android API", lesson.apis) }
-                        item(key = "steps", contentType = "numbered") { NumberedSection(if (lesson.isInteractive) "运行步骤" else "独立练习步骤", lesson.steps) }
-                    }
-                    if (selectedTab == 1) {
-                        item(key = "demo-title", contentType = "heading") { SectionTitle(if (lesson.isInteractive) "交互实验" else "代码导读") }
-                        item(key = "demo", contentType = "demo") {
-                            when (lesson.demoType) {
-                                DemoType.CODE_GUIDE -> CodeGuidePanel(lesson = lesson)
-                                DemoType.LIFECYCLE -> LifecycleDemoPanel(
-                                    events = lifecycleEvents,
-                                    onClear = onClearLifecycle,
-                                )
-                                DemoType.KOTLIN_BASICS -> KotlinPlaygroundPanel(lesson = lesson)
-                                DemoType.ANDROID_COMPONENTS -> AndroidComponentsPanel(
-                                    onOpenXml = {
-                                        context.startActivity(Intent(context, RecyclerViewDemoActivity::class.java))
-                                    },
-                                )
-                                DemoType.COMPOSE_BASICS -> ComposeBasicsPanel()
-                                DemoType.XML_RECYCLERVIEW -> XmlRecyclerViewPanel(
-                                    onOpen = { context.startActivity(Intent(context, RecyclerViewDemoActivity::class.java)) },
-                                )
-                                DemoType.XML_COMPOSE_COMPARISON -> XmlComposeComparisonPanel(
-                                    onOpenXml = { context.startActivity(Intent(context, RecyclerViewDemoActivity::class.java)) },
-                                )
-                                DemoType.VIEWMODEL_STATEFLOW -> ViewModelLessonPanel()
-                                DemoType.MVVM_DATA_FLOW -> MvvmDataFlowPanel(
-                                    isLearned = isLearned,
-                                    onToggleLearned = onToggleLearned,
-                                )
-                                DemoType.ROOM_SQLITE -> RoomNotesPanel(
-                                    noteCount = labNotes.size,
-                                    onAdd = onAddLabNote,
-                                )
-                                DemoType.COROUTINE_CANCELLATION -> CoroutineCancellationPanel()
-                                DemoType.EDGE_TO_EDGE -> EdgeToEdgeLessonPanel(
-                                    onOpen = {
-                                        context.startActivity(Intent(context, EdgeToEdgeDemoActivity::class.java))
-                                    },
-                                )
-                                DemoType.NOTIFICATION -> NotificationLessonPanel()
-                            }
+                        if (targetTab == 2) {
+                            item(key = "faq", contentType = "faq") { FaqSection(lesson.faq) }
+                            item(key = "exercises", contentType = "bullets") { BulletSection("可以尝试的练习", lesson.exercises) }
                         }
-                        if (lesson.demoType == DemoType.ROOM_SQLITE) {
-                            items(labNotes, key = { "note-${it.id}" }, contentType = { "lab-note" }) { note ->
-                                LabNoteRow(note, onDeleteLabNote)
-                            }
-                        }
-                        lesson.codeExample?.let { example -> item(key = "code", contentType = "code") { CodeExampleSection(example) } }
-                        item(key = "notes", contentType = "bullets") { BulletSection("关键代码说明", lesson.codeNotes) }
-                        item(key = "source", contentType = "source") {
-                            Surface(
-                                shape = MaterialTheme.shapes.large,
-                                color = MaterialTheme.colorScheme.secondaryContainer,
-                            ) {
-                                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text("源码提示", fontWeight = FontWeight.Bold)
-                                    Text(lesson.sourceHint)
-                                }
-                            }
-                        }
-                    }
-                    if (selectedTab == 2) {
-                        item(key = "faq", contentType = "faq") { FaqSection(lesson.faq) }
-                        item(key = "exercises", contentType = "bullets") { BulletSection("可以尝试的练习", lesson.exercises) }
                     }
                 }
             }
@@ -330,6 +340,7 @@ private fun LifecycleDemoPanel(events: List<LifecycleEvent>, onClear: () -> Unit
 
 @Composable
 private fun ComposeBasicsPanel() {
+    val motion = LocalMotionEnabled.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -342,7 +353,9 @@ private fun ComposeBasicsPanel() {
             var items by rememberSaveable { mutableStateOf(listOf("观察一次重组")) }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = { count-- }) { Text("−") }
-                Text("$count", modifier = Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge)
+                AnimatedContent(targetState = count, transitionSpec = { LabMotion.content(motion) }, label = "compose-counter") { value ->
+                    Text("$value", modifier = Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge)
+                }
                 Button(onClick = { count++ }) { Text("+") }
             }
             androidx.compose.material3.OutlinedTextField(
