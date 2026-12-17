@@ -51,4 +51,6 @@
     <string name="shortcut_home_search">主界面搜索</string>
     <string name="notification_channel">学习实验</string>
     <string name="notification_title">AndroidLab 通知实验</string>
+    <string name="total_completion">总完成率 %1$d%%</string>
+    <string name="learned_state">已学习</string>
 </resources>

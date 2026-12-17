@@ -92,7 +92,7 @@ fun HomeScreen(
                 NavigationSuiteItem(navigationSuiteType = navigationType, selected = destination == index, onClick = { destination = index; onDestinationChange(index) },
                     icon = { Crossfade(destination == index, animationSpec = LabMotion.effects(motion), label = "nav-icon") {
                         Icon(if (it) filled[index] else outline[index], null)
-                    } }, label = { Text(title) })
+                    } }, label = { Text(title, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) })
             }
         },
     ) {
@@ -102,11 +102,11 @@ fun HomeScreen(
             topBar = {
                 TopAppBar(modifier = Modifier.testTag("fixed-app-bar"), scrollBehavior = behaviors[destination],
                     title = { Crossfade(destination, animationSpec = LabMotion.effects(motion), label = "toolbar-title") { Text(titles[it], maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) } },
-                    actions = { if (destination == 0) {
+                    actions = { AnimatedVisibility(destination == 0, enter = fadeIn(LabMotion.effects(motion)) + scaleIn(LabMotion.spatial(motion), .9f), exit = fadeOut(LabMotion.effects(motion))) {
                         Row(Modifier.testTag("fixed-roadmap-controls")) {
                             LabIconButton(Icons.Outlined.Info, stringResource(R.string.coverage_title)) { roadState.sheet.value = "coverage" }
-                            LabIconButton(Icons.Outlined.UnfoldMore, stringResource(R.string.expand_all)) { roadState.expandAll() }
-                            LabIconButton(Icons.Outlined.UnfoldLess, stringResource(R.string.collapse_all)) { roadState.expanded.value = emptyList() }
+                            LabIconButton(Icons.Outlined.UnfoldMore, stringResource(R.string.expand_all), enabled = roadState.expanded.value.size < LearningRoadmap.stages.size) { roadState.expandAll() }
+                            LabIconButton(Icons.Outlined.UnfoldLess, stringResource(R.string.collapse_all), enabled = roadState.expanded.value.isNotEmpty()) { roadState.expanded.value = emptyList() }
                         }
                     } })
             },

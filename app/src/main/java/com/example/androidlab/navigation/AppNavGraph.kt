@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
@@ -178,6 +179,7 @@ fun AndroidLabApp(repository: LearningRepository, initialSnapshot: AppSnapshot? 
     }
 }
 
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 private fun NavigationSceneSurface(detail: Boolean, content: @Composable () -> Unit) {
     val transition = LocalNavAnimatedContentScope.current.transition
@@ -191,7 +193,16 @@ private fun NavigationSceneSurface(detail: Boolean, content: @Composable () -> U
     LaunchedEffect(active, transition.isRunning, transition.currentState, transition.targetState) {
         if (!active && !transition.isRunning && transition.currentState == EnterExitState.Visible && transition.targetState == EnterExitState.Visible) settled()
     }
-    Surface(Modifier.fillMaxSize().graphicsLayer {
+    val outline = MaterialTheme.colorScheme.outlineVariant
+    val dual = androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope.current != null
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    Surface(Modifier.fillMaxSize().drawWithContent {
+        drawContent()
+        if (detail && dual) {
+            val x = if (rtl) size.width else 0f
+            drawLine(outline, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x, size.height), 1.dp.toPx())
+        }
+    }.graphicsLayer {
         // Native NavDisplay seeks/reverses this transition. Ordinary Shared Axis navigation stays rectangular.
         shape = if (session && detail) RoundedCornerShape(corner.value.coerceAtLeast(0.dp)) else RectangleShape
         clip = session && detail

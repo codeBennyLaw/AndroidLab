@@ -32,7 +32,7 @@ internal fun LearningProfile(state: HomeUiState, padding: PaddingValues, buildLa
                 Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(stringResource(R.string.learning_progress), style = MaterialTheme.typography.titleMedium)
                     AnimatedNumber(state.learnedCount) { "$it / ${state.totalCount}" }
-                    ProgressTrack(stringResource(R.string.all_progress), state.learnedCount, state.totalCount)
+                    Text(stringResource(R.string.total_completion, if (state.totalCount == 0) 0 else state.learnedCount * 100 / state.totalCount), style = MaterialTheme.typography.labelLarge)
                     val experiments = LessonCatalog.all.filter { it.isInteractive }
                     val guides = LessonCatalog.all.filterNot { it.isInteractive }
                     ProgressTrack(stringResource(R.string.interactive), experiments.count { it.id in state.learnedLessonIds }, experiments.size)
@@ -95,7 +95,7 @@ private fun ProgressTrack(label: String, completed: Int, total: Int) {
             Text(stringResource(R.string.progress_fraction, completed, total, (fraction * 100).toInt()), style = MaterialTheme.typography.labelLarge)
         }
         LinearProgressIndicator(progress = { animated.value.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(8.dp),
-            color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .14f),
             strokeCap = androidx.compose.ui.graphics.StrokeCap.Round)
     }
 }

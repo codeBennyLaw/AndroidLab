@@ -23,9 +23,9 @@ fun LabTooltip(label: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-fun LabIconButton(icon: ImageVector, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun LabIconButton(icon: ImageVector, label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     LabTooltip(label) {
-        IconButton(onClick, modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).labFocusRing(MaterialTheme.colorScheme.primary)) { Icon(icon, label) }
+        IconButton(onClick, modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).labFocusRing(MaterialTheme.colorScheme.primary), enabled = enabled) { Icon(icon, label) }
     }
 }
 

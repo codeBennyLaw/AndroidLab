@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -72,12 +73,23 @@ internal fun LessonLibrary(
                     }, expanded = false, onExpandedChange = {}, modifier = Modifier.weight(1f).width(320.dp),
                     shape = CircleShape, windowInsets = WindowInsets(0, 0, 0, 0),
                 ) {}
-                Row(Modifier.weight(1f).width(320.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Row(Modifier.weight(1f).width(320.dp), verticalAlignment = Alignment.CenterVertically) {
+                val chipsScroll = rememberScrollState()
+                val fadeColor = MaterialTheme.colorScheme.surface
+                Row(Modifier.weight(1f).drawWithCache {
+                    val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
+                    val width = 24.dp.toPx()
+                    val brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                        if (rtl) listOf(fadeColor, androidx.compose.ui.graphics.Color.Transparent) else listOf(androidx.compose.ui.graphics.Color.Transparent, fadeColor),
+                        if (rtl) 0f else size.width - width, if (rtl) width else size.width)
+                    onDrawWithContent { drawContent(); if (chipsScroll.canScrollForward) drawRect(brush) }
+                }.horizontalScroll(chipsScroll), horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     QuickChip(stringResource(R.string.only_interactive), state.interactiveOnly) { onInteractive(!state.interactiveOnly) }
                     QuickChip(stringResource(R.string.only_unlearned), state.unlearnedOnly) { onUnlearned(!state.unlearnedOnly) }
-                    QuickChip(state.selectedDifficulty?.label ?: stringResource(R.string.level), state.selectedDifficulty != null) { filtersExpanded = true }
-                    QuickChip(state.selectedCategory ?: stringResource(R.string.topics), state.selectedCategory != null) { filtersExpanded = true }
+                    QuickChip(state.selectedDifficulty?.label ?: stringResource(R.string.level), state.selectedDifficulty != null, selector = true) { filtersExpanded = true }
+                    QuickChip(state.selectedCategory ?: stringResource(R.string.topics), state.selectedCategory != null, selector = true) { filtersExpanded = true }
+                }
                     LabIconButton(Icons.Outlined.Tune, stringResource(R.string.filters)) { filtersExpanded = true }
                 }
             }
@@ -127,9 +139,10 @@ internal fun LessonLibrary(
 }
 
 @Composable
-internal fun QuickChip(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun QuickChip(label: String, selected: Boolean, selector: Boolean = false, onClick: () -> Unit) {
     val haptic = rememberToggleHaptic()
     FilterChip(selected, shape = CircleShape, onClick = { haptic(!selected); onClick() }, label = { Text(label) },
+        trailingIcon = if (selector) { { Icon(Icons.Outlined.ArrowDropDown, null, Modifier.size(18.dp)) } } else null,
         leadingIcon = if (selected) { { Icon(Icons.Outlined.Check, null, Modifier.size(18.dp)) } } else null)
 }
 
@@ -146,8 +159,8 @@ private fun LessonCard(lesson: Lesson, learned: Boolean, selected: Boolean, modi
                 LabTooltip(label) {
                     IconToggleButton(learned, { onToggle() }) {
                         AnimatedContent(learned, transitionSpec = { (fadeIn(LabMotion.effects(motion)) + scaleIn(LabMotion.spatial(motion), .85f)) togetherWith fadeOut(LabMotion.effects(motion)) }, label = "complete-icon") {
-                            Icon(if (it) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked, label,
-                                tint = if (it) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
+                            Icon(if (it) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle, label,
+                                tint = if (it) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
                         }
                     }
                 }

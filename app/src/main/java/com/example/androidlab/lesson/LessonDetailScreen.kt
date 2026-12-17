@@ -25,7 +25,9 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
@@ -52,6 +54,8 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -135,16 +139,20 @@ fun LessonDetailScreen(
                     actions = {
                         val label = stringResource(if (isLearned) R.string.unmark_learned else R.string.mark_learned)
                         LabTooltip(label) {
-                            FilledTonalIconToggleButton(isLearned, {
+                            val completionColor by animateColorAsState(if (isLearned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSecondaryContainer, LabMotion.effects(motion), label = "completion-color")
+                            FilledTonalButton(onClick = {
+                                val it = !isLearned
                                 haptic(it); currentToggle()
                                 feedbackJob?.cancel(); snackbar.currentSnackbarData?.dismiss()
                                 feedbackJob = scope.launch {
                                     if (snackbar.showSnackbar(markedMessage, undo) == SnackbarResult.ActionPerformed) { haptic(!it); currentToggle() }
                                 }
-                            }) {
+                            }, modifier = Modifier.semantics { contentDescription = label }.padding(end = 8.dp).animateContentSize(LabMotion.spatial(motion))) {
                                 AnimatedContent(isLearned, transitionSpec = { LabMotion.content(motion) }, label = "detail-completed") {
-                                    Icon(if (it) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked, label)
+                                    Icon(if (it) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle, null, tint = completionColor)
                                 }
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(if (isLearned) R.string.learned_state else R.string.mark_learned))
                             }
                         }
                     })
@@ -153,12 +161,15 @@ fun LessonDetailScreen(
                         val current = pager.currentPage
                         val fraction = pager.currentPageOffsetFraction
                         val next = (current + if (fraction >= 0) 1 else -1).coerceIn(0, 2)
-                        val x = positions[current].left + (positions[next].left - positions[current].left) * abs(fraction)
-                        val width = positions[current].width
-                        val indicatorWidth = 24.dp.roundToPx()
+                        val currentWidth = positions[current].contentWidth.coerceIn(36.dp, 64.dp)
+                        val nextWidth = positions[next].contentWidth.coerceIn(36.dp, 64.dp)
+                        val width = androidx.compose.ui.unit.lerp(currentWidth, nextWidth, abs(fraction))
+                        val x = androidx.compose.ui.unit.lerp(positions[current].left + (positions[current].width - currentWidth) / 2,
+                            positions[next].left + (positions[next].width - nextWidth) / 2, abs(fraction))
+                        val indicatorWidth = width.roundToPx()
                         val placeable = measurable.measure(constraints.copy(minWidth = indicatorWidth, maxWidth = indicatorWidth))
                         layout(constraints.maxWidth, placeable.height) {
-                            placeable.placeRelative((x + (width - 24.dp) / 2).roundToPx(), 0)
+                            placeable.placeRelative(x.roundToPx(), 0)
                         }
                     })
                 }) {
