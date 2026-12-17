@@ -2,8 +2,10 @@ package com.example.androidlab.home
 
 import com.example.androidlab.data.LearningRepository
 import com.example.androidlab.data.LifecycleEvent
+import com.example.androidlab.data.LabNote
 import com.example.androidlab.data.ThemeMode
 import com.example.androidlab.model.LessonCategory
+import com.example.androidlab.lesson.LessonCatalog
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
@@ -28,14 +30,14 @@ class HomeViewModelTest {
         val subscription = backgroundScope.launch { viewModel.uiState.collect {} }
 
         advanceUntilIdle()
-        assertEquals(4, viewModel.uiState.value.lessons.size)
-        assertEquals(4, viewModel.uiState.value.totalCount)
+        assertEquals(LessonCatalog.all.size, viewModel.uiState.value.lessons.size)
+        assertEquals(LessonCatalog.all.size, viewModel.uiState.value.totalCount)
 
         viewModel.setQuery("RecyclerView")
         advanceUntilIdle()
 
         assertEquals(listOf("xml-recyclerview"), viewModel.uiState.value.lessons.map { it.id })
-        assertEquals(4, viewModel.uiState.value.totalCount)
+        assertEquals(LessonCatalog.all.size, viewModel.uiState.value.totalCount)
         assertEquals(0f, viewModel.uiState.value.progress, 0.001f)
         subscription.cancel()
     }
@@ -48,13 +50,14 @@ class HomeViewModelTest {
         advanceUntilIdle()
 
         repository.progress.value = mapOf("compose-basics" to true)
-        viewModel.setCategory(LessonCategory.UI.label)
+        viewModel.setCategory(LessonCategory.COMPOSE.label)
         advanceUntilIdle()
 
-        assertEquals(3, viewModel.uiState.value.lessons.size)
-        assertTrue(viewModel.uiState.value.lessons.all { it.category == LessonCategory.UI })
+        val composeLessons = LessonCatalog.all.filter { it.category == LessonCategory.COMPOSE }
+        assertEquals(composeLessons.size, viewModel.uiState.value.lessons.size)
+        assertTrue(viewModel.uiState.value.lessons.all { it.category == LessonCategory.COMPOSE })
         assertEquals(setOf("compose-basics"), viewModel.uiState.value.learnedLessonIds)
-        assertEquals(0.25f, viewModel.uiState.value.progress, 0.001f)
+        assertEquals(1f / LessonCatalog.all.size, viewModel.uiState.value.progress, 0.001f)
         subscription.cancel()
     }
 }
@@ -64,6 +67,7 @@ private class FakeLearningRepository : LearningRepository {
     private val theme = MutableStateFlow(ThemeMode.SYSTEM)
 
     override val lifecycleEvents: Flow<List<LifecycleEvent>> = MutableStateFlow(emptyList())
+    override val labNotes: Flow<List<LabNote>> = MutableStateFlow(emptyList())
     override val themeMode: Flow<ThemeMode> = theme
 
     override suspend fun setLessonCompleted(lessonId: String, completed: Boolean) {
@@ -73,6 +77,10 @@ private class FakeLearningRepository : LearningRepository {
     override suspend fun recordLifecycleEvent(eventName: String) = Unit
 
     override suspend fun clearLifecycleEvents() = Unit
+
+    override suspend fun addLabNote(text: String) = Unit
+
+    override suspend fun deleteLabNote(id: Long) = Unit
 
     override suspend fun setThemeMode(mode: ThemeMode) {
         theme.value = mode
