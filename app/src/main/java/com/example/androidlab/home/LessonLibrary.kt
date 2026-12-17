@@ -54,29 +54,31 @@ internal fun LessonLibrary(
             }
         }) {
         Column(Modifier.fillMaxWidth().testTag("fixed-library-controls").padding(horizontal = 16.dp)) {
-            SearchBar(
-                inputField = {
-                    SearchBarDefaults.InputField(query = state.query, onQueryChange = onQuery,
-                        onSearch = { keyboard?.hide() }, expanded = false, onExpandedChange = {},
-                        placeholder = { Text(stringResource(R.string.search_hint)) },
-                        leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                        trailingIcon = {
-                            AnimatedVisibility(state.query.isNotEmpty(), enter = fadeIn(LabMotion.effects(motion)) + scaleIn(LabMotion.spatial(motion)),
-                                exit = fadeOut(LabMotion.effects(motion))) {
-                                LabIconButton(Icons.Outlined.Close, stringResource(R.string.clear_search)) { onQuery("") }
-                            }
-                        },
-                        modifier = Modifier.testTag("lesson-search").focusRequester(searchFocus).onFocusChanged { searchFocused = it.isFocused })
-                }, expanded = false, onExpandedChange = {}, modifier = Modifier.fillMaxWidth(),
-                shape = CircleShape, windowInsets = WindowInsets(0, 0, 0, 0),
-            ) {}
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                QuickChip(stringResource(R.string.only_interactive), state.interactiveOnly) { onInteractive(!state.interactiveOnly) }
-                QuickChip(stringResource(R.string.only_unlearned), state.unlearnedOnly) { onUnlearned(!state.unlearnedOnly) }
-                QuickChip(state.selectedDifficulty?.label ?: stringResource(R.string.level), state.selectedDifficulty != null) { filtersExpanded = true }
-                QuickChip(state.selectedCategory ?: stringResource(R.string.topics), state.selectedCategory != null) { filtersExpanded = true }
-                LabIconButton(Icons.Outlined.Tune, stringResource(R.string.filters)) { filtersExpanded = true }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                SearchBar(
+                    inputField = {
+                        SearchBarDefaults.InputField(query = state.query, onQueryChange = onQuery,
+                            onSearch = { keyboard?.hide() }, expanded = false, onExpandedChange = {},
+                            placeholder = { Text(stringResource(R.string.search_hint)) },
+                            leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                            trailingIcon = {
+                                AnimatedVisibility(state.query.isNotEmpty(), enter = fadeIn(LabMotion.effects(motion)) + scaleIn(LabMotion.spatial(motion)),
+                                    exit = fadeOut(LabMotion.effects(motion))) {
+                                    LabIconButton(Icons.Outlined.Close, stringResource(R.string.clear_search)) { onQuery("") }
+                                }
+                            },
+                            modifier = Modifier.testTag("lesson-search").focusRequester(searchFocus).onFocusChanged { searchFocused = it.isFocused })
+                    }, expanded = false, onExpandedChange = {}, modifier = Modifier.weight(1f).width(320.dp),
+                    shape = CircleShape, windowInsets = WindowInsets(0, 0, 0, 0),
+                ) {}
+                Row(Modifier.weight(1f).width(320.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    QuickChip(stringResource(R.string.only_interactive), state.interactiveOnly) { onInteractive(!state.interactiveOnly) }
+                    QuickChip(stringResource(R.string.only_unlearned), state.unlearnedOnly) { onUnlearned(!state.unlearnedOnly) }
+                    QuickChip(state.selectedDifficulty?.label ?: stringResource(R.string.level), state.selectedDifficulty != null) { filtersExpanded = true }
+                    QuickChip(state.selectedCategory ?: stringResource(R.string.topics), state.selectedCategory != null) { filtersExpanded = true }
+                    LabIconButton(Icons.Outlined.Tune, stringResource(R.string.filters)) { filtersExpanded = true }
+                }
             }
             Text(stringResource(R.string.results_count, state.lessons.size), style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))

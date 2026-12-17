@@ -9,6 +9,9 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -73,7 +76,9 @@ fun HomeScreen(
     // A separate pinned state per destination retains tonal elevation without moving the toolbar.
     val behaviors = listOf(TopAppBarDefaults.pinnedScrollBehavior(), TopAppBarDefaults.pinnedScrollBehavior(), TopAppBarDefaults.pinnedScrollBehavior())
     LaunchedEffect(Unit) { rootFocus.requestFocus() }
+    val navigationType = NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfoV2())
     NavigationSuiteScaffold(
+        navigationSuiteType = navigationType,
         modifier = Modifier.focusRequester(rootFocus).onPreviewKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown || event.nativeKeyEvent.repeatCount != 0) false
             else if (event.isCtrlPressed && event.key in listOf(Key.One, Key.Two, Key.Three)) {
@@ -82,9 +87,9 @@ fun HomeScreen(
                 destination = 1; searchRequest++; true
             } else false
         }.focusable(),
-        navigationSuiteItems = {
+        navigationItems = {
             titles.forEachIndexed { index, title ->
-                item(selected = destination == index, onClick = { destination = index; onDestinationChange(index) },
+                NavigationSuiteItem(navigationSuiteType = navigationType, selected = destination == index, onClick = { destination = index; onDestinationChange(index) },
                     icon = { Crossfade(destination == index, animationSpec = LabMotion.effects(motion), label = "nav-icon") {
                         Icon(if (it) filled[index] else outline[index], null)
                     } }, label = { Text(title) })
