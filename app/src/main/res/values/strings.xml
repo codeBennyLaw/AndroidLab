@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AndroidLab</string>
+    <string name="xml_demo_title">XML View 实验</string>
+    <string name="xml_demo_description">添加、点击和删除一行，观察 Adapter 如何更新 RecyclerView。</string>
+    <string name="xml_demo_input_hint">新的学习内容</string>
+    <string name="xml_demo_add_item">添加到列表</string>
+    <string name="xml_demo_delete_item">删除</string>
+    <string name="xml_demo_delete_item_description">删除这一项</string>
+</resources>
