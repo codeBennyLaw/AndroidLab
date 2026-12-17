@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:name=".AndroidLabApplication"
         android:allowBackup="true"
@@ -10,6 +12,9 @@
         android:theme="@style/Theme.AndroidLab">
         <activity
             android:name=".demo.xmlviews.RecyclerViewDemoActivity"
+            android:exported="false" />
+        <activity
+            android:name=".demo.platform.EdgeToEdgeDemoActivity"
             android:exported="false" />
         <activity
             android:name=".MainActivity"

@@ -56,13 +56,17 @@ fun AndroidLabApp(repository: LearningRepository) {
                 val lifecycleEvents by repository.lifecycleEvents.collectAsStateWithLifecycle(
                     initialValue = emptyList(),
                 )
+                val labNotes by repository.labNotes.collectAsStateWithLifecycle(initialValue = emptyList())
                 LessonDetailScreen(
                     lesson = lesson,
                     isLearned = lesson.id in homeState.learnedLessonIds,
                     lifecycleEvents = lifecycleEvents,
+                    labNotes = labNotes,
                     onBack = { navController.popBackStack() },
                     onToggleLearned = { homeViewModel.toggleLearned(lesson.id, lesson.id in homeState.learnedLessonIds) },
                     onClearLifecycle = homeViewModel::clearLifecycleLogs,
+                    onAddLabNote = homeViewModel::addLabNote,
+                    onDeleteLabNote = homeViewModel::deleteLabNote,
                 )
             }
         }

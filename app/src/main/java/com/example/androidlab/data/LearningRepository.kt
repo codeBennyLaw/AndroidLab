@@ -5,6 +5,8 @@ import com.example.androidlab.data.local.LearningProgressDao
 import com.example.androidlab.data.local.LearningProgressEntity
 import com.example.androidlab.data.local.LifecycleEventDao
 import com.example.androidlab.data.local.LifecycleEventEntity
+import com.example.androidlab.data.local.LabNoteDao
+import com.example.androidlab.data.local.LabNoteEntity
 import com.example.androidlab.data.local.SettingsDao
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -20,20 +22,30 @@ data class LifecycleEvent(
     val recordedAt: Long,
 )
 
+data class LabNote(
+    val id: Long,
+    val text: String,
+    val createdAt: Long,
+)
+
 interface LearningRepository {
     val progress: Flow<Map<String, Boolean>>
     val lifecycleEvents: Flow<List<LifecycleEvent>>
+    val labNotes: Flow<List<LabNote>>
     val themeMode: Flow<ThemeMode>
 
     suspend fun setLessonCompleted(lessonId: String, completed: Boolean)
     suspend fun recordLifecycleEvent(eventName: String)
     suspend fun clearLifecycleEvents()
+    suspend fun addLabNote(text: String)
+    suspend fun deleteLabNote(id: Long)
     suspend fun setThemeMode(mode: ThemeMode)
 }
 
 class RoomLearningRepository(
     private val progressDao: LearningProgressDao,
     private val lifecycleEventDao: LifecycleEventDao,
+    private val labNoteDao: LabNoteDao,
     private val settingsDao: SettingsDao,
 ) : LearningRepository {
     override val progress: Flow<Map<String, Boolean>> = progressDao.observeAll().map { items ->
@@ -42,6 +54,10 @@ class RoomLearningRepository(
 
     override val lifecycleEvents: Flow<List<LifecycleEvent>> = lifecycleEventDao.observeRecent().map { items ->
         items.map { LifecycleEvent(name = it.eventName, recordedAt = it.recordedAt) }
+    }
+
+    override val labNotes: Flow<List<LabNote>> = labNoteDao.observeAll().map { items ->
+        items.map { LabNote(id = it.id, text = it.text, createdAt = it.createdAt) }
     }
 
     override val themeMode: Flow<ThemeMode> = settingsDao.observe(THEME_KEY).map { setting ->
@@ -69,6 +85,14 @@ class RoomLearningRepository(
 
     override suspend fun clearLifecycleEvents() {
         lifecycleEventDao.clear()
+    }
+
+    override suspend fun addLabNote(text: String) {
+        labNoteDao.insert(LabNoteEntity(text = text, createdAt = System.currentTimeMillis()))
+    }
+
+    override suspend fun deleteLabNote(id: Long) {
+        labNoteDao.delete(id)
     }
 
     override suspend fun setThemeMode(mode: ThemeMode) {

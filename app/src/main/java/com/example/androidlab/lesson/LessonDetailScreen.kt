@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Check
@@ -42,9 +44,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.example.androidlab.data.LifecycleEvent
+import com.example.androidlab.data.LabNote
 import com.example.androidlab.demo.xmlviews.RecyclerViewDemoActivity
+import com.example.androidlab.demo.platform.EdgeToEdgeDemoActivity
 import com.example.androidlab.model.DemoType
 import com.example.androidlab.model.Lesson
 import java.text.SimpleDateFormat
@@ -57,9 +62,12 @@ fun LessonDetailScreen(
     lesson: Lesson,
     isLearned: Boolean,
     lifecycleEvents: List<LifecycleEvent>,
+    labNotes: List<LabNote>,
     onBack: () -> Unit,
     onToggleLearned: () -> Unit,
     onClearLifecycle: () -> Unit,
+    onAddLabNote: (String) -> Unit,
+    onDeleteLabNote: (Long) -> Unit,
 ) {
     val context = LocalContext.current
     Scaffold(
@@ -93,7 +101,12 @@ fun LessonDetailScreen(
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        "难度：${lesson.difficulty.label}  ·  ${lesson.technologies.joinToString("、")}",
+                        "${lesson.difficulty.label} · 约 ${lesson.estimatedMinutes} 分钟",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        lesson.technologies.joinToString(" · "),
+                        style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     OutlinedButton(onClick = onToggleLearned) {
@@ -103,12 +116,19 @@ fun LessonDetailScreen(
                     }
                 }
             }
-            item { SectionTitle("演示") }
+            item { SectionTitle(if (lesson.isInteractive) "交互实验" else "代码导读") }
             item {
                 when (lesson.demoType) {
+                    DemoType.CODE_GUIDE -> CodeGuidePanel(lesson = lesson)
                     DemoType.LIFECYCLE -> LifecycleDemoPanel(
                         events = lifecycleEvents,
                         onClear = onClearLifecycle,
+                    )
+                    DemoType.KOTLIN_BASICS -> KotlinPlaygroundPanel(lesson = lesson)
+                    DemoType.ANDROID_COMPONENTS -> AndroidComponentsPanel(
+                        onOpenXml = {
+                            context.startActivity(Intent(context, RecyclerViewDemoActivity::class.java))
+                        },
                     )
                     DemoType.COMPOSE_BASICS -> ComposeBasicsPanel()
                     DemoType.XML_RECYCLERVIEW -> XmlRecyclerViewPanel(
@@ -117,12 +137,30 @@ fun LessonDetailScreen(
                     DemoType.XML_COMPOSE_COMPARISON -> XmlComposeComparisonPanel(
                         onOpenXml = { context.startActivity(Intent(context, RecyclerViewDemoActivity::class.java)) },
                     )
+                    DemoType.VIEWMODEL_STATEFLOW -> ViewModelLessonPanel()
+                    DemoType.MVVM_DATA_FLOW -> MvvmDataFlowPanel(
+                        isLearned = isLearned,
+                        onToggleLearned = onToggleLearned,
+                    )
+                    DemoType.ROOM_SQLITE -> RoomNotesPanel(
+                        notes = labNotes,
+                        onAdd = onAddLabNote,
+                        onDelete = onDeleteLabNote,
+                    )
+                    DemoType.COROUTINE_CANCELLATION -> CoroutineCancellationPanel()
+                    DemoType.EDGE_TO_EDGE -> EdgeToEdgeLessonPanel(
+                        onOpen = {
+                            context.startActivity(Intent(context, EdgeToEdgeDemoActivity::class.java))
+                        },
+                    )
+                    DemoType.NOTIFICATION -> NotificationLessonPanel()
                 }
             }
             item { DetailSection("学习目标", lesson.objective) }
             item { DetailSection("前置知识", lesson.prerequisites) }
             item { BulletSection("涉及的 Android API", lesson.apis) }
             item { NumberedSection("运行步骤", lesson.steps) }
+            lesson.codeExample?.let { example -> item { CodeExampleSection(example) } }
             item { BulletSection("关键代码说明", lesson.codeNotes) }
             item {
                 Surface(
@@ -144,6 +182,26 @@ fun LessonDetailScreen(
 @Composable
 private fun SectionTitle(title: String) {
     Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+}
+
+@Composable
+private fun CodeExampleSection(example: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("关键代码", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+        ) {
+            Text(
+                text = example,
+                modifier = Modifier.horizontalScroll(rememberScrollState()).padding(14.dp),
+                fontFamily = FontFamily.Monospace,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
 }
 
 @Composable

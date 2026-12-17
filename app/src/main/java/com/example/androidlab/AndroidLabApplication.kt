@@ -24,6 +24,7 @@ class AppContainer(application: Application) {
     val repository = RoomLearningRepository(
         progressDao = database.learningProgressDao(),
         lifecycleEventDao = database.lifecycleEventDao(),
+        labNoteDao = database.labNoteDao(),
         settingsDao = database.settingsDao(),
     )
 

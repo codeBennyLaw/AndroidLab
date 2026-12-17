@@ -3,11 +3,20 @@ package com.example.androidlab.model
 enum class Difficulty(val label: String) {
     BEGINNER("入门"),
     INTERMEDIATE("进阶"),
+    ADVANCED("挑战"),
 }
 
 enum class LessonCategory(val label: String, val colorHex: Long) {
-    BASICS("Kotlin 与基础", 0xFF2D6CDF),
-    UI("Compose 与 XML", 0xFF0C9B72),
+    KOTLIN("Kotlin 入门", 0xFF5B63B7),
+    ANDROID("Android 基础", 0xFF2D6CDF),
+    VIEWS("XML 与 View", 0xFFAA6532),
+    COMPOSE("Jetpack Compose", 0xFF0C8B72),
+    ARCHITECTURE("架构与状态", 0xFF7756A8),
+    DATA("SQLite 与 Room", 0xFFAA4F65),
+    CONCURRENCY("协程基础", 0xFF167A83),
+    NETWORK("网络与文件", 0xFF31718A),
+    PLATFORM("Android 15 系统能力", 0xFF527B48),
+    ENGINEERING("测试与工程化", 0xFF696969),
 }
 
 data class Lesson(
@@ -26,11 +35,24 @@ data class Lesson(
     val exercises: List<String>,
     val sourceHint: String,
     val demoType: DemoType,
-)
+    val estimatedMinutes: Int = 10,
+    val codeExample: String? = null,
+) {
+    val isInteractive: Boolean get() = demoType != DemoType.CODE_GUIDE
+}
 
 enum class DemoType {
+    CODE_GUIDE,
+    KOTLIN_BASICS,
     LIFECYCLE,
+    ANDROID_COMPONENTS,
     COMPOSE_BASICS,
     XML_RECYCLERVIEW,
     XML_COMPOSE_COMPARISON,
+    VIEWMODEL_STATEFLOW,
+    MVVM_DATA_FLOW,
+    ROOM_SQLITE,
+    COROUTINE_CANCELLATION,
+    EDGE_TO_EDGE,
+    NOTIFICATION,
 }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -27,8 +28,6 @@ import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SettingsBrightness
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -172,7 +171,7 @@ private fun HomeIntro(state: HomeUiState) {
             fontWeight = FontWeight.Bold,
         )
         Text(
-            text = "AndroidLab 用短小、可操作的 Demo 帮你看见 Android API 的行为。",
+            text = "从 Kotlin 起步，沿 XML 与 Compose 两条 UI 路线，逐步学到数据、系统能力与应用发布。",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -191,7 +190,7 @@ private fun HomeIntro(state: HomeUiState) {
                     Column {
                         Text("学习进度", style = MaterialTheme.typography.labelLarge)
                         Text(
-                            text = "${state.learnedCount} / ${state.totalCount} 个实验",
+                            text = "${state.learnedCount} / ${state.totalCount} 节课程",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                         )
@@ -269,7 +268,7 @@ private fun LessonRow(
             Box(
                 modifier = Modifier
                     .width(7.dp)
-                    .height(142.dp)
+                    .defaultMinSize(minHeight = 142.dp)
                     .background(Color(lesson.category.colorHex)),
             )
             Column(
@@ -301,15 +300,18 @@ private fun LessonRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    AssistChip(
-                        onClick = {},
-                        label = { Text(lesson.category.label) },
-                        colors = AssistChipDefaults.assistChipColors(
-                            containerColor = Color(lesson.category.colorHex).copy(alpha = 0.12f),
-                        ),
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color(lesson.category.colorHex).copy(alpha = 0.12f),
+                    ) {
+                        Text(
+                            lesson.category.label,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    }
                     Text(
-                        text = lesson.technologies.joinToString(" · "),
+                        text = "${lesson.estimatedMinutes} 分钟 · ${if (lesson.isInteractive) "交互实验" else "代码导读"}",
                         modifier = Modifier.padding(top = 8.dp),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

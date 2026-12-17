@@ -78,4 +78,18 @@ class HomeViewModel(
             repository.clearLifecycleEvents()
         }
     }
+
+    fun addLabNote(text: String) {
+        val note = text.trim()
+        if (note.isEmpty()) return
+        viewModelScope.launch {
+            repository.addLabNote(note)
+        }
+    }
+
+    fun deleteLabNote(id: Long) {
+        viewModelScope.launch {
+            repository.deleteLabNote(id)
+        }
+    }
 }

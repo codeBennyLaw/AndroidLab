@@ -1,0 +1,387 @@
+package com.example.androidlab.lesson
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.platform.LocalDensity
+import com.example.androidlab.data.LabNote
+import com.example.androidlab.demo.compose.StateFlowCounterViewModel
+import com.example.androidlab.model.DemoType
+import com.example.androidlab.model.Lesson
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+@Composable
+fun KotlinPlaygroundPanel(lesson: Lesson) {
+    var input by rememberSaveable(lesson.id) { mutableStateOf("") }
+    val isNullSafety = lesson.id == "kotlin-null-safety"
+    val content = if (isNullSafety) {
+        val name: String? = input.trim().takeIf { it.isNotEmpty() }
+        name?.let { "你好，$it" } ?: "你好，Android 学习者"
+    } else {
+        val scores = input.split(',').mapNotNull { it.trim().toIntOrNull() }
+        val passed = scores.filter { it >= 60 }
+        if (scores.isEmpty()) {
+            "输入分数后，这里会显示及格项和平均值。"
+        } else {
+            "有效分数：${scores.size} 项\n及格分数：${passed.joinToString().ifEmpty { "无" }}\n及格平均：${passed.average().takeIf { it.isFinite() }?.toInt() ?: "暂无"}"
+        }
+    }
+
+    DemoSurface {
+        Text(if (isNullSafety) "输入可以为空，也可以是一个名字" else "输入逗号分隔的分数")
+        OutlinedTextField(
+            value = input,
+            onValueChange = { input = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { Text(if (isNullSafety) "名字（可留空）" else "例如：55, 72, 91") },
+        )
+        Text(content, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            if (isNullSafety) "体验 String?、?.、let 和 ?: 的空值分支。"
+            else "体验 split、mapNotNull、filter 和 average 的集合处理链。",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+fun CodeGuidePanel(lesson: Lesson) {
+    DemoSurface {
+        Text(
+            "本课用代码导读、核心概念和练习建立知识地图；可交互实验会按学习路线逐步补充。",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("约 ${lesson.estimatedMinutes} 分钟")
+            Text("·")
+            Text(lesson.difficulty.label)
+            Text("·")
+            Text("${lesson.apis.size} 个核心概念")
+        }
+        Text("可以从这一步开始：${lesson.exercises.first()}", style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+fun AndroidComponentsPanel(onOpenXml: () -> Unit) {
+    DemoSurface {
+        Text("显式 Intent 会直接指定应用内的目标组件。", fontWeight = FontWeight.SemiBold)
+        Text("点击后由系统启动 Manifest 中声明的 RecyclerViewDemoActivity。")
+        Button(onClick = onOpenXml) { Text("启动 XML Activity") }
+    }
+}
+
+@Composable
+fun ViewModelLessonPanel() {
+    val viewModel: StateFlowCounterViewModel = viewModel()
+    val count by viewModel.count.collectAsStateWithLifecycle()
+    DemoSurface {
+        Text("ViewModel 持有的计数：$count", style = MaterialTheme.typography.titleMedium)
+        Text("旋转设备后再回来，Activity 重建但这个 ViewModel 状态仍会保留。")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = viewModel::decrement) { Text("−") }
+            Button(onClick = viewModel::increment) { Text("增加") }
+            OutlinedButton(onClick = viewModel::reset) { Text("重置") }
+        }
+    }
+}
+
+@Composable
+fun MvvmDataFlowPanel(isLearned: Boolean, onToggleLearned: () -> Unit) {
+    DemoSurface {
+        listOf("界面事件", "HomeViewModel", "LearningRepository", "Room → Flow 更新界面")
+            .forEachIndexed { index, step ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("${index + 1}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(10.dp))
+                    Text(step)
+                }
+            }
+        Text(
+            if (isLearned) "当前课程状态：已学习，Room Flow 已同步。"
+            else "当前课程状态：未学习，点击按钮发出一次状态变更。",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Button(onClick = onToggleLearned) {
+            Text(if (isLearned) "撤销学习状态" else "标记为已学习并观察数据流")
+        }
+    }
+}
+
+@Composable
+fun RoomNotesPanel(notes: List<LabNote>, onAdd: (String) -> Unit, onDelete: (Long) -> Unit) {
+    var input by rememberSaveable { mutableStateOf("") }
+    DemoSurface {
+        Text("笔记写入本机 SQLite，离开页面或重启应用后仍会保留。")
+        OutlinedTextField(
+            value = input,
+            onValueChange = { input = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("记录一个待验证的知识点") },
+        )
+        Button(
+            onClick = {
+                onAdd(input)
+                input = ""
+            },
+            enabled = input.isNotBlank(),
+        ) {
+            Icon(Icons.Outlined.Add, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text("保存到 Room")
+        }
+        if (notes.isEmpty()) {
+            Text("还没有笔记。添加一条，观察 Room Flow 如何刷新列表。")
+        } else {
+            notes.forEach { note ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(note.text, modifier = Modifier.weight(1f))
+                    IconButton(onClick = { onDelete(note.id) }) {
+                        Icon(Icons.Outlined.DeleteOutline, contentDescription = "删除笔记")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun CoroutineCancellationPanel() {
+    val scope = rememberCoroutineScope()
+    var progress by rememberSaveable { mutableIntStateOf(0) }
+    var status by rememberSaveable { mutableStateOf("任务尚未启动") }
+    var job by remember { mutableStateOf<Job?>(null) }
+    val running = job?.isActive == true
+
+    DemoSurface {
+        Text(status, fontWeight = FontWeight.SemiBold)
+        LinearProgressIndicator(
+            progress = { progress / 5f },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text("已完成 $progress / 5 步")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = {
+                    progress = 0
+                    status = "任务运行中"
+                    job = scope.launch {
+                        try {
+                            repeat(5) { step ->
+                                delay(450)
+                                progress = step + 1
+                            }
+                            status = "任务完成"
+                        } catch (cancelled: CancellationException) {
+                            status = "收到取消信号，任务已停止"
+                            throw cancelled
+                        } finally {
+                            job = null
+                        }
+                    }
+                },
+                enabled = !running,
+            ) { Text("启动任务") }
+            OutlinedButton(
+                onClick = { job?.cancel() },
+                enabled = running,
+            ) { Text("取消") }
+        }
+        Text("每一步通过 delay 挂起，不会阻塞主线程；取消在挂起点被协程检测。", style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+fun EdgeToEdgeLessonPanel(onOpen: () -> Unit) {
+    DemoSurface {
+        Text("独立实验会让背景延伸到系统栏，再用 WindowInsets.safeDrawing 保护正文。")
+        Button(onClick = onOpen) { Text("打开 Android 15 Insets 实验") }
+    }
+}
+
+@Composable
+fun NotificationLessonPanel() {
+    val context = LocalContext.current
+    var allowed by remember { mutableStateOf(canPostNotifications(context)) }
+    var message by rememberSaveable { mutableStateOf("先检查授权，再创建通知渠道。") }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        allowed = granted || canPostNotifications(context)
+        message = if (allowed) "通知权限已允许。" else "权限未允许；你仍可继续学习渠道和权限状态。"
+    }
+
+    DemoSurface {
+        Text(if (allowed) "通知状态：可以发送" else "通知状态：需要授权")
+        Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = {
+                    if (Build.VERSION.SDK_INT >= 33) {
+                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        allowed = canPostNotifications(context)
+                        message = if (allowed) "此 Android 版本无需运行时通知权限。" else "请在系统设置中允许应用通知。"
+                    }
+                },
+                enabled = !allowed,
+            ) { Text("请求权限") }
+            Button(
+                onClick = {
+                    if (canPostNotifications(context)) {
+                        sendLearningNotification(context)
+                        allowed = true
+                        message = "通知已发送；可在系统通知设置中查看本课程渠道。"
+                    } else {
+                        allowed = false
+                        message = "请先允许通知权限。"
+                    }
+                },
+                enabled = allowed,
+            ) { Text("发送实验通知") }
+        }
+    }
+}
+
+@Composable
+fun EdgeToEdgeDemoScreen(onBack: () -> Unit) {
+    var safeDrawing by rememberSaveable { mutableStateOf(true) }
+    val density = LocalDensity.current
+    val topInset = with(density) { WindowInsets.safeDrawing.getTop(this).toDp() }
+    val bottomInset = with(density) { WindowInsets.safeDrawing.getBottom(this).toDp() }
+    val contentInsets = if (safeDrawing) {
+        WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)
+    } else {
+        WindowInsets(0, 0, 0, 0)
+    }
+
+    Surface(color = MaterialTheme.colorScheme.primaryContainer) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(contentInsets)
+                .padding(horizontal = 24.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回课程")
+                }
+                Text("WindowInsets 实验", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            }
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("系统安全区域", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("顶部约 ${topInset.value.toInt()} dp · 底部约 ${bottomInset.value.toInt()} dp")
+                    Text("切换留白后，观察这块内容是否进入状态栏或导航栏区域。")
+                }
+            }
+            Button(onClick = { safeDrawing = !safeDrawing }) {
+                Text(if (safeDrawing) "移除安全区域留白" else "应用 safeDrawing 留白")
+            }
+            Text(
+                if (safeDrawing) "当前：交互内容避开系统栏，背景仍覆盖整屏。"
+                else "当前：内容允许绘制到系统栏区域，顶部控件可能被遮挡。",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DemoSurface(content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content,
+        )
+    }
+}
+
+private fun canPostNotifications(context: Context): Boolean {
+    val runtimePermissionGranted = Build.VERSION.SDK_INT < 33 ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+        PackageManager.PERMISSION_GRANTED
+    return runtimePermissionGranted && NotificationManagerCompat.from(context).areNotificationsEnabled()
+}
+
+private fun sendLearningNotification(context: Context) {
+    val channelId = "android_lab_learning"
+    val manager = context.getSystemService(NotificationManager::class.java)
+    manager.createNotificationChannel(
+        NotificationChannel(channelId, "学习实验", NotificationManager.IMPORTANCE_DEFAULT),
+    )
+    val notification = NotificationCompat.Builder(context, channelId)
+        .setSmallIcon(android.R.drawable.ic_dialog_info)
+        .setContentTitle("AndroidLab 通知实验")
+        .setContentText("运行时权限和通知渠道已接通。")
+        .setAutoCancel(true)
+        .build()
+    manager.notify(1001, notification)
+}
