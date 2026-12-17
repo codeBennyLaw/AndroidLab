@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -99,7 +101,12 @@ fun AndroidLabApp(repository: LearningRepository, initialSnapshot: AppSnapshot? 
                 }
             }
         }.focusable()
-        val strategy = rememberListDetailSceneStrategy<NavKey>()
+        val windowDirective = calculatePaneScaffoldDirective(currentWindowAdaptiveInfoV2())
+        val strategy = rememberListDetailSceneStrategy<NavKey>(
+            // Keep the same adaptive scene while settings temporarily use one full-width pane.
+            shouldHandleSinglePaneLayout = windowDirective.maxHorizontalPartitions > 1,
+            directive = if (homeDestination == 2) windowDirective.copy(maxHorizontalPartitions = 1) else windowDirective,
+        )
         val pop: () -> Unit = { if (stack.size > 1) stack.removeLastOrNull() }
         val provider: (NavKey) -> NavEntry<NavKey> = entryProvider {
             entry<HomeRoute>(metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = {
@@ -124,7 +131,10 @@ fun AndroidLabApp(repository: LearningRepository, initialSnapshot: AppSnapshot? 
                         }, onDynamicColorChange = homeViewModel::setDynamicColor,
                         onInteractiveOnlyChange = homeViewModel::setInteractiveOnly, onUnlearnedOnlyChange = homeViewModel::setUnlearnedOnly,
                         selectedLessonId = (stack.lastOrNull() as? LessonRoute)?.lessonId,
-                        externalDestination = homeDestination, externalSearchRequest = searchRequest, onDestinationChange = { homeDestination = it })
+                        externalDestination = homeDestination, externalSearchRequest = searchRequest, onDestinationChange = {
+                            if (it == 2) while (stack.size > 1) stack.removeLastOrNull()
+                            homeDestination = it
+                        })
                 }
             }
             entry<LessonRoute>(metadata = ListDetailSceneStrategy.detailPane()) { route ->
