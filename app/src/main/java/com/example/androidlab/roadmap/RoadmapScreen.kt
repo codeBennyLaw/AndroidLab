@@ -71,7 +71,7 @@ fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson:
                     color = MaterialTheme.colorScheme.surfaceContainer) {
                     ListItem(content = { Text(stage.title, style = MaterialTheme.typography.titleMedium) },
                         supportingContent = { Text(stringResource(R.string.stage_counts, stage.topics.count { it.lessonId in learnedIds }, stage.topics.count { it.lessonId != null }, stage.topics.size)) },
-                        leadingContent = { Text("%02d".format(index + 1), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium) },
+                        leadingContent = { Text(stringResource(R.string.stage_number, index + 1), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium) },
                         trailingContent = { Icon(Icons.Outlined.ExpandMore, null, Modifier.graphicsLayer { rotationZ = arrow.value }) },
                         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer))
                 }

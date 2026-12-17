@@ -127,9 +127,9 @@ fun CodeGuidePanel(lesson: Lesson) {
         )
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("约 ${lesson.estimatedMinutes} 分钟")
-            Text("·")
+            Text(stringResource(R.string.metadata_separator))
             Text(lesson.difficulty.label)
-            Text("·")
+            Text(stringResource(R.string.metadata_separator))
             Text("${lesson.apis.size} 个核心概念")
         }
         Text("可以从这一步开始：${lesson.exercises.first()}", style = MaterialTheme.typography.bodySmall)
@@ -139,9 +139,9 @@ fun CodeGuidePanel(lesson: Lesson) {
 @Composable
 fun AndroidComponentsPanel(onOpenXml: () -> Unit) {
     DemoSurface {
-        Text("显式 Intent 会直接指定应用内的目标组件。", fontWeight = FontWeight.SemiBold)
-        Text("点击后由系统启动 Manifest 中声明的 RecyclerViewDemoActivity。")
-        Button(onClick = onOpenXml) { Text("启动 XML Activity") }
+        Text(stringResource(R.string.intent_explicit_note), fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.intent_manifest_note))
+        Button(onClick = onOpenXml) { Text(stringResource(R.string.launch_xml_activity)) }
     }
 }
 
@@ -188,12 +188,12 @@ fun MvvmDataFlowPanel(isLearned: Boolean, onToggleLearned: () -> Unit) {
 fun RoomNotesPanel(noteCount: Int, onAdd: (String) -> Unit) {
     var input by rememberSaveable { mutableStateOf("") }
     DemoSurface {
-        Text("笔记写入本机 SQLite，离开页面或重启应用后仍会保留。")
+        Text(stringResource(R.string.notes_persistence_note))
         OutlinedTextField(
             value = input,
             onValueChange = { input = it },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("记录一个待验证的知识点") },
+            label = { Text(stringResource(R.string.note_input_hint)) },
         )
         Button(
             onClick = {
@@ -204,10 +204,10 @@ fun RoomNotesPanel(noteCount: Int, onAdd: (String) -> Unit) {
         ) {
             Icon(Icons.Outlined.Add, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text("保存到 Room")
+            Text(stringResource(R.string.save_to_room))
         }
         if (noteCount == 0) {
-            Text("还没有笔记。添加一条，观察 Room Flow 如何刷新列表。")
+            Text(stringResource(R.string.notes_empty))
         } else {
             Text("已保存 $noteCount 条笔记，可在下方滚动查看。")
         }
@@ -262,21 +262,21 @@ fun CoroutineCancellationPanel() {
                     }
                 },
                 enabled = !running,
-            ) { Text("启动任务") }
+            ) { Text(stringResource(R.string.start_task)) }
             OutlinedButton(
                 onClick = { job?.cancel() },
                 enabled = running,
-            ) { Text("取消") }
+            ) { Text(stringResource(R.string.cancel_action)) }
         }
-        Text("每一步通过 delay 挂起，不会阻塞主线程；取消在挂起点被协程检测。", style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.coroutine_steps_note), style = MaterialTheme.typography.bodySmall)
     }
 }
 
 @Composable
 fun EdgeToEdgeLessonPanel(onOpen: () -> Unit) {
     DemoSurface {
-        Text("独立实验会让背景延伸到系统栏，再用 WindowInsets.safeDrawing 保护正文。")
-        Button(onClick = onOpen) { Text("打开 Android 15 Insets 实验") }
+        Text(stringResource(R.string.insets_intro_note))
+        Button(onClick = onOpen) { Text(stringResource(R.string.open_insets_lab)) }
     }
 }
 
@@ -306,7 +306,7 @@ fun NotificationLessonPanel() {
                     }
                 },
                 enabled = !allowed,
-            ) { Text("请求权限") }
+            ) { Text(stringResource(R.string.request_permission)) }
             Button(
                 onClick = {
                     if (canPostNotifications(context)) {
@@ -319,7 +319,7 @@ fun NotificationLessonPanel() {
                     }
                 },
                 enabled = allowed,
-            ) { Text("发送实验通知") }
+            ) { Text(stringResource(R.string.send_test_notification)) }
         }
     }
 }
@@ -335,11 +335,11 @@ fun EdgeToEdgeDemoScreen(onBack: () -> Unit) {
         containerColor = MaterialTheme.colorScheme.primaryContainer,
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
-            TopAppBar(title = { Text("Insets 实验") }, navigationIcon = {
+            TopAppBar(title = { Text(stringResource(R.string.insets_lab_title)) }, navigationIcon = {
                 LabIconButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back), onClick = onBack)
             }, actions = {
-                Text("安全留白", style = MaterialTheme.typography.labelMedium)
-                LabSwitch(checked = safeDrawing, onCheckedChange = { safeDrawing = it }, modifier = Modifier.padding(horizontal = 12.dp))
+                Text(stringResource(R.string.safe_padding), style = MaterialTheme.typography.labelMedium)
+                LabSwitch(checked = safeDrawing, onCheckedChange = { safeDrawing = it }, modifier = Modifier.padding(horizontal = 12.dp), label = stringResource(R.string.safe_padding))
             })
         },
     ) { padding ->
@@ -353,9 +353,9 @@ fun EdgeToEdgeDemoScreen(onBack: () -> Unit) {
         ) {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("系统安全区域", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.system_safe_area), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text("顶部约 ${topInset.value.toInt()} dp · 底部约 ${bottomInset.value.toInt()} dp")
-                    Text("切换留白后，观察这块内容是否进入状态栏或导航栏区域。")
+                    Text(stringResource(R.string.insets_observe_note))
                 }
             }
             Text(
@@ -394,12 +394,12 @@ private fun sendLearningNotification(context: Context) {
     val channelId = "android_lab_learning"
     val manager = context.getSystemService(NotificationManager::class.java)
     manager.createNotificationChannel(
-        NotificationChannel(channelId, "学习实验", NotificationManager.IMPORTANCE_DEFAULT),
+        NotificationChannel(channelId, context.getString(R.string.notification_channel), NotificationManager.IMPORTANCE_DEFAULT),
     )
     val notification = NotificationCompat.Builder(context, channelId)
         .setSmallIcon(com.example.androidlab.R.drawable.ic_stat_androidlab)
-        .setContentTitle("AndroidLab 通知实验")
-        .setContentText("运行时权限和通知渠道已接通。")
+        .setContentTitle(context.getString(R.string.notification_title))
+        .setContentText(context.getString(R.string.notification_sent))
         .setAutoCancel(true)
         .build()
     manager.notify(1001, notification)

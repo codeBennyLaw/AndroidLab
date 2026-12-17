@@ -90,9 +90,9 @@ private val LabShapes = Shapes(extraSmall = RoundedCornerShape(4.dp), small = Ro
     medium = RoundedCornerShape(12.dp), large = RoundedCornerShape(20.dp), extraLarge = RoundedCornerShape(24.dp))
 private val LabTypography = androidx.compose.material3.Typography().let { base ->
     base.copy(
-        bodyLarge = base.bodyLarge.copy(lineHeight = 25.sp),
-        bodyMedium = base.bodyMedium.copy(lineHeight = 22.sp),
-        bodySmall = base.bodySmall.copy(lineHeight = 18.sp),
+        bodyLarge = base.bodyLarge.copy(lineHeight = 24.sp, fontFeatureSettings = "tnum"),
+        bodyMedium = base.bodyMedium.copy(lineHeight = 21.sp, fontFeatureSettings = "tnum"),
+        bodySmall = base.bodySmall.copy(lineHeight = 18.sp, fontFeatureSettings = "tnum"),
         headlineLarge = base.headlineLarge.copy(fontFeatureSettings = "tnum"),
         headlineMedium = base.headlineMedium.copy(fontFeatureSettings = "tnum"),
         headlineSmall = base.headlineSmall.copy(fontFeatureSettings = "tnum"),

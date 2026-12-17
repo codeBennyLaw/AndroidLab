@@ -292,7 +292,7 @@ private fun BulletSection(title: String, items: List<String>) {
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         items.forEach { item ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("•", color = MaterialTheme.colorScheme.secondary)
+                Text(stringResource(R.string.bullet_symbol), color = MaterialTheme.colorScheme.secondary)
                 Text(item, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -315,7 +315,7 @@ private fun NumberedSection(title: String, items: List<String>) {
 @Composable
 private fun FaqSection(faq: List<Pair<String, String>>) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("常见问题", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.faq_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         faq.forEach { (question, answer) ->
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(question, fontWeight = FontWeight.SemiBold)
@@ -340,14 +340,14 @@ private fun LifecycleDemoPanel(events: List<LifecycleEvent>, onClear: () -> Unit
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Column {
-                    Text("最近的回调", fontWeight = FontWeight.Bold)
-                    Text("日志保存在本机 SQLite", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.recent_callbacks), fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.lifecycle_sqlite_note), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 val feedback = rememberToggleHaptic()
                 LabIconButton(Icons.Outlined.DeleteSweep, stringResource(R.string.clear_lifecycle)) { feedback(false); onClear() }
             }
             if (events.isEmpty()) {
-                Text("暂时没有日志，旋转屏幕或切换后台试试。")
+                Text(stringResource(R.string.lifecycle_empty))
             } else {
                 events.take(12).forEach { event ->
                     Row(
@@ -377,7 +377,7 @@ private fun ComposeBasicsPanel() {
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("可操作的状态实验", fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.state_lab_title), fontWeight = FontWeight.Bold)
             var count by rememberSaveable { mutableIntStateOf(0) }
             var input by rememberSaveable { mutableStateOf("") }
             var items by rememberSaveable { mutableStateOf(listOf("观察一次重组")) }
@@ -391,7 +391,7 @@ private fun ComposeBasicsPanel() {
                 onValueChange = { input = it },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                label = { Text("添加练习") },
+                label = { Text(stringResource(R.string.add_exercise)) },
             )
             Button(
                 onClick = {
@@ -401,7 +401,7 @@ private fun ComposeBasicsPanel() {
                     }
                 },
                 enabled = input.isNotBlank(),
-            ) { Text("加入清单") }
+            ) { Text(stringResource(R.string.add_to_list)) }
             items.forEach { item -> Text("• $item") }
         }
     }
@@ -415,12 +415,12 @@ private fun XmlRecyclerViewPanel(onOpen: () -> Unit) {
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("这个实验使用 XML 布局和 RecyclerView", fontWeight = FontWeight.Bold)
-            Text("打开独立页面，实际添加、删除并点击列表项。")
+            Text(stringResource(R.string.xml_lab_title), fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.xml_lab_actions_note))
             Button(onClick = onOpen) {
                 Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("打开 XML 列表实验")
+                Text(stringResource(R.string.open_xml_list))
             }
         }
     }
@@ -442,11 +442,11 @@ private fun XmlComposeComparisonPanel(onOpenXml: () -> Unit) {
             }
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (selectedTab == 0) {
-                    Text("Compose 用 Kotlin 函数描述 UI，状态变化会触发受影响部分重组。")
+                    Text(stringResource(R.string.compose_model_note))
                     ComposeBasicsPanel()
                 } else {
-                    Text("XML 用布局文件描述 View 层级，事件在 Activity 中绑定。")
-                    Button(onClick = onOpenXml) { Text("打开 XML 实现") }
+                    Text(stringResource(R.string.xml_model_note))
+                    Button(onClick = onOpenXml) { Text(stringResource(R.string.open_xml_implementation)) }
                 }
             }
         }

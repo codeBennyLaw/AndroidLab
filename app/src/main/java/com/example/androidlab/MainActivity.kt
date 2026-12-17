@@ -15,6 +15,7 @@ import com.example.androidlab.navigation.AndroidLabApp
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private var contentReady = false
     private val repository: LearningRepository
         get() = (application as AndroidLabApplication).container.repository
 
@@ -22,18 +23,22 @@ class MainActivity : ComponentActivity() {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         val container = (application as AndroidLabApplication).container
-        splash.setKeepOnScreenCondition { container.snapshot.value == null }
+        splash.setKeepOnScreenCondition { !contentReady }
         splash.setOnExitAnimationListener { provider ->
             provider.view.animate().alpha(0f).setDuration(120).withEndAction { provider.remove() }.start()
         }
         enableEdgeToEdge()
         if (android.os.Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         recordLifecycle("onCreate")
+        val snapshotAtCreate = container.snapshot.value
         setContent {
-            val snapshot by produceState<AppSnapshot?>(initialValue = container.snapshot.value) {
+            val snapshot by produceState<AppSnapshot?>(initialValue = snapshotAtCreate) {
                 if (value == null) value = container.snapshot.filterNotNull().first()
             }
-            snapshot?.let { AndroidLabApp(repository = repository, initialSnapshot = it) }
+            snapshot?.let {
+                AndroidLabApp(repository = repository, initialSnapshot = it)
+                androidx.compose.runtime.SideEffect { contentReady = true }
+            }
         }
     }
 
@@ -60,6 +65,23 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         recordLifecycle("onDestroy")
         super.onDestroy()
+    }
+
+    override fun onProvideKeyboardShortcuts(data: MutableList<android.view.KeyboardShortcutGroup>, menu: android.view.Menu?, deviceId: Int) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
+        val ctrl = android.view.KeyEvent.META_CTRL_ON
+        val shortcuts = listOf(
+            android.view.KeyboardShortcutInfo(getString(R.string.shortcut_search), android.view.KeyEvent.KEYCODE_K, ctrl),
+            android.view.KeyboardShortcutInfo(getString(R.string.shortcut_search), android.view.KeyEvent.KEYCODE_F, ctrl),
+            android.view.KeyboardShortcutInfo(getString(R.string.shortcut_roadmap), android.view.KeyEvent.KEYCODE_1, ctrl),
+            android.view.KeyboardShortcutInfo(getString(R.string.shortcut_labs), android.view.KeyEvent.KEYCODE_2, ctrl),
+            android.view.KeyboardShortcutInfo(getString(R.string.shortcut_profile), android.view.KeyEvent.KEYCODE_3, ctrl),
+            android.view.KeyboardShortcutInfo(getString(R.string.shortcut_next_tab), android.view.KeyEvent.KEYCODE_TAB, ctrl),
+            android.view.KeyboardShortcutInfo(getString(R.string.shortcut_previous_tab), android.view.KeyEvent.KEYCODE_TAB, ctrl or android.view.KeyEvent.META_SHIFT_ON),
+            android.view.KeyboardShortcutInfo(getString(R.string.shortcut_dismiss), android.view.KeyEvent.KEYCODE_ESCAPE, 0),
+            android.view.KeyboardShortcutInfo(getString(R.string.shortcut_home_search), android.view.KeyEvent.KEYCODE_SLASH, 0),
+        )
+        data.add(android.view.KeyboardShortcutGroup(getString(R.string.shortcut_group), shortcuts))
     }
 
     private fun recordLifecycle(event: String) {

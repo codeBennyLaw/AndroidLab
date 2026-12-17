@@ -3,6 +3,8 @@ package com.example.androidlab.home
 import android.os.Build
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -58,9 +60,10 @@ internal fun LearningProfile(state: HomeUiState, padding: PaddingValues, buildLa
                     }
                 }
                 Surface(shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 20.dp, bottomEnd = 20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-                    ListItem(content = { Text(stringResource(R.string.dynamic_color)) },
+                    ListItem(modifier = Modifier.toggleable(state.dynamicColor, enabled = Build.VERSION.SDK_INT >= 31, role = Role.Switch,
+                            onValueChange = { haptic(it); onDynamic(it) }), content = { Text(stringResource(R.string.dynamic_color)) },
                         supportingContent = { Text(stringResource(if (Build.VERSION.SDK_INT >= 31) R.string.dynamic_color_note else R.string.dynamic_color_unavailable)) },
-                        trailingContent = { Switch(state.dynamicColor, { haptic(it); onDynamic(it) }, enabled = Build.VERSION.SDK_INT >= 31) },
+                        trailingContent = { Switch(state.dynamicColor, onCheckedChange = null, enabled = Build.VERSION.SDK_INT >= 31) },
                         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer))
                 }
             }

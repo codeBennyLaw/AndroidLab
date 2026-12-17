@@ -51,6 +51,15 @@ class AppContainer(application: Application) {
                     com.example.androidlab.data.ThemeMode.LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
                     com.example.androidlab.data.ThemeMode.DARK -> AppCompatDelegate.MODE_NIGHT_YES
                 }
+                if (android.os.Build.VERSION.SDK_INT >= 31) {
+                    val systemMode = when (mode) {
+                        com.example.androidlab.data.ThemeMode.SYSTEM -> android.app.UiModeManager.MODE_NIGHT_AUTO
+                        com.example.androidlab.data.ThemeMode.LIGHT -> android.app.UiModeManager.MODE_NIGHT_NO
+                        com.example.androidlab.data.ThemeMode.DARK -> android.app.UiModeManager.MODE_NIGHT_YES
+                    }
+                    // Persist only this app's qualifier so the next system splash matches Room.
+                    application.getSystemService(android.app.UiModeManager::class.java).setApplicationNightMode(systemMode)
+                }
                 if (AppCompatDelegate.getDefaultNightMode() != night) AppCompatDelegate.setDefaultNightMode(night)
             }
         }

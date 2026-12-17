@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -48,7 +50,7 @@ fun AnimatedNumber(value: Int, modifier: Modifier = Modifier, style: TextStyle =
 }
 
 @Composable
-fun LabSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+fun LabSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, label: String) {
     val haptic = rememberToggleHaptic()
-    Switch(checked, { haptic(it); onCheckedChange(it) }, modifier)
+    Switch(checked, { haptic(it); onCheckedChange(it) }, modifier.semantics { contentDescription = label })
 }

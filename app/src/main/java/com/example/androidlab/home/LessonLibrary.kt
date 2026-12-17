@@ -103,6 +103,10 @@ internal fun LessonLibrary(
     if (filtersExpanded) ModalBottomSheet(onDismissRequest = { filtersExpanded = false }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.filters), style = MaterialTheme.typography.headlineSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                QuickChip(stringResource(R.string.only_interactive), state.interactiveOnly) { onInteractive(!state.interactiveOnly) }
+                QuickChip(stringResource(R.string.only_unlearned), state.unlearnedOnly) { onUnlearned(!state.unlearnedOnly) }
+            }
             Text(stringResource(R.string.topics), style = MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 QuickChip(stringResource(R.string.all_categories), state.selectedCategory == null) { onCategory(null) }
@@ -122,7 +126,7 @@ internal fun LessonLibrary(
 @Composable
 internal fun QuickChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val haptic = rememberToggleHaptic()
-    FilterChip(selected, onClick = { haptic(!selected); onClick() }, label = { Text(label) },
+    FilterChip(selected, shape = CircleShape, onClick = { haptic(!selected); onClick() }, label = { Text(label) },
         leadingIcon = if (selected) { { Icon(Icons.Outlined.Check, null, Modifier.size(18.dp)) } } else null)
 }
 

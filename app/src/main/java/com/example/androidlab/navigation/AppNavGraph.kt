@@ -22,6 +22,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.RectangleShape
@@ -146,6 +148,7 @@ fun AndroidLabApp(repository: LearningRepository, initialSnapshot: AppSnapshot? 
         val predictive by remember(navigation) { derivedStateOf { navigation.transitionState is InProgress } }
         var predictiveSession by remember { mutableStateOf(false) }
         LaunchedEffect(predictive) { if (predictive) predictiveSession = true }
+        val axisDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
         val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
         val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
         val scale = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
@@ -153,11 +156,11 @@ fun AndroidLabApp(repository: LearningRepository, initialSnapshot: AppSnapshot? 
             LocalTransitionSettled provides { if (!predictive) predictiveSession = false }) {
             NavDisplay(sceneState = scenes, navigationEventState = navigation, modifier = keyboardModifier,
                 transitionSpec = {
-                    ((slideInHorizontally(spatial) { (it * .12f).toInt() } + fadeIn(effects)) togetherWith
-                        (slideOutHorizontally(spatial) { -(it * .08f).toInt() } + fadeOut(effects))).apply { targetContentZIndex = 1f }
+                    ((slideInHorizontally(spatial) { (it * .12f * axisDirection).toInt() } + fadeIn(effects)) togetherWith
+                        (slideOutHorizontally(spatial) { -(it * .08f * axisDirection).toInt() } + fadeOut(effects))).apply { targetContentZIndex = 1f }
                 }, popTransitionSpec = {
-                    ((slideInHorizontally(spatial) { -(it * .08f).toInt() } + fadeIn(effects)) togetherWith
-                        (slideOutHorizontally(spatial) { (it * .12f).toInt() } + fadeOut(effects))).apply { targetContentZIndex = -1f }
+                    ((slideInHorizontally(spatial) { -(it * .08f * axisDirection).toInt() } + fadeIn(effects)) togetherWith
+                        (slideOutHorizontally(spatial) { (it * .12f * axisDirection).toInt() } + fadeOut(effects))).apply { targetContentZIndex = -1f }
                 }, predictivePopTransitionSpec = {
                     (fadeIn(effects) togetherWith (scaleOut(scale, targetScale = .9f) + fadeOut(effects))).apply { targetContentZIndex = -1f }
                 })

@@ -43,22 +43,26 @@ class HomeViewModel(
     private data class Filters(val query: String, val category: String?, val difficulty: Difficulty?, val interactive: Boolean, val unlearned: Boolean)
     private val filters = combine(query, selectedCategory, selectedDifficulty, interactiveOnly, unlearnedOnly, ::Filters)
     private val filterProgress = combine(unlearnedOnly, learnedLessonIds) { enabled, ids -> if (enabled) ids else emptySet() }.distinctUntilChanged()
-    private val results = combine(filters, filterProgress) { filter, learned ->
+    private val initialFilters = Filters(query.value, selectedCategory.value, selectedDifficulty.value, interactiveOnly.value, unlearnedOnly.value)
+    private fun filteredLessons(filter: Filters, learned: Set<String>): List<com.example.androidlab.model.Lesson> {
         val normalized = filter.query.trim().lowercase()
-        filter to LessonCatalog.all.filter { lesson ->
+        return LessonCatalog.all.filter { lesson ->
             (normalized.isBlank() || searchIndex.getValue(lesson.id).contains(normalized)) &&
                 (filter.category == null || lesson.category.label == filter.category) &&
                 (filter.difficulty == null || lesson.difficulty == filter.difficulty) &&
                 (!filter.interactive || lesson.isInteractive) && (!filter.unlearned || lesson.id !in learned)
         }
-    }.flowOn(computationDispatcher)
+    }
+    private val results = combine(filters, filterProgress) { filter, learned -> filter to filteredLessons(filter, learned) }.flowOn(computationDispatcher)
 
     val uiState: StateFlow<HomeUiState> = combine(results, learnedLessonIds, repository.themeMode, repository.dynamicColor) { (filter, lessons), learned, theme, dynamic ->
         HomeUiState(lessons = lessons, totalLessonCount = LessonCatalog.all.size, query = filter.query,
             selectedCategory = filter.category, selectedDifficulty = filter.difficulty, learnedLessonIds = learned,
             themeMode = theme, dynamicColor = dynamic, interactiveOnly = filter.interactive, unlearnedOnly = filter.unlearned)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000),
-        HomeUiState(lessons = LessonCatalog.all, totalLessonCount = LessonCatalog.all.size, learnedLessonIds = initialLearned,
+        HomeUiState(lessons = filteredLessons(initialFilters, initialLearned), totalLessonCount = LessonCatalog.all.size, learnedLessonIds = initialLearned,
+            query = initialFilters.query, selectedCategory = initialFilters.category, selectedDifficulty = initialFilters.difficulty,
+            interactiveOnly = initialFilters.interactive, unlearnedOnly = initialFilters.unlearned,
             themeMode = initialSnapshot?.themeMode ?: ThemeMode.SYSTEM, dynamicColor = initialSnapshot?.dynamicColor ?: true))
 
     fun setInteractiveOnly(enabled: Boolean) { savedState["interactiveOnly"] = enabled }

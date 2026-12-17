@@ -1,5 +1,7 @@
 package com.example.androidlab.lesson
 
+import com.example.androidlab.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.*
@@ -28,15 +30,15 @@ fun MaterialMotionPanel() {
         LabMotion.effects(motion), label = "sample-color")
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("原生圆角与弹簧过渡", Modifier.weight(1f))
-            LabSwitch(checked = rounded, onCheckedChange = { rounded = it }, modifier = Modifier.testTag("motion-switch"))
+            Text(stringResource(R.string.motion_lab_title), Modifier.weight(1f))
+            LabSwitch(checked = rounded, onCheckedChange = { rounded = it }, modifier = Modifier.testTag("motion-switch"), label = stringResource(R.string.motion_lab_title))
         }
         Box(Modifier.fillMaxWidth().height(128.dp), contentAlignment = Alignment.Center) {
             Surface(shape = RoundedCornerShape(radius.coerceAtLeast(0.dp)), color = color, modifier = Modifier.size(104.dp).testTag("motion-sample")) {
                 Box(contentAlignment = Alignment.Center) { Text(if (rounded) "圆角" else "直角") }
             }
         }
-        Text("快速切换可中断并反向接续。动画只改变示例表面，控件和布局位置固定。",
+        Text(stringResource(R.string.motion_interrupt_note),
             style = MaterialTheme.typography.bodyMedium)
     }
 }
@@ -48,14 +50,14 @@ fun FlowCombinePanel(model: FlowCombineViewModel = viewModel()) {
     val matches by model.matches.collectAsStateWithLifecycle()
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedTextField(value = query, onValueChange = model::setQuery,
-            label = { Text("筛选颜色（例如 re）") }, singleLine = true,
+            label = { Text(stringResource(R.string.filter_color_hint)) }, singleLine = true,
             modifier = Modifier.fillMaxWidth().testTag("flow-query"))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("只显示不超过 4 个字母的名称", Modifier.weight(1f))
-            LabSwitch(checked = shortOnly, onCheckedChange = model::setShortOnly)
+            Text(stringResource(R.string.flow_short_names), Modifier.weight(1f))
+            LabSwitch(checked = shortOnly, onCheckedChange = model::setShortOnly, label = stringResource(R.string.flow_short_names))
         }
-        Text("query + shortOnly → combine → UI", style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.flow_combine_pipeline), style = MaterialTheme.typography.labelLarge)
         Text(if (matches.isEmpty()) "没有匹配结果" else matches.joinToString(" · "), modifier = Modifier.testTag("flow-results"))
-        Text("旋转时由 ViewModel 保留输入；此实验未把临时输入写入数据库。", style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.flow_rotation_note), style = MaterialTheme.typography.bodySmall)
     }
 }

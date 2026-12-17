@@ -2,7 +2,8 @@ package com.example.androidlab.demo.xmlviews
 
 import android.os.Bundle
 import android.view.View
-import android.widget.Toast
+import com.google.android.material.snackbar.Snackbar
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.SystemBarStyle
@@ -36,50 +37,67 @@ class RecyclerViewDemoActivity : AppCompatActivity() {
         }
         findViewById<MaterialToolbar>(R.id.xml_toolbar).setNavigationOnClickListener { finish() }
         val root = findViewById<View>(R.id.xml_demo_root)
-        val initialLeft = root.paddingLeft
-        val initialTop = root.paddingTop
-        val initialRight = root.paddingRight
-        val initialBottom = root.paddingBottom
+        val appBar = findViewById<View>(R.id.xml_app_bar)
+        val list = findViewById<RecyclerView>(R.id.item_list)
+        val baseBottom = list.paddingBottom
+        fun applyListInsets(insets: WindowInsetsCompat) {
+            val bottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.ime()).bottom
+            list.setPadding(list.paddingLeft, list.paddingTop, list.paddingRight, baseBottom + bottom)
+        }
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
-            val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or
-                WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
-            view.setPadding(initialLeft + safe.left, initialTop + safe.top,
-                initialRight + safe.right, initialBottom + safe.bottom)
+            val sides = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            view.setPadding(sides.left, 0, sides.right, 0)
+            appBar.setPadding(0, sides.top, 0, 0)
+            applyListInsets(insets)
             insets
         }
+        ViewCompat.setWindowInsetsAnimationCallback(root, object : androidx.core.view.WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+            override fun onProgress(insets: WindowInsetsCompat, runningAnimations: MutableList<androidx.core.view.WindowInsetsAnimationCompat>): WindowInsetsCompat {
+                applyListInsets(insets)
+                return insets
+            }
+        })
         ViewCompat.requestApplyInsets(root)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                (application as AndroidLabApplication).container.repository.themeMode.collect { mode ->
-                    delegate.localNightMode = when (mode) {
+                (application as AndroidLabApplication).container.repository.themeMode.distinctUntilChanged().collect { mode ->
+                    val target = when (mode) {
                         ThemeMode.SYSTEM -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
                         ThemeMode.LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
                         ThemeMode.DARK -> AppCompatDelegate.MODE_NIGHT_YES
                     }
+                    if (delegate.localNightMode != target) delegate.localNightMode = target
                     val dark = when (mode) {
                         ThemeMode.DARK -> true
                         ThemeMode.LIGHT -> false
-                        ThemeMode.SYSTEM -> resources.configuration.uiMode and
-                            android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
+                        ThemeMode.SYSTEM -> resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
                     }
                     enableEdgeToEdge(
                         statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { dark },
-                        navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { dark },
-                    )
+                        navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { dark })
+                    if (android.os.Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
                 }
             }
         }
 
         val input = findViewById<TextInputEditText>(R.id.item_input)
-        val recyclerView = findViewById<RecyclerView>(R.id.item_list)
+        val recyclerView = list
         adapter = LessonItemAdapter(
             items = items,
             onItemClick = { item ->
-                Toast.makeText(this, "点击了：$item", Toast.LENGTH_SHORT).show()
+                Snackbar.make(root, getString(R.string.xml_clicked, item), Snackbar.LENGTH_SHORT).show()
             },
             onDeleteClick = { position ->
-                items.removeAt(position)
+                val removed = items.removeAt(position)
                 adapter.notifyItemRemoved(position)
+                root.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                Snackbar.make(root, getString(R.string.xml_deleted, removed), Snackbar.LENGTH_LONG)
+                    .setAction(R.string.undo) {
+                        val restoredPosition = position.coerceAtMost(items.size)
+                        items.add(restoredPosition, removed)
+                        adapter.notifyItemInserted(restoredPosition)
+                        root.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                    }.show()
             },
         )
         recyclerView.layoutManager = LinearLayoutManager(this)
@@ -88,7 +106,7 @@ class RecyclerViewDemoActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.add_item_button).setOnClickListener {
             val value = input.text?.toString()?.trim().orEmpty()
             if (value.isBlank()) {
-                input.error = "请输入一项内容"
+                input.error = getString(R.string.xml_input_error)
                 return@setOnClickListener
             }
             items.add(value)
