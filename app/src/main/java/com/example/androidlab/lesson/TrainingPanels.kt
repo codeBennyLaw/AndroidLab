@@ -86,16 +86,16 @@ fun LessonTrainingPanel(lessonId: String, dao: TrainingDao?, onCopied: () -> Uni
 @Composable
 internal fun TrainingProgressHeader(solved: Int, total: Int) {
     val resources = LocalResources.current
-        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(resources.getString(R.string.training_profile_title), modifier = Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-            Surface(shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.secondaryContainer,
-                modifier = Modifier.testTag("training-progress").semantics {
-                    contentDescription = resources.getString(R.string.training_passed)
-                    progressBarRangeInfo = ProgressBarRangeInfo(solved.toFloat(), 0f..total.toFloat())
-                }) {
-                Text(resources.getString(R.string.training_pass_count, solved, total), Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
-            }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(resources.getString(R.string.training_profile_title), modifier = Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+        Surface(shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.secondaryContainer,
+            modifier = Modifier.testTag("training-progress").semantics {
+                contentDescription = resources.getString(R.string.training_passed)
+                progressBarRangeInfo = ProgressBarRangeInfo(solved.toFloat(), 0f..total.toFloat())
+            }) {
+            Text(resources.getString(R.string.training_pass_count, solved, total), Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
         }
+    }
 }
 
 @Composable
