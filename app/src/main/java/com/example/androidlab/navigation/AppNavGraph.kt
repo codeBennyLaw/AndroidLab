@@ -67,6 +67,11 @@ private val LocalTransitionSettled = staticCompositionLocalOf<() -> Unit> { {} }
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
+internal fun learningWindowDirective() = calculatePaneScaffoldDirective(currentWindowAdaptiveInfoV2())
+    .copy(horizontalPartitionSpacerSize = 0.dp)
+
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
 fun AndroidLabApp(repository: LearningRepository, initialSnapshot: AppSnapshot? = null, trainingDao: com.example.androidlab.data.local.TrainingDao? = null) {
     val homeViewModel: HomeViewModel = viewModel(factory = HomeViewModelFactory(repository, initialSnapshot, trainingDao))
     val mode by repository.themeMode.collectAsStateWithLifecycle(initialValue = initialSnapshot?.themeMode ?: ThemeMode.SYSTEM)
@@ -106,7 +111,7 @@ fun AndroidLabApp(repository: LearningRepository, initialSnapshot: AppSnapshot? 
                 }
             }
         }.focusable()
-        val windowDirective = calculatePaneScaffoldDirective(currentWindowAdaptiveInfoV2())
+        val windowDirective = learningWindowDirective()
         val strategy = rememberListDetailSceneStrategy<NavKey>(
             // Keep the same adaptive scene while settings temporarily use one full-width pane.
             shouldHandleSinglePaneLayout = windowDirective.maxHorizontalPartitions > 1,
@@ -168,7 +173,8 @@ fun AndroidLabApp(repository: LearningRepository, initialSnapshot: AppSnapshot? 
         val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
         CompositionLocalProvider(LocalPredictiveSession provides (predictive || predictiveSession), LocalPredictiveActive provides predictive,
             LocalTransitionSettled provides { if (!predictive) predictiveSession = false }) {
-            NavDisplay(sceneState = scenes, navigationEventState = navigation, modifier = keyboardModifier,
+            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+            NavDisplay(sceneState = scenes, navigationEventState = navigation, modifier = keyboardModifier.fillMaxSize(),
                 transitionSpec = {
                     ((slideInHorizontally(spatial) { (it * .12f * axisDirection).toInt() } + fadeIn(effects)) togetherWith
                         (slideOutHorizontally(spatial) { -(it * .08f * axisDirection).toInt() } + fadeOut(effects))).apply { targetContentZIndex = 1f }
@@ -183,6 +189,7 @@ fun AndroidLabApp(repository: LearningRepository, initialSnapshot: AppSnapshot? 
                             slideOutHorizontally(tween(300, easing = LinearEasing)) { (it * .08f * if (fromLeft) 1 else -1).toInt() }))
                         .apply { targetContentZIndex = -1f }
                 })
+            }
         }
     }
 }

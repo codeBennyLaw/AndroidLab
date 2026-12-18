@@ -220,7 +220,8 @@ fun ReducedMotionPreview() {
 fun NativeListDetailPreview() {
     AndroidLabTheme(dynamicColor = false) {
         val lesson = LessonCatalog.all.first()
-        val strategy = androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy<String>()
+        val strategy = androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy<String>(directive = com.example.androidlab.navigation.learningWindowDirective())
+        Surface(Modifier.fillMaxSize()) {
         androidx.navigation3.ui.NavDisplay(backStack = listOf("list", "detail"), onBack = {}, sceneStrategies = listOf(strategy),
             entryProvider = { key ->
                 androidx.navigation3.runtime.NavEntry(key, metadata = if (key == "list")
@@ -232,5 +233,6 @@ fun NativeListDetailPreview() {
                         showBack = androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope.current == null)
                 }
             })
+        }
     }
 }
