@@ -53,9 +53,16 @@ fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson:
         item(key = "intro", contentType = "intro") {
             Column(Modifier.animateItem(LabMotion.effects(motion), LabMotion.spatial(motion), LabMotion.effects(motion)), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.roadmap_headline), style = MaterialTheme.typography.headlineSmall)
-                FilledTonalButton(onClick = { onOpenLesson("project-filter") }) { Text("边学边练：拆解 AndroidLab") }
                 if (next != null) NextLessonCard(next, learnedIds.isNotEmpty(), onOpenLesson)
                 else Text(stringResource(R.string.available_completed))
+                Surface(onClick = { onOpenLesson("project-filter") }, shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth().testTag("project-practice-entry")) {
+                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(Icons.Outlined.Code, null)
+                        Text(stringResource(R.string.project_practice), Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null)
+                    }
+                }
             }
         }
         LearningRoadmap.stages.forEachIndexed { index, stage ->
@@ -127,10 +134,8 @@ fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson:
                 Text(stringResource(R.string.coverage_title), style = MaterialTheme.typography.headlineSmall)
                 Text(stringResource(R.string.coverage_counts, LearningRoadmap.stages.size, LearningRoadmap.topics.size,
                     LearningRoadmap.topics.count { it.lessonId != null }, LearningRoadmap.topics.count { it.lessonId == null }))
-                Text(stringResource(R.string.coverage_note)); Text(stringResource(R.string.roadmap_intro))
             } else LearningRoadmap.topics.firstOrNull { it.id == sheet }?.let {
                 Text(it.title, style = MaterialTheme.typography.headlineSmall)
-                Text(stringResource(R.string.planned_explanation))
                 Text(stringResource(R.string.topic_scope), style = MaterialTheme.typography.titleMedium); Text(it.scope)
                 Text(stringResource(R.string.checkpoint), style = MaterialTheme.typography.titleMedium); Text(it.checkpoint)
             }

@@ -42,7 +42,7 @@
     <string name="expanded">已展开</string>
     <string name="collapsed">已收起</string>
     <string name="stage_counts">已学 %1$d · 已提供 %2$d/%3$d 个节点</string>
-    <string name="prerequisite_stages">建议先学：%1$s。分支可自由探索。</string>
+    <string name="prerequisite_stages">先修：%1$s</string>
     <string name="official_reference">查看官方资料 ↗</string>
     <string name="planned_explanation">此节点尚未提供应用内课程。可先依据以下范围自主学习；完成它不会计入已有课程进度。</string>
     <string name="topic_scope">学习范围</string>
