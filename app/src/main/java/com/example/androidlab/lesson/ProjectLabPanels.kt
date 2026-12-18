@@ -1,5 +1,7 @@
 package com.example.androidlab.lesson
 
+import com.example.androidlab.R
+
 import android.os.CancellationSignal
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.*
@@ -17,6 +19,7 @@ import com.example.androidlab.home.QuickChip
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavEntry
@@ -42,6 +45,7 @@ fun ProjectLabPanel(id: String) {
 
 @Composable
 private fun CatalogFilterLab() {
+    val resources = LocalContext.current.resources
     var query by rememberSaveable { mutableStateOf("") }
     var interactive by rememberSaveable { mutableStateOf(false) }
     var unlearned by rememberSaveable { mutableStateOf(false) }
@@ -50,13 +54,13 @@ private fun CatalogFilterLab() {
         LessonCatalog.all.filter { (it.title.contains(query.trim(), true) || it.summary.contains(query.trim(), true)) &&
             (!interactive || it.isInteractive) && (!unlearned || it.id !in learned) }
     }
-    Text("正式目录，临时标记：不会改变你的个人已学记录。", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    PracticeTextField(query, { query = it }, label = "搜索真实课程", imeAction = androidx.compose.ui.text.input.ImeAction.Search)
+    Text(resources.getString(R.string.practice_filter_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    PracticeTextField(query, { query = it }, label = resources.getString(R.string.practice_filter_hint), imeAction = androidx.compose.ui.text.input.ImeAction.Search)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        QuickChip("交互实验", interactive) { interactive = !interactive }
-        QuickChip("未学习", unlearned) { unlearned = !unlearned }
+        QuickChip(resources.getString(R.string.practice_interactive), interactive) { interactive = !interactive }
+        QuickChip(resources.getString(R.string.practice_unlearned), unlearned) { unlearned = !unlearned }
     }
-    Text("命中 ${results.size} / ${LessonCatalog.all.size} 节；展示前 5 节。")
+    Text(resources.getString(R.string.practice_filter_count, results.size, LessonCatalog.all.size))
     val haptic = rememberToggleHaptic()
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         results.take(5).forEach { lesson -> key(lesson.id) {
@@ -66,7 +70,7 @@ private fun CatalogFilterLab() {
                     learned = if (marked) learned - lesson.id else learned + lesson.id
                     haptic(!marked)
                 }) {
-                ListItem(content = { Text(lesson.title) }, supportingContent = { Text(if (marked) "已标记" else "未标记") },
+                ListItem(content = { Text(lesson.title) }, supportingContent = { Text(if (marked) resources.getString(R.string.practice_marked) else resources.getString(R.string.practice_unmarked)) },
                     trailingContent = { Icon(if (marked) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle, null,
                         tint = if (marked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest))
@@ -77,67 +81,71 @@ private fun CatalogFilterLab() {
 
 @Composable
 private fun RestorationLab() {
+    val resources = LocalContext.current.resources
     var temporary by remember { mutableIntStateOf(0) }
     var restored by rememberSaveable { mutableIntStateOf(0) }
     val activity = LocalActivity.current
-    Text("先给两个计数加值，再真正重建当前 Activity。临时计数会清零；可保存计数应恢复。", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(resources.getString(R.string.practice_restore_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     ExperimentCounter("remember", temporary, { temporary = it })
     ExperimentCounter("rememberSaveable", restored, { restored = it })
-    Button({ activity?.recreate() }, enabled = activity != null) { Text("重建当前 Activity") }
+    Button({ activity?.recreate() }, enabled = activity != null) { Text(resources.getString(R.string.practice_recreate)) }
 }
 
 @Composable
 private fun ExperimentCounter(label: String, value: Int, onChange: (Int) -> Unit) {
+    val resources = LocalContext.current.resources
     val haptic = rememberToggleHaptic()
     Text(label, style = MaterialTheme.typography.labelLarge)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        LabTooltip("减少计数") { FilledTonalIconButton(onClick = { haptic(false); onChange(value - 1) }) { Icon(Icons.Outlined.Remove, "减少计数") } }
+        LabTooltip(resources.getString(R.string.practice_decrease_count)) { FilledTonalIconButton(onClick = { haptic(false); onChange(value - 1) }) { Icon(Icons.Outlined.Remove, resources.getString(R.string.practice_decrease_count)) } }
         AnimatedNumber(value, Modifier.widthIn(min = 48.dp), MaterialTheme.typography.titleLarge)
-        LabTooltip("增加计数") { FilledTonalIconButton(onClick = { haptic(true); onChange(value + 1) }) { Icon(Icons.Outlined.Add, "增加计数") } }
+        LabTooltip(resources.getString(R.string.practice_increase_count)) { FilledTonalIconButton(onClick = { haptic(true); onChange(value + 1) }) { Icon(Icons.Outlined.Add, resources.getString(R.string.practice_increase_count)) } }
     }
 }
 
 @Composable
 private fun KeysLab() {
+    val resources = LocalContext.current.resources
     var stable by rememberSaveable { mutableStateOf(false) }
     var reverse by rememberSaveable { mutableStateOf(false) }
     val lessons = listOf("Kotlin", "Compose", "Room").let { if (reverse) it.reversed() else it }
-    Text("给课程写不同备注，再反转列表。切换 key 模式会重建实验区。", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(resources.getString(R.string.practice_keys_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        QuickChip("稳定课程 key", stable) { stable = !stable }
-        OutlinedButton({ reverse = !reverse }) { Text("反转列表") }
+        QuickChip(resources.getString(R.string.practice_stable_keys), stable) { stable = !stable }
+        OutlinedButton({ reverse = !reverse }) { Text(resources.getString(R.string.practice_reverse)) }
     }
     key(stable) { lessons.forEachIndexed { index, lesson -> key(if (stable) lesson else index) {
         var draft by rememberSaveable { mutableStateOf("") }
-        PracticeTextField(draft, { draft = it }, label = "$lesson 的备注")
+        PracticeTextField(draft, { draft = it }, label = resources.getString(R.string.practice_note_hint, lesson))
     } } }
 }
 
 @Composable
 private fun NavigationLab() {
+    val resources = LocalContext.current.resources
     var entries by rememberSaveable { mutableStateOf(listOf("catalog")) }
-    val names = mapOf("catalog" to "目录", "list" to "列表", "detail" to "详情")
-    Text("这是本页独立的 NavDisplay；实验返回只操作下方栈。", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val names = mapOf("catalog" to resources.getString(R.string.practice_nav_catalog), "list" to resources.getString(R.string.practice_nav_list), "detail" to resources.getString(R.string.practice_nav_detail))
+    Text(resources.getString(R.string.practice_nav_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLowest,
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Column {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Surface(shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
-                    Text("栈深 ${entries.size}", Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
+                    Text(resources.getString(R.string.practice_stack_depth, entries.size), Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
                 }
-                TextButton(onClick = { entries = entries.dropLast(1) }, enabled = entries.size > 1) { Text("实验返回") }
+                TextButton(onClick = { entries = entries.dropLast(1) }, enabled = entries.size > 1) { Text(resources.getString(R.string.practice_nav_back)) }
             }
-            Text("栈底 → ${entries.joinToString(" → ") { names[it].orEmpty() }} ← 栈顶", Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            Text(resources.getString(R.string.practice_stack_path, entries.joinToString(" → ") { names[it].orEmpty() }), Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.bodySmall, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
             HorizontalDivider()
             NavDisplay(backStack = entries, modifier = Modifier.fillMaxWidth().height(200.dp),
                 onBack = { if (entries.size > 1) entries = entries.dropLast(1) },
                 entryProvider = { entry -> NavEntry(entry) {
                     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("实验${names[entry].orEmpty()}", style = MaterialTheme.typography.titleLarge)
-                        if (entry != "detail") Button(onClick = { entries = entries + if (entry == "catalog") "list" else "detail" }) { Text("进入下一级") }
-                        else Text("已到详情；返回将显示列表。")
+                        Text(resources.getString(R.string.practice_scene_name, names[entry].orEmpty()), style = MaterialTheme.typography.titleLarge)
+                        if (entry != "detail") Button(onClick = { entries = entries + if (entry == "catalog") "list" else "detail" }) { Text(resources.getString(R.string.practice_nav_forward)) }
+                        else Text(resources.getString(R.string.practice_nav_end))
                     }
                 } })
         }
@@ -149,6 +157,7 @@ private data class SearchLog(val phase: SearchPhase, val query: String, val coun
 
 @Composable
 private fun SearchCancellationLab() {
+    val resources = LocalContext.current.resources
     var query by rememberSaveable { mutableStateOf("") }
     var results by remember { mutableStateOf<List<String>>(emptyList()) }
     var logs by remember { mutableStateOf(listOf<SearchLog>()) }
@@ -163,17 +172,17 @@ private fun SearchCancellationLab() {
             log(SearchPhase.FINISHED, snapshot, results.size)
         } catch (cancelled: CancellationException) { log(SearchPhase.CANCELLED, snapshot); throw cancelled }
     }
-    Text("350ms 等待 + 500ms 本地延迟。快速输入，观察取消日志；没有发送网络请求。", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    PracticeTextField(query, { query = it }, label = "尝试 Room / Compose", imeAction = androidx.compose.ui.text.input.ImeAction.Search)
-    Text("最近一次完成的结果；新查询完成后替换：")
+    Text(resources.getString(R.string.practice_search_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    PracticeTextField(query, { query = it }, label = resources.getString(R.string.practice_search_hint), imeAction = androidx.compose.ui.text.input.ImeAction.Search)
+    Text(resources.getString(R.string.practice_search_latest))
     results.take(3).forEach { Text(it) }
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             logs.forEach { log ->
                 val text = when (log.phase) {
-                    SearchPhase.STARTED -> "开始：[${log.query}]"
-                    SearchPhase.FINISHED -> "完成：[${log.query}]，${log.count} 条"
-                    SearchPhase.CANCELLED -> "取消：[${log.query}]"
+                    SearchPhase.STARTED -> resources.getString(R.string.practice_log_start, log.query)
+                    SearchPhase.FINISHED -> resources.getString(R.string.practice_log_finish, log.query, log.count)
+                    SearchPhase.CANCELLED -> resources.getString(R.string.practice_log_cancel, log.query)
                 }
                 Text(text, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,
                     color = when (log.phase) {
@@ -188,14 +197,15 @@ private fun SearchCancellationLab() {
 
 @Composable
 private fun CacheLab() {
+    val resources = LocalContext.current.resources
     var body by rememberSaveable { mutableStateOf<String?>(null) }
-    var message by rememberSaveable { mutableStateOf("尚未加载") }
+    var message by rememberSaveable { mutableStateOf(resources.getString(R.string.practice_cache_waiting)) }
     var selected by rememberSaveable { mutableStateOf<Int?>(null) }
     val haptic = rememberToggleHaptic()
-    Text("本地可控响应模型，不发送 HTTP 请求。先模拟断网，再接收 200 并再次断网。", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(resources.getString(R.string.practice_cache_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(200, 304, 401, 500, 0).forEach { status ->
-            QuickChip(if (status == 0) "断网" else "$status", selected == status) {
+            QuickChip(if (status == 0) resources.getString(R.string.practice_offline) else "$status", selected == status) {
                 val next = OfflineCache(body, message).receive(status)
                 body = next.body; message = next.message; selected = status
             }
@@ -203,9 +213,9 @@ private fun CacheLab() {
     }
     Surface(shape = MaterialTheme.shapes.large, color = when { selected == null -> MaterialTheme.colorScheme.surfaceContainerLowest; selected == 200 || selected == 304 && body != null -> MaterialTheme.colorScheme.primaryContainer; else -> MaterialTheme.colorScheme.errorContainer }) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(body ?: "没有缓存内容", style = MaterialTheme.typography.titleMedium)
+            Text(body ?: resources.getString(R.string.practice_cache_empty), style = MaterialTheme.typography.titleMedium)
             Text(message)
         }
     }
-    TextButton({ haptic(false); body = null; message = "缓存已清空"; selected = null }) { Text("清空实验缓存") }
+    TextButton({ haptic(false); body = null; message = resources.getString(R.string.practice_cache_cleared); selected = null }) { Text(resources.getString(R.string.practice_cache_clear)) }
 }

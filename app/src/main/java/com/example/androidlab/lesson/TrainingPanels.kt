@@ -1,5 +1,7 @@
 package com.example.androidlab.lesson
 
+import com.example.androidlab.R
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.animation.*
 import androidx.compose.foundation.selection.selectable
@@ -25,6 +27,7 @@ import kotlinx.coroutines.withContext
 
 @Composable
 fun LessonTrainingPanel(lessonId: String, dao: TrainingDao?, onCopied: () -> Unit = {}) {
+    val resources = LocalContext.current.resources
     val questions = TrainingCatalog.byLesson[lessonId].orEmpty()
     if (questions.isEmpty()) return
     val flow = remember(lessonId, dao) { dao?.observe(lessonId) ?: flowOf(emptyList()) }
@@ -33,9 +36,9 @@ fun LessonTrainingPanel(lessonId: String, dao: TrainingDao?, onCopied: () -> Uni
     val haptic = com.example.androidlab.core.ui.rememberToggleHaptic()
     val motion = com.example.androidlab.core.ui.LocalMotionEnabled.current
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("课内训练 · ${questions.size} 题", style = MaterialTheme.typography.titleLarge)
-        Text("已通过 ${attempts.count { it.solved && questions.any { q -> q.id == it.exerciseId } }} / ${questions.size}。训练结果独立于手动已学标记，提交后保存到本机 SQLite。")
-        Text("这里检查给定场景的行为判断和代码填空，不编译任意 Kotlin 工程。", style = MaterialTheme.typography.bodySmall)
+        Text(resources.getString(R.string.training_title_count, questions.size), style = MaterialTheme.typography.titleLarge)
+        Text(resources.getString(R.string.training_pass_count, attempts.count { it.solved && questions.any { q -> q.id == it.exerciseId } }, questions.size))
+        Text(resources.getString(R.string.training_scope_note), style = MaterialTheme.typography.bodySmall)
         questions.forEachIndexed { index, question -> key(question.id) {
             val previous = attempts.firstOrNull { it.exerciseId == question.id }
             var draft by rememberSaveable(lessonId, question.id) { mutableStateOf<String?>(null) }
@@ -51,7 +54,7 @@ fun LessonTrainingPanel(lessonId: String, dao: TrainingDao?, onCopied: () -> Uni
                             val correct = question.check(answer)
                             dao.record(lessonId, question.id, answer, correct)
                             haptic(correct); draft = null
-                        } catch (e: android.database.sqlite.SQLiteException) { error = "记录未保存，请重试。${e.message.orEmpty()}" }
+                        } catch (e: android.database.sqlite.SQLiteException) { error = resources.getString(R.string.training_persist_error, e.message.orEmpty()) }
                         finally { busy = false }
                     }
                 }
@@ -61,14 +64,14 @@ fun LessonTrainingPanel(lessonId: String, dao: TrainingDao?, onCopied: () -> Uni
                     Text("${index + 1}. ${question.prompt}", style = MaterialTheme.typography.titleMedium)
                     CodeBlock(question.code, onCopied = onCopied)
                     if (question.options.isEmpty()) PracticeTextField(answer, { draft = it.take(200) },
-                        label = "填写 ___ 处所需的代码", code = true, onSubmit = submit, modifier = Modifier.testTag("training-answer-${question.id}"))
+                        label = resources.getString(R.string.training_answer_hint), code = true, onSubmit = submit, modifier = Modifier.testTag("training-answer-${question.id}"))
                     else TrainingChoiceGroup(question.options, answer) { draft = it; haptic(true) }
                     Button(onClick = submit, enabled = dao != null && answer.isNotBlank() && !busy,
-                        modifier = Modifier.testTag("training-submit-${question.id}")) { Text(if (busy) "保存中…" else "检查并保存答案") }
-                    if (dao == null) Text("预览模式不保存训练记录。")
+                        modifier = Modifier.testTag("training-submit-${question.id}")) { Text(if (busy) resources.getString(R.string.training_saving) else resources.getString(R.string.training_submit)) }
+                    if (dao == null) Text(resources.getString(R.string.training_preview_only))
                     previous?.let { TrainingFeedback(it, question.explanation) }
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
-                    TextButton(onClick = { revealed = !revealed }) { Text(if (revealed) "收起参考答案" else "查看参考答案") }
+                    TextButton(onClick = { revealed = !revealed }) { Text(if (revealed) resources.getString(R.string.training_hide_answer) else resources.getString(R.string.training_show_answer)) }
                     AnimatedVisibility(revealed, enter = fadeIn(com.example.androidlab.core.ui.LabMotion.effects(motion)) + expandVertically(com.example.androidlab.core.ui.LabMotion.spatial(motion)),
                         exit = fadeOut(com.example.androidlab.core.ui.LabMotion.effects(motion)) + shrinkVertically(com.example.androidlab.core.ui.LabMotion.spatial(motion))) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -101,13 +104,14 @@ internal fun TrainingChoiceGroup(options: List<String>, answer: String, onSelect
 
 @Composable
 internal fun TrainingFeedback(attempt: TrainingAttempt, explanation: String) {
+    val resources = LocalContext.current.resources
     Surface(color = if (attempt.lastCorrect) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
         contentColor = if (attempt.lastCorrect) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer,
         shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(if (attempt.lastCorrect) Icons.Filled.CheckCircle else Icons.Outlined.ErrorOutline, null)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("${if (attempt.solved) "已通过" else "尚未通过"} · 尝试 ${attempt.attempts} 次 · 最近${if (attempt.lastCorrect) "答对" else "答错"}", modifier = Modifier.testTag("training-status-${attempt.exerciseId}"))
+                Text(resources.getString(R.string.training_status_summary, resources.getString(if (attempt.solved) R.string.training_passed else R.string.training_not_passed), attempt.attempts, resources.getString(if (attempt.lastCorrect) R.string.training_correct else R.string.training_incorrect)), modifier = Modifier.testTag("training-status-${attempt.exerciseId}"))
                 Text(explanation)
             }
         }

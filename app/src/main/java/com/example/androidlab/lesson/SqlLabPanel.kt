@@ -1,5 +1,7 @@
 package com.example.androidlab.lesson
 
+import com.example.androidlab.R
+
 import android.os.CancellationSignal
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.horizontalScroll
@@ -13,6 +15,7 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
@@ -30,6 +33,7 @@ private val resultSaver = listSaver<SqlWorkspace.Result?, Any>(
 
 @Composable
 internal fun SqlLab() {
+    val resources = LocalContext.current.resources
     var query by rememberSaveable { mutableStateOf(SqlWorkspace.DEFAULT_QUERY) }
     var result by rememberSaveable(stateSaver = resultSaver) { mutableStateOf<SqlWorkspace.Result?>(null) }
     var running by remember { mutableStateOf(false) }
@@ -49,28 +53,28 @@ internal fun SqlLab() {
             }
         }
     }
-    Text("独立内存 SQLite，每次运行重新建表示例，不修改学习记录。", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    TextButton(onClick = { sampleVisible = !sampleVisible }) { Text(if (sampleVisible) "收起示例表" else "查看 courses 示例表 · 5 行") }
+    Text(resources.getString(R.string.sql_workspace_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    TextButton(onClick = { sampleVisible = !sampleVisible }) { Text(if (sampleVisible) resources.getString(R.string.sql_sample_close) else resources.getString(R.string.sql_sample_open)) }
     AnimatedVisibility(sampleVisible) { SqlResultTable(SqlWorkspace.sample) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("未学课程" to SqlWorkspace.DEFAULT_QUERY,
-                "按时长排序" to "SELECT title, minutes FROM courses ORDER BY minutes DESC",
-                "按类型统计" to "SELECT kind, COUNT(*) AS count FROM courses GROUP BY kind").forEach { (label, sql) ->
+            listOf(resources.getString(R.string.sql_preset_unlearned) to SqlWorkspace.DEFAULT_QUERY,
+                resources.getString(R.string.sql_preset_duration) to "SELECT title, minutes FROM courses ORDER BY minutes DESC",
+                resources.getString(R.string.sql_preset_kind) to "SELECT kind, COUNT(*) AS count FROM courses GROUP BY kind").forEach { (label, sql) ->
                 AssistChip(onClick = { query = sql }, label = { Text(label) })
             }
         }
-        LabIconButton(Icons.Outlined.Refresh, "恢复默认") { query = SqlWorkspace.DEFAULT_QUERY }
+        LabIconButton(Icons.Outlined.Refresh, resources.getString(R.string.sql_restore_query)) { query = SqlWorkspace.DEFAULT_QUERY }
     }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        PracticeTextField(query, { query = it.take(2000) }, label = "SELECT 查询", code = true, singleLine = false,
+        PracticeTextField(query, { query = it.take(2000) }, label = resources.getString(R.string.sql_query_hint), code = true, singleLine = false,
             imeAction = ImeAction.Go, onSubmit = run, modifier = Modifier.testTag("sql-query"))
     }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Button(enabled = !running, onClick = run) { Text(if (running) "查询中…" else "运行 SQL") }
+        Button(enabled = !running, onClick = run) { Text(if (running) resources.getString(R.string.sql_running) else resources.getString(R.string.sql_run)) }
         if (running) {
             CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-            TextButton(onClick = { activeSignal?.cancel() }) { Text("取消查询") }
+            TextButton(onClick = { activeSignal?.cancel() }) { Text(resources.getString(R.string.sql_cancel)) }
         }
     }
     result?.let { SqlResultTable(it, Modifier.testTag("sql-result")) }
@@ -78,6 +82,7 @@ internal fun SqlLab() {
 
 @Composable
 internal fun SqlResultTable(result: SqlWorkspace.Result, modifier: Modifier = Modifier) {
+    val resources = LocalContext.current.resources
     Surface(shape = MaterialTheme.shapes.large,
         color = if (result.error == null) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.errorContainer,
         contentColor = if (result.error == null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onErrorContainer,
@@ -96,7 +101,7 @@ internal fun SqlResultTable(result: SqlWorkspace.Result, modifier: Modifier = Mo
                         }
                     }
                 }
-                Text("显示 ${result.rows.size} 行（最多 20 行、8 列）", style = MaterialTheme.typography.bodySmall)
+                Text(resources.getString(R.string.sql_rows_count, result.rows.size), style = MaterialTheme.typography.bodySmall)
             }
         }
     }

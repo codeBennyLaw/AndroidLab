@@ -1,5 +1,7 @@
 package com.example.androidlab.lesson
 
+import com.example.androidlab.R
+
 import androidx.compose.animation.*
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
@@ -39,6 +41,7 @@ fun LearningSourcePanel(lessonId: String, onCopied: () -> Unit = {}) {
 @Composable
 internal fun SourceReaderCard(path: String, source: List<String>?, expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit, onCopied: () -> Unit, initialSearch: String = "") {
+    val resources = LocalContext.current.resources
     var page by rememberSaveable(path) { mutableIntStateOf(0) }
     var search by rememberSaveable(path) { mutableStateOf(initialSearch) }
     var cursor by rememberSaveable(path) { mutableIntStateOf(0) }
@@ -56,7 +59,7 @@ internal fun SourceReaderCard(path: String, source: List<String>?, expanded: Boo
     }
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
         Column {
-            ListItem(content = { Text(if (expanded) "收起本 App 源码" else "阅读本 App 源码（离线）") },
+            ListItem(content = { Text(if (expanded) resources.getString(R.string.source_close) else resources.getString(R.string.source_open)) },
                 supportingContent = { Text(path) },
                 trailingContent = { Icon(Icons.Outlined.ExpandMore, null, Modifier.graphicsLayer { rotationZ = angle.value }) },
                 modifier = Modifier.clickable(role = Role.Button) { onExpandedChange(!expanded) },
@@ -64,17 +67,17 @@ internal fun SourceReaderCard(path: String, source: List<String>?, expanded: Boo
             AnimatedVisibility(expanded, enter = fadeIn(LabMotion.effects(motion)) + expandVertically(LabMotion.spatial(motion)),
                 exit = fadeOut(LabMotion.effects(motion)) + shrinkVertically(LabMotion.spatial(motion))) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("本安装包构建时的原文件，每页 24 行；复制不包含行号。", style = MaterialTheme.typography.bodySmall)
+                    Text(resources.getString(R.string.source_page_note), style = MaterialTheme.typography.bodySmall)
                     PracticeTextField(search, { query ->
                         search = query; cursor = 0
                         val first = if (query.isBlank()) -1 else source?.indexOfFirst { it.contains(query.trim(), ignoreCase = true) } ?: -1
                         if (first >= 0) page = first / 24
-                    }, label = "在此文件搜索函数或关键字", imeAction = ImeAction.Search,
+                    }, label = resources.getString(R.string.source_search_hint), imeAction = ImeAction.Search,
                         trailingActions = {
-                            LabIconButton(Icons.AutoMirrored.Outlined.ArrowBack, "上一处匹配", enabled = matches.size > 1) { locate(current - 1) }
-                            LabIconButton(Icons.AutoMirrored.Outlined.ArrowForward, "下一处匹配", enabled = matches.size > 1) { locate(current + 1) }
+                            LabIconButton(Icons.AutoMirrored.Outlined.ArrowBack, resources.getString(R.string.source_previous_match), enabled = matches.size > 1) { locate(current - 1) }
+                            LabIconButton(Icons.AutoMirrored.Outlined.ArrowForward, resources.getString(R.string.source_next_match), enabled = matches.size > 1) { locate(current + 1) }
                         }, onSubmit = { locate(current) })
-                    Text(if (search.isBlank()) "输入关键字定位源码" else "${if (matches.isEmpty()) 0 else current + 1} / ${matches.size} 处匹配",
+                    Text(if (search.isBlank()) resources.getString(R.string.source_search_empty) else resources.getString(R.string.source_match_count, if (matches.isEmpty()) 0 else current + 1, matches.size),
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelMedium)
                     source?.let {
                         val pages = ((it.size + 23) / 24).coerceAtLeast(1)
@@ -82,13 +85,13 @@ internal fun SourceReaderCard(path: String, source: List<String>?, expanded: Boo
                         CodeBlock(it.drop(safePage * 24).take(24).joinToString("\n"), startLineNumber = safePage * 24 + 1,
                             highlightedLine = matches.getOrNull(current)?.plus(1), onCopied = onCopied)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            LabIconButton(Icons.AutoMirrored.Outlined.ArrowBack, "上一段", enabled = safePage > 0) { page = safePage - 1 }
+                            LabIconButton(Icons.AutoMirrored.Outlined.ArrowBack, resources.getString(R.string.source_previous_page), enabled = safePage > 0) { page = safePage - 1 }
                             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
-                                Text("第 ${safePage + 1} / $pages 页", Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
+                                Text(resources.getString(R.string.source_page_count, safePage + 1, pages), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
                             }
-                            LabIconButton(Icons.AutoMirrored.Outlined.ArrowForward, "下一段", enabled = safePage < pages - 1) { page = safePage + 1 }
+                            LabIconButton(Icons.AutoMirrored.Outlined.ArrowForward, resources.getString(R.string.source_next_page), enabled = safePage < pages - 1) { page = safePage + 1 }
                         }
-                        Text("从第 ${safePage * 24 + 1} 行开始", style = MaterialTheme.typography.bodySmall)
+                        Text(resources.getString(R.string.source_line_start, safePage * 24 + 1), style = MaterialTheme.typography.bodySmall)
                     } ?: CircularProgressIndicator(Modifier.size(24.dp))
                 }
             }
