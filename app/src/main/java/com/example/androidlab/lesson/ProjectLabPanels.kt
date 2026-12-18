@@ -81,9 +81,20 @@ private fun RestorationLab() {
     var restored by rememberSaveable { mutableIntStateOf(0) }
     val activity = LocalActivity.current
     Text("先给两个计数加值，再真正重建当前 Activity。临时计数会清零；可保存计数应恢复。")
-    OutlinedButton({ temporary++ }) { Text("remember：$temporary  ＋") }
-    OutlinedButton({ restored++ }) { Text("rememberSaveable：$restored  ＋") }
+    ExperimentCounter("remember", temporary, { temporary = it })
+    ExperimentCounter("rememberSaveable", restored, { restored = it })
     Button({ activity?.recreate() }, enabled = activity != null) { Text("重建当前 Activity") }
+}
+
+@Composable
+private fun ExperimentCounter(label: String, value: Int, onChange: (Int) -> Unit) {
+    val haptic = rememberToggleHaptic()
+    Text(label, style = MaterialTheme.typography.labelLarge)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        LabTooltip("减少计数") { FilledTonalIconButton(onClick = { haptic(false); onChange(value - 1) }) { Icon(Icons.Outlined.Remove, "减少计数") } }
+        AnimatedNumber(value, Modifier.widthIn(min = 48.dp), MaterialTheme.typography.titleLarge)
+        LabTooltip("增加计数") { FilledTonalIconButton(onClick = { haptic(true); onChange(value + 1) }) { Icon(Icons.Outlined.Add, "增加计数") } }
+    }
 }
 
 @Composable
