@@ -9,6 +9,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.border
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -84,6 +88,7 @@ private fun DocumentSandbox() {
     val scope = rememberCoroutineScope()
     var text by rememberSaveable { mutableStateOf("AndroidLab 学习笔记\n今天观察了系统选择器。") }
     var message by rememberSaveable { mutableStateOf("系统选择器由当前设备提供，取消不会更改笔记。") }
+    var selectedUri by rememberSaveable { mutableStateOf<String?>(null) }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         if (uri != null) scope.launch {
             message = withContext(Dispatchers.IO) { runCatching {
@@ -96,16 +101,38 @@ private fun DocumentSandbox() {
         if (uri != null) scope.launch {
             val loaded = withContext(Dispatchers.IO) { runCatching {
                 requireNotNull(context.contentResolver.openInputStream(uri)).bufferedReader().use { reader ->
-                    val chars = CharArray(16001); val count = reader.read(chars)
+                    val chars = CharArray(16001)
+                    var count = 0
+                    while (count < chars.size) {
+                        val read = reader.read(chars, count, chars.size - count)
+                        if (read < 0) break
+                        count += read
+                    }
                     require(count <= 16000) { "请选择 16000 字以内的文本" }
-                    if (count < 0) "" else String(chars, 0, count)
+                    String(chars, 0, count)
                 }
             } }
             loaded.onSuccess { text = it; message = "已读回所选文本" }.onFailure { message = "读取失败：${it.message}" }
         }
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        selectedUri = uri?.toString()
         message = if (uri == null) "选图已取消" else "已获得用户所选图片的 URI：$uri；未请求相册全量访问权限。"
+    }
+    val preview by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, selectedUri) {
+        value = null
+        val uri = selectedUri?.let(android.net.Uri::parse) ?: return@produceState
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, bounds) }
+                val options = android.graphics.BitmapFactory.Options().apply {
+                    inSampleSize = 1
+                    while (bounds.outWidth / inSampleSize > 512 || bounds.outHeight / inSampleSize > 512) inSampleSize *= 2
+                }
+                context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, options)?.asImageBitmap() }
+            }.getOrNull()
+        }
     }
     PracticeTextField(text, { text = it.take(16000) }, "可导出笔记", singleLine = false)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -114,6 +141,7 @@ private fun DocumentSandbox() {
         OutlinedButton({ picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text("系统选图") }
     }
     Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    preview?.let { Image(it, "所选图片预览", Modifier.fillMaxWidth().heightIn(max = 240.dp)) }
 }
 
 @Composable
@@ -121,22 +149,35 @@ private fun SensorSandbox() {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val readings = remember(context, lifecycle) {
-        callbackFlow {
+        callbackFlow<List<Float>> {
             val manager = context.getSystemService(SensorManager::class.java)
             val sensor = manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-            if (sensor == null) { trySend("当前设备没有加速度传感器"); close(); return@callbackFlow }
+            if (sensor == null) { trySend(emptyList()); close(); return@callbackFlow }
             val listener = object : SensorEventListener {
                 override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
                 override fun onSensorChanged(event: SensorEvent) {
-                    trySend(event.values.take(3).joinToString(prefix = "加速度 m/s²：") { "%.2f".format(it) })
+                    trySend(event.values.take(3))
                 }
             }
             manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
             awaitClose { manager.unregisterListener(listener) }
         }.flowWithLifecycle(lifecycle, Lifecycle.State.STARTED)
     }
-    val result by readings.collectAsStateWithLifecycle(initialValue = "等待传感器；页面进入后台时注销监听")
-    Text(result)
+    val result by readings.collectAsStateWithLifecycle(initialValue = listOf<Float>())
+    var history by remember { mutableStateOf(listOf<Float>()) }
+    LaunchedEffect(result) { if (result.isNotEmpty()) history = (history + result[0]).takeLast(60) }
+    Text(if (result.isEmpty()) "当前设备暂无加速度读数；页面进入后台时注销监听。"
+        else result.joinToString(prefix = "加速度 m/s²：") { "%.2f".format(it) })
+    val line = MaterialTheme.colorScheme.primary
+    Canvas(Modifier.fillMaxWidth().height(100.dp).border(1.dp, MaterialTheme.colorScheme.outline)) {
+        drawLine(line.copy(alpha = .3f), Offset(0f,size.height/2), Offset(size.width,size.height/2))
+        val samples = history
+        for (index in 1 until samples.size) {
+            val before = size.height * (.5f - samples[index-1].coerceIn(-20f,20f) / 40f)
+            val after = size.height * (.5f - samples[index].coerceIn(-20f,20f) / 40f)
+            drawLine(line, Offset(size.width * (index-1) / 59f,before), Offset(size.width * index / 59f,after), 2.dp.toPx())
+        }
+    }
 }
 
 @Composable
@@ -150,6 +191,8 @@ private fun TouchSandbox() {
     TextButton({ log = emptyList() }) { Text("清空事件") }
 }
 
+// This private View is created only by AndroidView, with its required event sink.
+@android.annotation.SuppressLint("ViewConstructor")
 private class TouchGroup(context: Context, private val event: (String) -> Unit) : FrameLayout(context) {
     var interceptMoves = false
     init {
@@ -157,10 +200,12 @@ private class TouchGroup(context: Context, private val event: (String) -> Unit) 
         addView(object : View(context) {
             init { setBackgroundColor(0x330C8B72); importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES; contentDescription = "触摸分发实验区域" }
             override fun dispatchTouchEvent(e: MotionEvent): Boolean { event("View.dispatch ${e.actionMasked}"); return super.dispatchTouchEvent(e) }
-            override fun onTouchEvent(e: MotionEvent): Boolean { event("View.onTouch ${e.actionMasked}"); return true }
+            override fun onTouchEvent(e: MotionEvent): Boolean { event("View.onTouch ${e.actionMasked}"); if (e.actionMasked == MotionEvent.ACTION_UP) performClick(); return true }
+            override fun performClick(): Boolean { super.performClick(); return true }
         }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT).apply { setMargins(24,24,24,24) })
     }
     override fun dispatchTouchEvent(e: MotionEvent): Boolean { event("Group.dispatch ${e.actionMasked}"); return super.dispatchTouchEvent(e) }
     override fun onInterceptTouchEvent(e: MotionEvent): Boolean { event("Group.intercept ${e.actionMasked}"); return interceptMoves && e.actionMasked == MotionEvent.ACTION_MOVE }
-    override fun onTouchEvent(e: MotionEvent): Boolean { event("Group.onTouch ${e.actionMasked}"); return true }
+    override fun onTouchEvent(e: MotionEvent): Boolean { event("Group.onTouch ${e.actionMasked}"); if (e.actionMasked == MotionEvent.ACTION_UP) performClick(); return true }
+    override fun performClick(): Boolean { super.performClick(); return true }
 }
