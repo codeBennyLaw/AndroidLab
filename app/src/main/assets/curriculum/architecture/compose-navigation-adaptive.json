@@ -81,10 +81,10 @@
   "source": {
     "filePath": "navigation/AppNavGraph.kt",
     "symbolName": "val strategy =",
-    "startLine": 99,
-    "endLine": 128,
+    "startLine": 101,
+    "endLine": 130,
     "annotations": {
-      "99": "设置页临时采用单窗格；同一个场景策略负责目录与详情的窗口适配。"
+      "101": "设置页临时采用单窗格；同一个场景策略负责目录与详情的窗口适配。"
     }
   },
   "challenges": [

@@ -34,6 +34,16 @@
     "                sceneState = scenes,",
     "                navigationEventState = navigation,",
     "                modifier = keyboardModifier.fillMaxSize(),",
+    "                transitionSpec = {",
+    "                    ((slideInHorizontally(spatial) { (it * .12f * axisDirection).toInt() } + fadeIn(effects)) togetherWith",
+    "                        (slideOutHorizontally(spatial) { -(it * .08f * axisDirection).toInt() } + fadeOut(effects)))",
+    "                        .apply { targetContentZIndex = 1f }",
+    "                },",
+    "                popTransitionSpec = {",
+    "                    ((slideInHorizontally(spatial) { -(it * .08f * axisDirection).toInt() } + fadeIn(effects)) togetherWith",
+    "                        (slideOutHorizontally(spatial) { (it * .12f * axisDirection).toInt() } + fadeOut(effects)))",
+    "                        .apply { targetContentZIndex = -1f }",
+    "                },",
     "            )",
     "        }",
     "    }",
@@ -49,16 +59,7 @@
     "        drawContent()",
     "        if (detail && dual) {",
     "            val x = if (rtl) size.width else 0f",
-    "            drawLine(outline, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x, size.height), 1.dp.toPx())",
-    "        }",
-    "    }, content = content)",
-    "}",
-    "",
-    "private class HomeViewModelFactory(private val repository: LearningRepository, private val initialSnapshot: AppSnapshot?, private val trainingDao: com.example.androidlab.data.local.TrainingDao?) : androidx.lifecycle.ViewModelProvider.Factory {",
-    "    @Suppress(\"UNCHECKED_CAST\")",
-    "    override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T =",
-    "        HomeViewModel(repository, extras.createSavedStateHandle(), initialSnapshot = initialSnapshot, trainingDao = trainingDao) as T",
-    "}"
+    "            drawLine(outline, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x, size.height), 1.dp.toPx())"
   ],
   "annotations": {
     "1": "NavDisplay 接收 NavigationEventState 并使用库默认转场；NavigationBackHandler 连接系统返回事件。"
@@ -80,10 +81,10 @@
   "source": {
     "filePath": "navigation/AppNavGraph.kt",
     "symbolName": "NavDisplay(",
-    "startLine": 163,
-    "endLine": 191,
+    "startLine": 168,
+    "endLine": 197,
     "annotations": {
-      "163": "NavDisplay 接收 NavigationEventState 并使用库默认转场；NavigationBackHandler 连接系统返回事件。"
+      "168": "NavDisplay 接收 NavigationEventState 并使用库默认转场；NavigationBackHandler 连接系统返回事件。"
     }
   },
   "challenges": [
