@@ -3,6 +3,7 @@ package com.example.androidlab.roadmap
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -66,6 +67,7 @@ fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson:
                 }
                 Text(if (extensions) "专题导读与独立环境任务按实际能力标注。" else "第一次学 Android，先完成开发起步，再学 Kotlin 基础、界面、架构和数据。每课按场景、拆解、手操、闯关和总结连续学习。", style = MaterialTheme.typography.bodyMedium)
                 if (!extensions) Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .72f)),
                     modifier = Modifier.fillMaxWidth().testTag("beginner-start-card")) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("零基础起点", style = MaterialTheme.typography.titleMedium)
@@ -78,7 +80,9 @@ fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson:
                 if (next != null) NextLessonCard(next, learnedIds.isNotEmpty(), onOpenLesson)
                 else Text(stringResource(R.string.available_completed))
                 Surface(onClick = { onOpenLesson("project-filter") }, shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth().testTag("project-practice-entry")) {
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .72f)),
+                    modifier = Modifier.fillMaxWidth().testTag("project-practice-entry")) {
                     Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Icon(Icons.Outlined.Code, null)
                         Text(stringResource(R.string.project_practice), Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
@@ -98,7 +102,8 @@ fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson:
                         .padding(top = 16.dp, bottom = 2.dp).testTag("stage-${stage.id}").semantics { stateDescription = description }
                         .graphicsLayer { shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp,
                             bottomStart = bottom.value.coerceAtLeast(0.dp), bottomEnd = bottom.value.coerceAtLeast(0.dp)); clip = true },
-                    color = MaterialTheme.colorScheme.surfaceContainer) {
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .72f))) {
                     ListItem(content = { Text(stage.title, style = MaterialTheme.typography.titleMedium) },
                         supportingContent = { Text(stringResource(R.string.stage_counts, stage.topics.count { it.lessonId in learnedIds }, stage.topics.count { it.lessonId != null }, stage.topics.size)) },
                         leadingContent = { Text(stringResource(R.string.stage_number, index + 1), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium) },
@@ -109,7 +114,8 @@ fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson:
             if (expanded) {
                 item(key = "outcome-${stage.id}", contentType = "outcome") {
                     Surface(Modifier.fillMaxWidth().animateItem(LabMotion.effects(motion), LabMotion.spatial(motion), LabMotion.effects(motion)).padding(bottom = 2.dp),
-                        shape = RoundedCornerShape(4.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                        shape = RoundedCornerShape(4.dp), color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .62f))) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(stage.outcome, style = MaterialTheme.typography.bodyMedium)
                             if (stage.prerequisites.isNotEmpty()) Text(stringResource(R.string.prerequisite_stages,

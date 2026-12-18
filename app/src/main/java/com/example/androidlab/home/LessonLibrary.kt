@@ -3,6 +3,7 @@ package com.example.androidlab.home
 import androidx.compose.animation.*
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -172,8 +173,11 @@ private fun LessonCard(lesson: Lesson, learned: Boolean, selected: Boolean, modi
     Card(onClick = onClick, interactionSource = interactionSource, modifier = modifier.fillMaxWidth().graphicsLayer {
         scaleX = scale
         scaleY = scale
-    }.labFocusRing(MaterialTheme.colorScheme.primary), colors = CardDefaults.cardColors(containerColor =
-        if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow)) {
+    }.labFocusRing(MaterialTheme.colorScheme.primary),
+        border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .75f)
+        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = .72f)),
+        colors = CardDefaults.cardColors(containerColor =
+            if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(if (lesson.isInteractive) Icons.Outlined.Science else Icons.AutoMirrored.Outlined.MenuBook, null, tint = MaterialTheme.colorScheme.primary)
