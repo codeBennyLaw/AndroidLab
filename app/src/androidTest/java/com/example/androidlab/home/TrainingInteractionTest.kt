@@ -43,7 +43,7 @@ class TrainingInteractionTest {
             rule.onAllNodesWithText(explanation, useUnmergedTree = true).assertCountEquals(1)
             rule.onNodeWithTag("training-answer-implementation").performScrollTo().performTextInput("&&")
             rule.onNodeWithTag("training-answer-implementation").assert(SemanticsMatcher.expectValue(SemanticsProperties.ImeAction, ImeAction.Done)).performImeAction()
-            rule.waitUntil { rule.onAllNodesWithText("已通过 2 / 2。训练结果独立于手动已学标记，提交后保存到本机 SQLite。").fetchSemanticsNodes().isNotEmpty() }
+            rule.waitUntil { rule.onNodeWithTag("training-progress").fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current == 2f }
         } finally { db.close(); context.deleteDatabase(name) }
     }
 
@@ -69,11 +69,11 @@ class TrainingInteractionTest {
         rule.setContent { AndroidLabTheme(dynamicColor = false) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { LearningSourcePanel("project-room") }
         } }
-        rule.onNodeWithText("阅读本 App 源码（离线）").performClick()
-        rule.waitUntil { rule.onAllNodesWithText("data/local/TrainingDao.kt").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("应用源码").performClick()
+        rule.waitUntil { rule.onAllNodesWithText("TrainingDao.kt").fetchSemanticsNodes().isNotEmpty() }
         rule.waitUntil { rule.onAllNodesWithContentDescription("下一段").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithContentDescription("下一段").performScrollTo().performClick()
-        rule.onNodeWithText("从第 25 行开始").assertExists()
+        rule.onNodeWithText("第 2 / 2 页").assertExists()
     }
 
     @Test fun sourceSearchMovesBetweenMatchesAcrossPagesAndClears() {
@@ -87,12 +87,25 @@ class TrainingInteractionTest {
         rule.onNodeWithText("1 / 2 处匹配").assertExists()
         rule.onNodeWithContentDescription("下一处匹配").performClick()
         rule.onNodeWithText("2 / 2 处匹配").assertExists()
-        rule.onNodeWithText("从第 25 行开始").assertExists()
+        rule.onNodeWithText("第 2 / 3 页").assertExists()
         rule.onNodeWithContentDescription("上一处匹配").performClick()
         rule.onNodeWithText("1 / 2 处匹配").assertExists()
         rule.onNode(hasSetTextAction()).performImeAction()
-        rule.onNodeWithText("从第 1 行开始").assertExists()
+        rule.onNodeWithText("第 1 / 3 页").assertExists()
         rule.onNodeWithContentDescription("清空输入").performClick()
         rule.onNode(hasSetTextAction()).assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, androidx.compose.ui.text.AnnotatedString("")))
     }
+    @Test fun singlePageReaderKeepsSearchWideAndOmitsPagination() {
+        rule.setContent { AndroidLabTheme(dynamicColor = false) {
+            SourceReaderCard("sample/Only.kt", listOf("val first = 1", "val second = 2"), true, {}, {}, initialSearch = "val")
+        } }
+        rule.onNodeWithText("应用源码").assertExists()
+        rule.onNodeWithText("Only.kt").assertExists()
+        rule.onNodeWithContentDescription("下一段").assertDoesNotExist()
+        rule.onNodeWithContentDescription("上一段").assertDoesNotExist()
+        val input = rule.onNode(hasSetTextAction()).getUnclippedBoundsInRoot()
+        val next = rule.onNodeWithContentDescription("下一处匹配").getUnclippedBoundsInRoot()
+        assertTrue(next.top >= input.bottom)
+    }
+
 }
