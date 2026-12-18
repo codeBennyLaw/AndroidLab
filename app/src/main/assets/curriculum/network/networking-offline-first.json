@@ -1,0 +1,151 @@
+{
+  "id": "networking-offline-first",
+  "stage": "network",
+  "engine": "fault",
+  "mode": "cache",
+  "why": "断网后列表清空，明明本机已有课程。离线优先把本地存储作为读取事实来源，网络只负责同步；旧内容必须标明同步状态。",
+  "mechanism": [
+    {
+      "title": "读取本地缓存",
+      "detail": "界面先订阅本地数据库，让可用内容尽快出现。数据是否存在与同步是否成功是两个维度；单一 loading/error 枚举往往无法表达“有旧数据且同步失败”。",
+      "state": "1. 读取本地缓存 → 检查输入与前提"
+    },
+    {
+      "title": "发起同步",
+      "detail": "网络请求是同步机制，成功后把响应写入本地，再让数据库观察流更新 UI。直接同时维护网络列表与本地列表，会迫使每个页面自己决定哪个更可信。",
+      "state": "2. 发起同步 → 可用内容与同步状态分开建模；不把失败伪装成成功，也不把公开缓存策略直接套到跨账户私有数据。"
+    },
+    {
+      "title": "事务更新本地",
+      "detail": "多表同步应在事务内发布一致数据，避免界面观察到半批更新。缓存必须区分公开数据与账户私有数据；退出登录或授权失效时，不能沿用公开目录示例的宽松策略。",
+      "state": "3. 事务更新本地 → catch (e: IOException) { syncError = e.message }"
+    },
+    {
+      "title": "呈现同步状态",
+      "detail": "首次断网显示错误空态；有缓存断网显示旧内容和同步提示；304 需要匹配缓存才能复用。实验响应来自可控模型，真实协程负责延迟、取消与并发，不能据此宣称已经对接生产服务器。",
+      "state": "4. 呈现同步状态 → 观察输出并验证边界"
+    }
+  ],
+  "wrong": "catch (e: IOException) { rows = emptyList() }",
+  "right": "catch (e: IOException) { syncError = e.message }",
+  "consequence": "可用内容与同步状态分开建模；不把失败伪装成成功，也不把公开缓存策略直接套到跨账户私有数据。",
+  "code": [
+    "                suspend fun request(worker: Int) {",
+    "                    if (mode == \"background\" && !allowed) { event(\"任务 $worker 等待约束，未发起请求\"); return }",
+    "                    if (protected && generation > 0) { event(\"任务 $worker 复用本轮已完成结果\"); return }",
+    "                    var attempt = 0",
+    "                    while (attempt < if (backoff && chosen == 503) 3 else 1) {",
+    "                        event(\"任务 $worker 第 ${attempt + 1} 次请求：等待 ${300L shl attempt} ms\")",
+    "                        delay(300L shl attempt)",
+    "                        when (chosen) {",
+    "                            200 -> { cache = \"公开课程目录 v${++generation}\"; event(\"200 → 写入缓存，再由数据流展示\") }",
+    "                            304 -> event(if (cache == null) \"304 无实体缓存 → 需要完整请求\" else \"304 → 复用匹配实体\")",
+    "                            401 -> { generation++; event(\"401 → 本轮一次认证处理；不自动重试受保护请求\") }",
+    "                            503 -> event(\"503 → ${if (backoff && attempt < 2) \"退避后重试\" else \"重试预算耗尽\"}\")",
+    "                            else -> event(\"断网 → ${if (cache == null) \"错误空态\" else \"读取已有缓存并标明过期\"}\")",
+    "                        }",
+    "                        attempt++",
+    "                    }",
+    "                }",
+    "                try {",
+    "                    coroutineScope { (1..2).map { worker -> launch {",
+    "                        if (protected) mutex.withLock { request(worker) } else request(worker)",
+    "                    } }.joinAll() }",
+    "                } finally { running = false; event(\"finally → 清理本轮任务\") }",
+    "            }",
+    "        }, enabled = !running) { Text(if (running) \"运行中\" else \"并发发起两次请求\") }",
+    "        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {",
+    "            TextButton({ job?.cancel() }, enabled = running) { Text(\"取消\") }",
+    "            TextButton({ cache = null; log = emptyList() }, enabled = !running) { Text(\"清空缓存\") }",
+    "        }",
+    "        CodeBlock(log.joinToString(\"\\n\").ifEmpty { \"选择响应与策略，注入故障观察行为。\" })",
+    "        Text(\"响应来自本地模型；约束开关模拟工作调度条件，未注册 WorkManager 任务。401 示例使用公开课程缓存，不存账户令牌。\", style = MaterialTheme.typography.bodySmall)"
+  ],
+  "annotations": {
+    "1": "响应在本地控制，delay、取消和互斥等待仍由真实协程执行。"
+  },
+  "debugging": [
+    {
+      "symptom": "断网后列表清空，明明本机已有课程",
+      "clue": "先复现反例，再逐步观察：读取本地缓存 → 发起同步 → 事务更新本地 → 呈现同步状态",
+      "cause": "可用内容与同步状态分开建模；不把失败伪装成成功，也不把公开缓存策略直接套到跨账户私有数据。",
+      "fix": "catch (e: IOException) { syncError = e.message }"
+    },
+    {
+      "symptom": "重试让失败请求持续堆积",
+      "clue": "阅读时间轴中的请求编号、等待时间与取消记录",
+      "cause": "没有重试预算、幂等身份或取消边界",
+      "fix": "限制重试次数，按指数退避并让新代次或页面退出取消旧任务"
+    }
+  ],
+  "source": {
+    "filePath": "curriculum/FaultEngine.kt",
+    "symbolName": "suspend fun request",
+    "startLine": 42,
+    "endLine": 71,
+    "annotations": {
+      "42": "响应在本地控制，delay、取消和互斥等待仍由真实协程执行。"
+    }
+  },
+  "challenges": [
+    {
+      "id": "deep-bug",
+      "kind": "bug",
+      "prompt": "点出错误语句所在行，再选择能满足本课需求的补丁。",
+      "code": "// 当前页面的相关处理片段\n// 前提：调用者已提供本课需要的数据与作用域\nval phase = \"handling\"\ncatch (e: IOException) { rows = emptyList() }\n// 后续界面或状态观察依赖上面的处理结果\nval completedPhase = \"observing\"\n// 将处理结果交给对应 UI / 查询观察者\n// 现在找出与本课需求冲突的那一行",
+      "options": [
+        "删除相关逻辑，忽略这一状态",
+        "catch (e: IOException) { rows = emptyList() }",
+        "catch (e: IOException) { syncError = e.message }"
+      ],
+      "answer": "4:2",
+      "explanation": "可用内容与同步状态分开建模；不把失败伪装成成功，也不把公开缓存策略直接套到跨账户私有数据。"
+    },
+    {
+      "id": "deep-assembly",
+      "kind": "assembly",
+      "prompt": "把代码积木拼成符合依赖与作用域的实现；省略的 import 与调用方由课程上下文提供。",
+      "options": [
+        "suspend fun refreshOnce() = mutex.withLock { if (!refreshed) { refresh(); refreshed = true } }",
+        "val mutex = Mutex()",
+        "coroutineScope { repeat(2) { launch { refreshOnce() } } }",
+        "var refreshed = false"
+      ],
+      "answer": "1,3,0,2",
+      "explanation": "读取本地缓存 → 发起同步 → 事务更新本地 → 呈现同步状态。可用内容与同步状态分开建模；不把失败伪装成成功，也不把公开缓存策略直接套到跨账户私有数据。"
+    },
+    {
+      "id": "deep-trace",
+      "kind": "trace",
+      "prompt": "推演本课正常路径：先处理输入，再完成边界与结果。",
+      "options": [
+        "呈现同步状态",
+        "事务更新本地",
+        "发起同步",
+        "读取本地缓存"
+      ],
+      "answer": "3,2,1,0",
+      "explanation": "每一步以之前建立的条件为前提。读取本地缓存 → 发起同步 → 事务更新本地 → 呈现同步状态"
+    },
+    {
+      "id": "deep-decision",
+      "kind": "decision",
+      "prompt": "断网后列表清空，明明本机已有课程。离线优先把本地存储作为读取事实来源，网络只负责同步；旧内容必须标明同步状态。\n应采用哪种方案？",
+      "options": [
+        "删除相关逻辑，忽略这一状态",
+        "catch (e: IOException) { rows = emptyList() }",
+        "catch (e: IOException) { syncError = e.message }"
+      ],
+      "answer": "2",
+      "explanation": "可用内容与同步状态分开建模；不把失败伪装成成功，也不把公开缓存策略直接套到跨账户私有数据。"
+    }
+  ],
+  "takeaway": [
+    "可用内容与同步状态分开建模；不把失败伪装成成功，也不把公开缓存策略直接套到跨账户私有数据。",
+    "读取本地缓存 → 发起同步 → 事务更新本地 → 呈现同步状态",
+    "响应在本地控制，delay、取消和互斥等待仍由真实协程执行。"
+  ],
+  "input": "59,60,90",
+  "program": "filter >= 60 | map * 2",
+  "reading": "https://developer.android.com/courses/android-basics-compose/course"
+}
