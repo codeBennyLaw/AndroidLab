@@ -4,6 +4,16 @@ import android.os.CancellationSignal
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import com.example.androidlab.core.ui.*
+import com.example.androidlab.home.QuickChip
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -15,7 +25,8 @@ import kotlinx.coroutines.*
 
 @Composable
 fun ProjectLabPanel(id: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when (id) {
             "project-filter" -> CatalogFilterLab()
             "project-state" -> RestorationLab()
@@ -25,6 +36,7 @@ fun ProjectLabPanel(id: String) {
             "project-search" -> SearchCancellationLab()
             "project-cache" -> CacheLab()
         }
+    }
     }
 }
 
@@ -41,15 +53,26 @@ private fun CatalogFilterLab() {
     Text("正式目录，临时标记：不会改变你的个人已学记录。")
     PracticeTextField(query, { query = it }, label = "搜索真实课程", imeAction = androidx.compose.ui.text.input.ImeAction.Search)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(interactive, { interactive = !interactive }, label = { Text("交互实验") })
-        FilterChip(unlearned, { unlearned = !unlearned }, label = { Text("未学习") })
+        QuickChip("交互实验", interactive) { interactive = !interactive }
+        QuickChip("未学习", unlearned) { unlearned = !unlearned }
     }
     Text("命中 ${results.size} / ${LessonCatalog.all.size} 节；展示前 5 节。")
-    results.take(5).forEach { lesson -> key(lesson.id) {
-        OutlinedButton(onClick = { learned = if (lesson.id in learned) learned - lesson.id else learned + lesson.id }) {
-            Text("${if (lesson.id in learned) "已标记" else "未标记"} · ${lesson.title}")
-        }
-    } }
+    val haptic = rememberToggleHaptic()
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        results.take(5).forEach { lesson -> key(lesson.id) {
+            val marked = lesson.id in learned
+            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                modifier = Modifier.fillMaxWidth().toggleable(marked, role = Role.Checkbox) {
+                    learned = if (marked) learned - lesson.id else learned + lesson.id
+                    haptic(!marked)
+                }) {
+                ListItem(content = { Text(lesson.title) }, supportingContent = { Text(if (marked) "已标记" else "未标记") },
+                    trailingContent = { Icon(if (marked) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle, null,
+                        tint = if (marked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) },
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest))
+            }
+        } }
+    }
 }
 
 @Composable
@@ -70,7 +93,7 @@ private fun KeysLab() {
     val lessons = listOf("Kotlin", "Compose", "Room").let { if (reverse) it.reversed() else it }
     Text("给课程写不同备注，再反转列表。切换 key 模式会重建实验区。")
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(stable, { stable = !stable }, label = { Text("稳定课程 key") })
+        QuickChip("稳定课程 key", stable) { stable = !stable }
         OutlinedButton({ reverse = !reverse }) { Text("反转列表") }
     }
     key(stable) { lessons.forEachIndexed { index, lesson -> key(if (stable) lesson else index) {
