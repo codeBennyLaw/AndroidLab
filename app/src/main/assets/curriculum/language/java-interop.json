@@ -22,7 +22,7 @@
     },
     {
       "title": "输出稳定 UI 值",
-      "detail": "验收“输出稳定 UI 值”：回到实验修改边界条件，再用本课闯关检查结果。只让查询条件和必要的学习标记驱动筛选；界面输入另走即时状态。",
+      "detail": "验收“输出稳定 UI 值”：回到实验修改边界条件，再用本课闯关检查结果。Android Java API 可能返回 null；先建立可空边界并判空，再注册依赖这个对象的监听。",
       "state": "4. 输出稳定 UI 值 → 观察输出并验证边界"
     }
   ],
@@ -30,39 +30,39 @@
   "right": "val title = javaResult?.toString()?.takeIf { it.isNotBlank() } ?: \"未命名\"",
   "consequence": "平台类型是互操作边界，不能依赖编译器替外部实现保证非空；默认值应符合业务语义。",
   "code": [
-    "    private val results = combine(filters, filterProgress) { filter, learned -> filter to filteredLessons(filter, learned) }.flowOn(computationDispatcher)",
-    "",
-    "    val uiState: StateFlow<HomeUiState> = combine(results, learnedLessonIds, repository.themeMode, repository.dynamicColor, trainingSolved) { (filter, lessons), learned, theme, dynamic, solved ->",
-    "        HomeUiState(lessons = lessons, totalLessonCount = LessonCatalog.all.size, query = filter.query,",
-    "            selectedCategory = filter.category, selectedDifficulty = filter.difficulty, learnedLessonIds = learned,",
-    "            trainingSolved = solved, themeMode = theme, dynamicColor = dynamic, interactiveOnly = filter.interactive, unlearnedOnly = filter.unlearned)",
-    "    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000),",
-    "        HomeUiState(lessons = filteredLessons(initialFilters, initialLearned), totalLessonCount = LessonCatalog.all.size, learnedLessonIds = initialLearned,",
-    "            query = initialFilters.query, selectedCategory = initialFilters.category, selectedDifficulty = initialFilters.difficulty,",
-    "            interactiveOnly = initialFilters.interactive, unlearnedOnly = initialFilters.unlearned,",
-    "            themeMode = initialSnapshot?.themeMode ?: ThemeMode.SYSTEM, dynamicColor = initialSnapshot?.dynamicColor ?: true))",
-    "",
-    "    fun setInteractiveOnly(enabled: Boolean) { savedState[\"interactiveOnly\"] = enabled }",
-    "    fun setUnlearnedOnly(enabled: Boolean) { savedState[\"unlearnedOnly\"] = enabled }",
-    "    fun setDynamicColor(enabled: Boolean) { viewModelScope.launch { repository.setDynamicColor(enabled) } }",
-    "",
-    "    fun setQuery(value: String) {",
-    "        savedState[\"query\"] = value",
+    "            val sensor = manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)",
+    "            if (sensor == null) { trySend(emptyList()); close(); return@callbackFlow }",
+    "            val listener = object : SensorEventListener {",
+    "                override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit",
+    "                override fun onSensorChanged(event: SensorEvent) {",
+    "                    trySend(event.values.take(3))",
+    "                }",
+    "            }",
+    "            manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)",
+    "            awaitClose { manager.unregisterListener(listener) }",
+    "        }.flowWithLifecycle(lifecycle, Lifecycle.State.STARTED)",
     "    }",
-    "",
-    "    fun setCategory(category: String?) {",
-    "        savedState[\"category\"] = category",
+    "    val result by readings.collectAsStateWithLifecycle(initialValue = listOf<Float>())",
+    "    var history by remember { mutableStateOf(listOf<Float>()) }",
+    "    LaunchedEffect(result) { if (result.isNotEmpty()) history = (history + result[0]).takeLast(60) }",
+    "    Text(if (result.isEmpty()) \"当前设备暂无加速度读数；页面进入后台时注销监听。\"",
+    "        else result.joinToString(prefix = \"加速度 m/s²：\") { \"%.2f\".format(it) })",
+    "    val line = MaterialTheme.colorScheme.primary",
+    "    Canvas(Modifier.fillMaxWidth().height(100.dp).border(1.dp, MaterialTheme.colorScheme.outline)) {",
+    "        drawLine(line.copy(alpha = .3f), Offset(0f,size.height/2), Offset(size.width,size.height/2))",
+    "        val samples = history",
+    "        for (index in 1 until samples.size) {",
+    "            val before = size.height * (.5f - samples[index-1].coerceIn(-20f,20f) / 40f)",
+    "            val after = size.height * (.5f - samples[index].coerceIn(-20f,20f) / 40f)",
+    "            drawLine(line, Offset(size.width * (index-1) / 59f,before), Offset(size.width * index / 59f,after), 2.dp.toPx())",
+    "        }",
     "    }",
+    "}",
     "",
-    "    fun setDifficulty(difficulty: Difficulty?) {",
-    "        savedState[\"difficulty\"] = difficulty",
-    "    }",
-    "",
-    "    fun toggleLearned(lessonId: String, isLearned: Boolean) {",
-    "        viewModelScope.launch {"
+    "@Composable"
   ],
   "annotations": {
-    "1": "只让查询条件和必要的学习标记驱动筛选；界面输入另走即时状态。"
+    "1": "Android Java API 可能返回 null；先建立可空边界并判空，再注册依赖这个对象的监听。"
   },
   "debugging": [
     {
@@ -79,12 +79,12 @@
     }
   ],
   "source": {
-    "filePath": "home/HomeViewModel.kt",
-    "symbolName": "private val results",
-    "startLine": 62,
-    "endLine": 91,
+    "filePath": "curriculum/DeviceEngine.kt",
+    "symbolName": "val sensor = manager.getDefaultSensor",
+    "startLine": 154,
+    "endLine": 183,
     "annotations": {
-      "62": "只让查询条件和必要的学习标记驱动筛选；界面输入另走即时状态。"
+      "154": "Android Java API 可能返回 null；先建立可空边界并判空，再注册依赖这个对象的监听。"
     }
   },
   "challenges": [
@@ -143,7 +143,7 @@
   "takeaway": [
     "平台类型是互操作边界，不能依赖编译器替外部实现保证非空；默认值应符合业务语义。",
     "收到外部值 → 转成可空类型 → 校验业务空值 → 输出稳定 UI 值",
-    "只让查询条件和必要的学习标记驱动筛选；界面输入另走即时状态。"
+    "Android Java API 可能返回 null；先建立可空边界并判空，再注册依赖这个对象的监听。"
   ],
   "input": "59,60,90",
   "program": "filter >= 60 | map * 2",

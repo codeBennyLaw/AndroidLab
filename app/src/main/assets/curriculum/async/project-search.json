@@ -22,7 +22,7 @@
     },
     {
       "title": "提交最后一次结果",
-      "detail": "验收“提交最后一次结果”：回到实验修改边界条件，再用本课闯关检查结果。响应在本地控制，delay、取消和互斥等待仍由真实协程执行。",
+      "detail": "验收“提交最后一次结果”：回到实验修改边界条件，再用本课闯关检查结果。查询作为 LaunchedEffect 的键，更新后取消旧延迟任务；日志区分正常完成与清理。",
       "state": "4. 提交最后一次结果 → 观察输出并验证边界"
     }
   ],
@@ -30,39 +30,39 @@
   "right": "LaunchedEffect(query) { delay(350); search(query) }",
   "consequence": "Effect 的 key 决定任务何时重启；Unit 会忽略后续查询变化。delay 模拟等待而不阻塞 UI 线程。",
   "code": [
-    "                suspend fun request(worker: Int) {",
-    "                    if (mode == \"background\" && !allowed) { event(\"任务 $worker 等待约束，未发起请求\"); return }",
-    "                    if (protected && generation > 0) { event(\"任务 $worker 复用本轮已完成结果\"); return }",
-    "                    var attempt = 0",
-    "                    while (attempt < if (backoff && chosen == 503) 3 else 1) {",
-    "                        event(\"任务 $worker 第 ${attempt + 1} 次请求：等待 ${300L shl attempt} ms\")",
-    "                        delay(300L shl attempt)",
-    "                        when (chosen) {",
-    "                            200 -> { cache = \"公开课程目录 v${++generation}\"; event(\"200 → 写入缓存，再由数据流展示\") }",
-    "                            304 -> event(if (cache == null) \"304 无实体缓存 → 需要完整请求\" else \"304 → 复用匹配实体\")",
-    "                            401 -> { generation++; event(\"401 → 本轮一次认证处理；不自动重试受保护请求\") }",
-    "                            503 -> event(\"503 → ${if (backoff && attempt < 2) \"退避后重试\" else \"重试预算耗尽\"}\")",
-    "                            else -> event(\"断网 → ${if (cache == null) \"错误空态\" else \"读取已有缓存并标明过期\"}\")",
-    "                        }",
-    "                        attempt++",
-    "                    }",
+    "private fun SearchCancellationLab() {",
+    "    val resources = LocalResources.current",
+    "    var query by rememberSaveable { mutableStateOf(\"\") }",
+    "    var results by remember { mutableStateOf<List<String>>(emptyList()) }",
+    "    var logs by remember { mutableStateOf(listOf<SearchLog>()) }",
+    "    fun log(phase: SearchPhase, query: String, count: Int = 0) { logs = (listOf(SearchLog(phase, query, count)) + logs).take(8) }",
+    "    LaunchedEffect(query) {",
+    "        val snapshot = query",
+    "        log(SearchPhase.STARTED, snapshot)",
+    "        try {",
+    "            delay(350)",
+    "            delay(500) // Controllable local latency; there is no HTTP request.",
+    "            results = LessonCatalog.all.filter { it.title.contains(snapshot, true) }.map { it.title }",
+    "            log(SearchPhase.FINISHED, snapshot, results.size)",
+    "        } catch (cancelled: CancellationException) { log(SearchPhase.CANCELLED, snapshot); throw cancelled }",
+    "    }",
+    "    Text(resources.getString(R.string.practice_search_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)",
+    "    PracticeTextField(query, { query = it }, label = resources.getString(R.string.practice_search_hint), imeAction = androidx.compose.ui.text.input.ImeAction.Search)",
+    "    results.take(3).forEach { Text(it) }",
+    "    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {",
+    "        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {",
+    "            logs.forEach { log ->",
+    "                val text = when (log.phase) {",
+    "                    SearchPhase.STARTED -> resources.getString(R.string.practice_log_start, log.query)",
+    "                    SearchPhase.FINISHED -> resources.getString(R.string.practice_log_finish, log.query, log.count)",
+    "                    SearchPhase.CANCELLED -> resources.getString(R.string.practice_log_cancel, log.query)",
     "                }",
-    "                try {",
-    "                    coroutineScope { (1..2).map { worker -> launch {",
-    "                        if (protected) mutex.withLock { request(worker) } else request(worker)",
-    "                    } }.joinAll() }",
-    "                } finally { running = false; event(\"finally → 清理本轮任务\") }",
-    "            }",
-    "        }, enabled = !running) { Text(if (running) \"运行中\" else \"并发发起两次请求\") }",
-    "        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {",
-    "            TextButton({ job?.cancel() }, enabled = running) { Text(\"取消\") }",
-    "            TextButton({ cache = null; log = emptyList() }, enabled = !running) { Text(\"清空缓存\") }",
-    "        }",
-    "        CodeBlock(log.joinToString(\"\\n\").ifEmpty { \"选择响应与策略，注入故障观察行为。\" })",
-    "        Text(\"响应来自本地模型；约束开关模拟工作调度条件，未注册 WorkManager 任务。401 示例使用公开课程缓存，不存账户令牌。\", style = MaterialTheme.typography.bodySmall)"
+    "                Text(text, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,",
+    "                    color = when (log.phase) {",
+    "                        SearchPhase.STARTED -> MaterialTheme.colorScheme.primary"
   ],
   "annotations": {
-    "1": "响应在本地控制，delay、取消和互斥等待仍由真实协程执行。"
+    "1": "查询作为 LaunchedEffect 的键，更新后取消旧延迟任务；日志区分正常完成与清理。"
   },
   "debugging": [
     {
@@ -79,12 +79,12 @@
     }
   ],
   "source": {
-    "filePath": "curriculum/FaultEngine.kt",
-    "symbolName": "suspend fun request",
-    "startLine": 42,
-    "endLine": 71,
+    "filePath": "lesson/ProjectLabPanels.kt",
+    "symbolName": "private fun SearchCancellationLab",
+    "startLine": 174,
+    "endLine": 203,
     "annotations": {
-      "42": "响应在本地控制，delay、取消和互斥等待仍由真实协程执行。"
+      "174": "查询作为 LaunchedEffect 的键，更新后取消旧延迟任务；日志区分正常完成与清理。"
     }
   },
   "challenges": [
@@ -143,7 +143,7 @@
   "takeaway": [
     "Effect 的 key 决定任务何时重启；Unit 会忽略后续查询变化。delay 模拟等待而不阻塞 UI 线程。",
     "输入产生新 key → 取消旧 Effect → 等待去抖窗口 → 提交最后一次结果",
-    "响应在本地控制，delay、取消和互斥等待仍由真实协程执行。"
+    "查询作为 LaunchedEffect 的键，更新后取消旧延迟任务；日志区分正常完成与清理。"
   ],
   "input": "59,60,90",
   "program": "filter >= 60 | map * 2",

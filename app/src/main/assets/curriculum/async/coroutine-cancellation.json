@@ -22,7 +22,7 @@
     },
     {
       "title": "finally 释放资源",
-      "detail": "验收“finally 释放资源”：回到实验修改边界条件，再用本课闯关检查结果。只让查询条件和必要的学习标记驱动筛选；界面输入另走即时状态。",
+      "detail": "验收“finally 释放资源”：回到实验修改边界条件，再用本课闯关检查结果。真实实验启动和取消 Job，挂起等待不会阻塞 UI 线程，任务结束时清理运行状态。",
       "state": "4. finally 释放资源 → 观察输出并验证边界"
     }
   ],
@@ -30,39 +30,39 @@
   "right": "catch (e: CancellationException) { throw e }",
   "consequence": "吞掉 CancellationException 会把正常取消当作业务错误；CPU 循环还需要 ensureActive 或其他协作检查。",
   "code": [
-    "    private val results = combine(filters, filterProgress) { filter, learned -> filter to filteredLessons(filter, learned) }.flowOn(computationDispatcher)",
+    "fun CoroutineCancellationPanel() {",
+    "    val motion = LocalMotionEnabled.current",
+    "    val scope = rememberCoroutineScope()",
+    "    var progress by rememberSaveable { mutableIntStateOf(0) }",
+    "    var status by rememberSaveable { mutableStateOf(\"任务尚未启动\") }",
+    "    var job by remember { mutableStateOf<Job?>(null) }",
+    "    val running = job?.isActive == true",
+    "    val displayedProgress by animateFloatAsState(progress / 5f, LabMotion.effects(motion), label = \"coroutine-progress\")",
     "",
-    "    val uiState: StateFlow<HomeUiState> = combine(results, learnedLessonIds, repository.themeMode, repository.dynamicColor, trainingSolved) { (filter, lessons), learned, theme, dynamic, solved ->",
-    "        HomeUiState(lessons = lessons, totalLessonCount = LessonCatalog.all.size, query = filter.query,",
-    "            selectedCategory = filter.category, selectedDifficulty = filter.difficulty, learnedLessonIds = learned,",
-    "            trainingSolved = solved, themeMode = theme, dynamicColor = dynamic, interactiveOnly = filter.interactive, unlearnedOnly = filter.unlearned)",
-    "    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000),",
-    "        HomeUiState(lessons = filteredLessons(initialFilters, initialLearned), totalLessonCount = LessonCatalog.all.size, learnedLessonIds = initialLearned,",
-    "            query = initialFilters.query, selectedCategory = initialFilters.category, selectedDifficulty = initialFilters.difficulty,",
-    "            interactiveOnly = initialFilters.interactive, unlearnedOnly = initialFilters.unlearned,",
-    "            themeMode = initialSnapshot?.themeMode ?: ThemeMode.SYSTEM, dynamicColor = initialSnapshot?.dynamicColor ?: true))",
-    "",
-    "    fun setInteractiveOnly(enabled: Boolean) { savedState[\"interactiveOnly\"] = enabled }",
-    "    fun setUnlearnedOnly(enabled: Boolean) { savedState[\"unlearnedOnly\"] = enabled }",
-    "    fun setDynamicColor(enabled: Boolean) { viewModelScope.launch { repository.setDynamicColor(enabled) } }",
-    "",
-    "    fun setQuery(value: String) {",
-    "        savedState[\"query\"] = value",
-    "    }",
-    "",
-    "    fun setCategory(category: String?) {",
-    "        savedState[\"category\"] = category",
-    "    }",
-    "",
-    "    fun setDifficulty(difficulty: Difficulty?) {",
-    "        savedState[\"difficulty\"] = difficulty",
-    "    }",
-    "",
-    "    fun toggleLearned(lessonId: String, isLearned: Boolean) {",
-    "        viewModelScope.launch {"
+    "    DemoSurface {",
+    "        Text(if (!running && status == \"任务运行中\") \"上次任务已随页面关闭而停止\" else status, fontWeight = FontWeight.SemiBold)",
+    "        LinearProgressIndicator(",
+    "            progress = { displayedProgress },",
+    "            modifier = Modifier.fillMaxWidth(),",
+    "        )",
+    "        Text(\"已完成 $progress / 5 步\")",
+    "        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {",
+    "            Button(",
+    "                onClick = {",
+    "                    progress = 0",
+    "                    status = \"任务运行中\"",
+    "                    job = scope.launch {",
+    "                        try {",
+    "                            repeat(5) { step ->",
+    "                                delay(450)",
+    "                                progress = step + 1",
+    "                            }",
+    "                            status = \"任务完成\"",
+    "                        } catch (cancelled: CancellationException) {",
+    "                            status = \"收到取消信号，任务已停止\""
   ],
   "annotations": {
-    "1": "只让查询条件和必要的学习标记驱动筛选；界面输入另走即时状态。"
+    "1": "真实实验启动和取消 Job，挂起等待不会阻塞 UI 线程，任务结束时清理运行状态。"
   },
   "debugging": [
     {
@@ -79,12 +79,12 @@
     }
   ],
   "source": {
-    "filePath": "home/HomeViewModel.kt",
-    "symbolName": "private val results",
-    "startLine": 62,
-    "endLine": 91,
+    "filePath": "lesson/LessonDemoPanels.kt",
+    "symbolName": "fun CoroutineCancellationPanel",
+    "startLine": 230,
+    "endLine": 259,
     "annotations": {
-      "62": "只让查询条件和必要的学习标记驱动筛选；界面输入另走即时状态。"
+      "230": "真实实验启动和取消 Job，挂起等待不会阻塞 UI 线程，任务结束时清理运行状态。"
     }
   },
   "challenges": [
@@ -143,7 +143,7 @@
   "takeaway": [
     "吞掉 CancellationException 会把正常取消当作业务错误；CPU 循环还需要 ensureActive 或其他协作检查。",
     "父任务启动 → 子任务挂起 → 取消向子级传播 → finally 释放资源",
-    "只让查询条件和必要的学习标记驱动筛选；界面输入另走即时状态。"
+    "真实实验启动和取消 Job，挂起等待不会阻塞 UI 线程，任务结束时清理运行状态。"
   ],
   "input": "59,60,90",
   "program": "filter >= 60 | map * 2",

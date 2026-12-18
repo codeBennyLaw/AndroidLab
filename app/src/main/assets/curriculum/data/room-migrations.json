@@ -2,7 +2,7 @@
   "id": "room-migrations",
   "stage": "data",
   "engine": "sql",
-  "mode": "transaction",
+  "mode": "migration",
   "why": "应用更新后数据库版本变了，旧笔记不能丢。迁移必须从旧结构增量变更到新结构，并让字段类型、可空性与 Room 实体一致。",
   "mechanism": [
     {
@@ -32,11 +32,14 @@
   "code": [
     "        val MIGRATION_3_4 = object : Migration(3, 4) {",
     "            override fun migrate(db: SupportSQLiteDatabase) {",
-    "                db.execSQL(\"ALTER TABLE lab_notes ADD COLUMN lessonId TEXT\")",
-    "                db.execSQL(\"ALTER TABLE lab_notes ADD COLUMN sourcePath TEXT\")",
-    "                db.execSQL(\"ALTER TABLE lab_notes ADD COLUMN sourceLine INTEGER\")",
+    "                NOTE_CONTEXT_MIGRATION.forEach(db::execSQL)",
     "            }",
     "        }",
+    "        val NOTE_CONTEXT_MIGRATION = listOf(",
+    "            \"ALTER TABLE lab_notes ADD COLUMN lessonId TEXT\",",
+    "            \"ALTER TABLE lab_notes ADD COLUMN sourcePath TEXT\",",
+    "            \"ALTER TABLE lab_notes ADD COLUMN sourceLine INTEGER\",",
+    "        )",
     "",
     "        val MIGRATION_2_3 = object : Migration(2, 3) {",
     "            override fun migrate(db: SupportSQLiteDatabase) {",
@@ -79,7 +82,7 @@
     "filePath": "data/local/AndroidLabDatabase.kt",
     "symbolName": "val MIGRATION_3_4",
     "startLine": 35,
-    "endLine": 61,
+    "endLine": 64,
     "annotations": {
       "35": "通过 ALTER TABLE 添加可空关联列，已有笔记不需要被删除或伪造课程身份。"
     }

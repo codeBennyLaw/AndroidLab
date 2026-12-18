@@ -2,7 +2,7 @@
   "id": "project-room",
   "stage": "data",
   "engine": "sql",
-  "mode": "transaction",
+  "mode": "room-transaction",
   "why": "两次训练并发提交都读到旧次数 0，最终只写成 1。读旧值、累加、合并已通过状态和 upsert 必须作为同一个事务操作。",
   "mechanism": [
     {

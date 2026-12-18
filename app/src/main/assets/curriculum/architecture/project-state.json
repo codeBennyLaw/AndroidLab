@@ -22,7 +22,7 @@
     },
     {
       "title": "验证业务数据来源",
-      "detail": "验收“验证业务数据来源”：回到实验修改边界条件，再用本课闯关检查结果。系统启动屏等待本地首份外观快照，避免第一帧闪错主题；等待通过 Flow 挂起。",
+      "detail": "验收“验证业务数据来源”：回到实验修改边界条件，再用本课闯关检查结果。同一次真实 Activity 重建中对比 remember 与 rememberSaveable 的不同存活范围。",
       "state": "4. 验证业务数据来源 → 观察输出并验证边界"
     }
   ],
@@ -30,39 +30,39 @@
   "right": "var draft by rememberSaveable { mutableStateOf(\"\") }",
   "consequence": "rememberSaveable 适合可保存的小型 UI 状态；大量业务数据应写 Room，不把整个对象图塞入 Bundle。",
   "code": [
-    "    override fun onCreate(savedInstanceState: Bundle?) {",
-    "        val splash = installSplashScreen()",
-    "        super.onCreate(savedInstanceState)",
-    "        val container = (application as AndroidLabApplication).container",
-    "        splash.setKeepOnScreenCondition { !contentReady }",
-    "        splash.setOnExitAnimationListener { provider ->",
-    "            provider.view.animate().alpha(0f).setDuration(120).withEndAction { provider.remove() }.start()",
-    "        }",
-    "        enableEdgeToEdge()",
-    "        if (android.os.Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false",
-    "        recordLifecycle(\"onCreate\")",
-    "        val snapshotAtCreate = container.snapshot.value",
-    "        setContent {",
-    "            val snapshot by produceState<AppSnapshot?>(initialValue = snapshotAtCreate) {",
-    "                if (value == null) value = container.snapshot.filterNotNull().first()",
-    "            }",
-    "            snapshot?.let {",
-    "                AndroidLabApp(repository = repository, initialSnapshot = it, trainingDao = container.trainingDao)",
-    "                androidx.compose.runtime.SideEffect { contentReady = true }",
-    "            }",
-    "        }",
-    "    }",
+    "private fun RestorationLab() {",
+    "    val resources = LocalResources.current",
+    "    var temporary by remember { mutableIntStateOf(0) }",
+    "    var restored by rememberSaveable { mutableIntStateOf(0) }",
+    "    val activity = LocalActivity.current",
+    "    Text(resources.getString(R.string.practice_restore_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)",
+    "    ExperimentCounter(\"remember\", temporary, { temporary = it })",
+    "    ExperimentCounter(\"rememberSaveable\", restored, { restored = it })",
+    "    Button({ activity?.recreate() }, enabled = activity != null) { Text(resources.getString(R.string.practice_recreate)) }",
+    "}",
     "",
-    "    override fun onStart() {",
-    "        super.onStart()",
-    "        recordLifecycle(\"onStart\")",
+    "@Composable",
+    "private fun ExperimentCounter(label: String, value: Int, onChange: (Int) -> Unit) {",
+    "    val resources = LocalResources.current",
+    "    val haptic = rememberToggleHaptic()",
+    "    Text(label, style = MaterialTheme.typography.labelLarge)",
+    "    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {",
+    "        LabTooltip(resources.getString(R.string.practice_decrease_count)) { FilledTonalIconButton(onClick = { haptic(false); onChange(value - 1) }) { Icon(Icons.Outlined.Remove, resources.getString(R.string.practice_decrease_count)) } }",
+    "        AnimatedNumber(value, Modifier.widthIn(min = 48.dp), MaterialTheme.typography.titleLarge)",
+    "        LabTooltip(resources.getString(R.string.practice_increase_count)) { FilledTonalIconButton(onClick = { haptic(true); onChange(value + 1) }) { Icon(Icons.Outlined.Add, resources.getString(R.string.practice_increase_count)) } }",
     "    }",
+    "}",
     "",
-    "    override fun onResume() {",
-    "        super.onResume()"
+    "@Composable",
+    "private fun KeysLab() {",
+    "    val resources = LocalResources.current",
+    "    var stable by rememberSaveable { mutableStateOf(false) }",
+    "    var reverse by rememberSaveable { mutableStateOf(false) }",
+    "    val lessons = listOf(\"Kotlin\", \"Compose\", \"Room\").let { if (reverse) it.reversed() else it }",
+    "    Text(resources.getString(R.string.practice_keys_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)"
   ],
   "annotations": {
-    "1": "系统启动屏等待本地首份外观快照，避免第一帧闪错主题；等待通过 Flow 挂起。"
+    "1": "同一次真实 Activity 重建中对比 remember 与 rememberSaveable 的不同存活范围。"
   },
   "debugging": [
     {
@@ -79,12 +79,12 @@
     }
   ],
   "source": {
-    "filePath": "MainActivity.kt",
-    "symbolName": "override fun onCreate",
-    "startLine": 22,
-    "endLine": 51,
+    "filePath": "lesson/ProjectLabPanels.kt",
+    "symbolName": "private fun RestorationLab",
+    "startLine": 95,
+    "endLine": 124,
     "annotations": {
-      "22": "系统启动屏等待本地首份外观快照，避免第一帧闪错主题；等待通过 Flow 挂起。"
+      "95": "同一次真实 Activity 重建中对比 remember 与 rememberSaveable 的不同存活范围。"
     }
   },
   "challenges": [
@@ -143,7 +143,7 @@
   "takeaway": [
     "rememberSaveable 适合可保存的小型 UI 状态；大量业务数据应写 Room，不把整个对象图塞入 Bundle。",
     "记住小型 UI 状态 → 触发 Activity 重建 → 从保存状态恢复 → 验证业务数据来源",
-    "系统启动屏等待本地首份外观快照，避免第一帧闪错主题；等待通过 Flow 挂起。"
+    "同一次真实 Activity 重建中对比 remember 与 rememberSaveable 的不同存活范围。"
   ],
   "input": "59,60,90",
   "program": "filter >= 60 | map * 2",
