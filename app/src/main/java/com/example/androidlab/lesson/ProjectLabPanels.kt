@@ -23,6 +23,10 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.rememberDecoratedNavEntries
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.rememberNavigationEventState
+import androidx.navigation3.scene.rememberSceneState
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.coroutines.*
 
@@ -125,6 +129,17 @@ private fun NavigationLab() {
     val resources = LocalResources.current
     var entries by rememberSaveable { mutableStateOf(listOf("catalog")) }
     val names = mapOf("catalog" to resources.getString(R.string.practice_nav_catalog), "list" to resources.getString(R.string.practice_nav_list), "detail" to resources.getString(R.string.practice_nav_detail))
+    val decorated = rememberDecoratedNavEntries(entries, listOf(rememberSaveableStateHolderNavEntryDecorator())) { entry ->
+        NavEntry(entry) {
+            Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(resources.getString(R.string.practice_scene_name, names[entry].orEmpty()), style = MaterialTheme.typography.titleLarge)
+                if (entry != "detail") Button(onClick = { entries = entries + if (entry == "catalog") "list" else "detail" }) { Text(resources.getString(R.string.practice_nav_forward)) }
+                else Text(resources.getString(R.string.practice_nav_end))
+            }
+        }
+    }
+    val scenes = rememberSceneState(decorated, sceneStrategies = emptyList(), onBack = { if (entries.size > 1) entries = entries.dropLast(1) })
+    val navigation = rememberNavigationEventState(scenes)
     Text(resources.getString(R.string.practice_nav_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLowest,
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
@@ -139,15 +154,8 @@ private fun NavigationLab() {
             Text(resources.getString(R.string.practice_stack_path, entries.joinToString(" → ") { names[it].orEmpty() }), Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.bodySmall, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
             HorizontalDivider()
-            NavDisplay(backStack = entries, modifier = Modifier.fillMaxWidth().height(200.dp),
-                onBack = { if (entries.size > 1) entries = entries.dropLast(1) },
-                entryProvider = { entry -> NavEntry(entry) {
-                    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(resources.getString(R.string.practice_scene_name, names[entry].orEmpty()), style = MaterialTheme.typography.titleLarge)
-                        if (entry != "detail") Button(onClick = { entries = entries + if (entry == "catalog") "list" else "detail" }) { Text(resources.getString(R.string.practice_nav_forward)) }
-                        else Text(resources.getString(R.string.practice_nav_end))
-                    }
-                } })
+            // Deliberately omit NavigationBackHandler: only the toolbar operates this teaching stack.
+            NavDisplay(sceneState = scenes, navigationEventState = navigation, modifier = Modifier.fillMaxWidth().height(200.dp))
         }
     }
 }
