@@ -1,7 +1,6 @@
 package com.example.androidlab.home
 
 import androidx.compose.animation.*
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -15,7 +14,6 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -23,6 +21,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.androidlab.R
@@ -50,7 +50,6 @@ fun HomeScreen(
     onOpenLearningEntry: (String, Int, Int?) -> Unit = { id, _, _ -> onOpenLesson(id) },
 ) {
     var destination by rememberSaveable { mutableIntStateOf(initialTab.ordinal) }
-    val initialDestination = remember { destination }
     val navigationFeedback = remember { List(HomeTab.entries.size) { NavigationIconFeedback() } }
     LaunchedEffect(externalDestination) { externalDestination?.let { destination = it } }
     val holder = rememberSaveableStateHolder()
@@ -73,8 +72,16 @@ fun HomeScreen(
     val roadState = rememberRoadmapState(state.learnedLessonIds)
     val searchFocus = remember { FocusRequester() }
     val rootFocus = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     var searchRequest by remember { mutableIntStateOf(0) }
     val motion = LocalMotionEnabled.current
+    LaunchedEffect(destination) {
+        if (destination != HomeTab.LABS.ordinal) {
+            focusManager.clearFocus()
+            keyboard?.hide()
+        }
+    }
     val titles = listOf(stringResource(R.string.nav_roadmap), stringResource(R.string.nav_labs), stringResource(R.string.nav_profile))
     val outline = listOf(Icons.Outlined.AccountTree, Icons.Outlined.Science, Icons.Outlined.PersonOutline)
     val filled = listOf(Icons.Filled.AccountTree, Icons.Filled.Science, Icons.Filled.Person)
@@ -125,21 +132,18 @@ fun HomeScreen(
                     } })
             },
         ) { padding ->
-            holder.SaveableStateProvider(destination) {
-                    val contentAlpha = remember(destination) { Animatable(if (destination == initialDestination) 1f else 0f) }
-                    LaunchedEffect(destination) {
-                        if (destination != initialDestination) contentAlpha.animateTo(1f, LabMotion.effects(motion))
+            RetainedTabContent(destination, HomeTab.entries.size) { index ->
+                holder.SaveableStateProvider(index) {
+                    when (index) {
+                        0 -> RoadmapScreen(state.learnedLessonIds, padding, onOpenLesson, roadState, selectedLessonId, onOpenLearningEntry,
+                            active = destination == index)
+                        1 -> LessonLibrary(state, searchQuery, padding, onQueryChange, onCategoryChange, onDifficultyChange,
+                            toggle, onOpenLesson, onInteractiveOnlyChange, onUnlearnedOnlyChange, searchFocus, searchRequest + externalSearchRequest, selectedLessonId,
+                            active = destination == index)
+                        else -> LearningProfile(state, padding, buildVariantLabel, onThemeModeChange, onDynamicColorChange)
                     }
-                    Box(Modifier.fillMaxSize().graphicsLayer { alpha = contentAlpha.value }, contentAlignment = Alignment.TopCenter) {
-                        when (destination) {
-                            0 -> RoadmapScreen(state.learnedLessonIds, padding, onOpenLesson, roadState, selectedLessonId, onOpenLearningEntry)
-                            1 -> LessonLibrary(state, searchQuery, padding, onQueryChange, onCategoryChange, onDifficultyChange,
-                                toggle, onOpenLesson, onInteractiveOnlyChange, onUnlearnedOnlyChange, searchFocus, searchRequest + externalSearchRequest, selectedLessonId)
-                            else -> LearningProfile(state, padding, buildVariantLabel, onThemeModeChange, onDynamicColorChange)
-                        }
-                    }
+                }
             }
         }
     }
 }
-

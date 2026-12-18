@@ -42,13 +42,21 @@ internal fun LessonLibrary(
     onToggle: (String, Boolean) -> Unit, onOpen: (String) -> Unit,
     onInteractive: (Boolean) -> Unit, onUnlearned: (Boolean) -> Unit,
     searchFocus: FocusRequester, searchRequest: Int, selectedLessonId: String?,
+    active: Boolean = true,
 ) {
     var filtersExpanded by rememberSaveable { mutableStateOf(false) }
     var searchFocused by remember { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     val motion = LocalMotionEnabled.current
-    LaunchedEffect(searchRequest) { if (searchRequest > 0) searchFocus.requestFocus() }
+    var handledSearchRequest by remember { mutableIntStateOf(0) }
+    LaunchedEffect(searchRequest, active) {
+        if (active && searchRequest > handledSearchRequest) {
+            handledSearchRequest = searchRequest
+            searchFocus.requestFocus()
+        }
+    }
+    if (!active && filtersExpanded) SideEffect { filtersExpanded = false }
     Column(Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(top = padding.calculateTopPadding())
         .consumeWindowInsets(padding).onPreviewKeyEvent {
             if (it.type != KeyEventType.KeyDown || it.nativeKeyEvent.repeatCount != 0) false
@@ -120,7 +128,7 @@ internal fun LessonLibrary(
             }
         }
     }
-    if (filtersExpanded) ModalBottomSheet(onDismissRequest = { filtersExpanded = false }) {
+    if (active && filtersExpanded) ModalBottomSheet(onDismissRequest = { filtersExpanded = false }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.filters), style = MaterialTheme.typography.headlineSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

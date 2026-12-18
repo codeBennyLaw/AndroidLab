@@ -45,7 +45,7 @@ fun rememberRoadmapState(learnedIds: Set<String>): RoadmapUiState {
 @Composable
 fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson: (String) -> Unit,
     state: RoadmapUiState = rememberRoadmapState(learnedIds), selectedLessonId: String? = null,
-    onOpenLearningEntry: (String, Int, Int?) -> Unit = { id, _, _ -> onOpenLesson(id) }) {
+    onOpenLearningEntry: (String, Int, Int?) -> Unit = { id, _, _ -> onOpenLesson(id) }, active: Boolean = true) {
     val next = remember(learnedIds) { LearningRoadmap.nextLesson(learnedIds) }
     val motion = LocalMotionEnabled.current
     val uri = LocalUriHandler.current
@@ -149,7 +149,8 @@ fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson:
         }
     }
     val sheet = state.sheet.value
-    if (sheet != null) ModalBottomSheet(onDismissRequest = { state.sheet.value = null }) {
+    if (!active && sheet != null) SideEffect { state.sheet.value = null }
+    if (active && sheet != null) ModalBottomSheet(onDismissRequest = { state.sheet.value = null }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (sheet == "coverage") {
                 Text(stringResource(R.string.coverage_title), style = MaterialTheme.typography.headlineSmall)

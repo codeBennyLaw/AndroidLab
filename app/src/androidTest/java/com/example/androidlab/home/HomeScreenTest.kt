@@ -9,6 +9,10 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.dp
@@ -24,6 +28,28 @@ import org.junit.Test
 class HomeScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun tabSwitchKeepsLibraryScrollAndRemovesHiddenSearchFocusAndSemantics() {
+        composeRule.setContent {
+            HomeScreen(HomeUiState(lessons = LessonCatalog.all, totalLessonCount = LessonCatalog.all.size),
+                "调试版", {}, {}, {}, {}, { _, _ -> }, {}, initialTab = HomeTab.LABS)
+        }
+        composeRule.onNodeWithTag("lesson-grid").performScrollToIndex(12)
+        val scrollAxis = SemanticsProperties.VerticalScrollAxisRange
+        val before = composeRule.onNodeWithTag("lesson-grid").fetchSemanticsNode().config[scrollAxis].value()
+        composeRule.onNodeWithTag("lesson-search").performClick().assertIsFocused()
+        composeRule.onNodeWithTag("home-tab-2").performClick()
+        composeRule.onNodeWithTag("lesson-search").assertDoesNotExist()
+        composeRule.onNodeWithTag("home-tab-0").performClick()
+        composeRule.onNodeWithTag("home-tab-1").performClick()
+        composeRule.onNodeWithTag("lesson-search").assertIsDisplayed().assertIsNotFocused()
+        val after = composeRule.onNodeWithTag("lesson-grid").fetchSemanticsNode().config[scrollAxis].value()
+        composeRule.runOnIdle {
+            org.junit.Assert.assertTrue(before > 0f)
+            assertEquals(before, after, 1f)
+        }
+    }
 
     @Test
     fun reselectingTabsStillRunsTheNavigationAction() {
