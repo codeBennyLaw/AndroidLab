@@ -62,7 +62,7 @@ internal fun SourceReaderCard(path: String, source: List<String>?, expanded: Boo
             ListItem(content = { Text(if (expanded) resources.getString(R.string.source_close) else resources.getString(R.string.source_open)) },
                 supportingContent = { Text(path) },
                 trailingContent = { Icon(Icons.Outlined.ExpandMore, null, Modifier.graphicsLayer { rotationZ = angle.value }) },
-                modifier = Modifier.clickable(role = Role.Button) { onExpandedChange(!expanded) },
+                modifier = Modifier.semantics { heading() }.clickable(role = Role.Button) { onExpandedChange(!expanded) },
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer))
             AnimatedVisibility(expanded, enter = fadeIn(LabMotion.effects(motion)) + expandVertically(LabMotion.spatial(motion)),
                 exit = fadeOut(LabMotion.effects(motion)) + shrinkVertically(LabMotion.spatial(motion))) {

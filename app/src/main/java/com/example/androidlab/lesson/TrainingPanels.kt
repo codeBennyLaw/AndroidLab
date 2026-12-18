@@ -36,7 +36,7 @@ fun LessonTrainingPanel(lessonId: String, dao: TrainingDao?, onCopied: () -> Uni
     val haptic = com.example.androidlab.core.ui.rememberToggleHaptic()
     val motion = com.example.androidlab.core.ui.LocalMotionEnabled.current
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(resources.getString(R.string.training_title_count, questions.size), style = MaterialTheme.typography.titleLarge)
+        Text(resources.getString(R.string.training_title_count, questions.size), modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         Text(resources.getString(R.string.training_pass_count, attempts.count { it.solved && questions.any { q -> q.id == it.exerciseId } }, questions.size))
         Text(resources.getString(R.string.training_scope_note), style = MaterialTheme.typography.bodySmall)
         questions.forEachIndexed { index, question -> key(question.id) {
@@ -61,7 +61,7 @@ fun LessonTrainingPanel(lessonId: String, dao: TrainingDao?, onCopied: () -> Uni
             }
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("${index + 1}. ${question.prompt}", style = MaterialTheme.typography.titleMedium)
+                    Text("${index + 1}. ${question.prompt}", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                     CodeBlock(question.code, onCopied = onCopied)
                     if (question.options.isEmpty()) PracticeTextField(answer, { draft = it.take(200) },
                         label = resources.getString(R.string.training_answer_hint), code = true, onSubmit = submit, modifier = Modifier.testTag("training-answer-${question.id}"))

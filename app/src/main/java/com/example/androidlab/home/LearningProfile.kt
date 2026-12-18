@@ -5,6 +5,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -32,7 +34,7 @@ internal fun LearningProfile(state: HomeUiState, padding: PaddingValues, buildLa
             Card(shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) {
                 Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text(stringResource(R.string.learning_progress), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.learning_progress), modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                     AnimatedNumber(state.learnedCount) { "$it / ${state.totalCount}" }
                     Text(stringResource(R.string.total_completion, if (state.totalCount == 0) 0 else state.learnedCount * 100 / state.totalCount), style = MaterialTheme.typography.labelLarge)
                     val experiments = LessonCatalog.all.filter { it.isInteractive }
@@ -46,7 +48,7 @@ internal fun LearningProfile(state: HomeUiState, padding: PaddingValues, buildLa
         item(key = "training-progress", contentType = "progress") {
             Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(resources.getString(R.string.training_profile_title), style = MaterialTheme.typography.titleMedium)
+                    Text(resources.getString(R.string.training_profile_title), modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                     val solved = state.trainingSolved
                     if (solved == null) Text(resources.getString(R.string.training_profile_loading))
                     else {
@@ -61,10 +63,10 @@ internal fun LearningProfile(state: HomeUiState, padding: PaddingValues, buildLa
         }
         item(key = "preferences", contentType = "settings") {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.preferences), Modifier.padding(start = 16.dp, bottom = 8.dp), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.preferences), Modifier.padding(start = 16.dp, bottom = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                 Surface(shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 4.dp, bottomEnd = 4.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(stringResource(R.string.appearance), style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.appearance), modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
                         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                             val icons = listOf(Icons.Outlined.BrightnessAuto, Icons.Outlined.LightMode, Icons.Outlined.DarkMode)
                             val labels = listOf(stringResource(R.string.theme_system), stringResource(R.string.theme_light), stringResource(R.string.theme_dark))
@@ -88,7 +90,7 @@ internal fun LearningProfile(state: HomeUiState, padding: PaddingValues, buildLa
         }
         item(key = "about", contentType = "settings") {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.data_about), Modifier.padding(start = 16.dp, bottom = 8.dp), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.data_about), Modifier.padding(start = 16.dp, bottom = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                 Surface(shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 4.dp, bottomEnd = 4.dp)) {
                     ListItem(content = { Text(stringResource(R.string.app_version_label, buildLabel)) },
                         supportingContent = { Text(stringResource(R.string.app_scope, LessonCatalog.all.count { it.isInteractive }, LessonCatalog.all.count { !it.isInteractive })) },

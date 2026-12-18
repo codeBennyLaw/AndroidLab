@@ -56,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -265,7 +266,7 @@ fun LessonDetailScreen(
                                     color = MaterialTheme.colorScheme.secondaryContainer,
                                 ) {
                                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text(stringResource(R.string.source_hint), fontWeight = FontWeight.Bold)
+                                        Text(stringResource(R.string.source_hint), modifier = Modifier.semantics { heading() }, fontWeight = FontWeight.Bold)
                                         Text(lesson.sourceHint)
                                     }
                                 }
@@ -284,13 +285,13 @@ fun LessonDetailScreen(
 
 @Composable
 private fun SectionTitle(title: String) {
-    Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+    Text(title, modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
 }
 
 @Composable
 private fun CodeExampleSection(example: String, onCopied: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.key_code), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.key_code), modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         CodeBlock(example, onCopied = onCopied)
     }
 }
@@ -298,7 +299,7 @@ private fun CodeExampleSection(example: String, onCopied: () -> Unit) {
 @Composable
 private fun DetailSection(title: String, body: String) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(title, modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(body, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -306,7 +307,7 @@ private fun DetailSection(title: String, body: String) {
 @Composable
 private fun BulletSection(title: String, items: List<String>) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(title, modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         items.forEach { item ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.bullet_symbol), color = MaterialTheme.colorScheme.secondary)
@@ -319,7 +320,7 @@ private fun BulletSection(title: String, items: List<String>) {
 @Composable
 private fun NumberedSection(title: String, items: List<String>) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(title, modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         items.forEachIndexed { index, item ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("${index + 1}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
@@ -332,10 +333,10 @@ private fun NumberedSection(title: String, items: List<String>) {
 @Composable
 private fun FaqSection(faq: List<Pair<String, String>>) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(stringResource(R.string.faq_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.faq_title), modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         faq.forEach { (question, answer) ->
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(question, fontWeight = FontWeight.SemiBold)
+                Text(question, modifier = Modifier.semantics { heading() }, fontWeight = FontWeight.SemiBold)
                 Text(answer, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
