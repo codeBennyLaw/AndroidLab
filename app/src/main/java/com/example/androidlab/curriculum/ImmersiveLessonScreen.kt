@@ -186,6 +186,8 @@ private fun AnchoredSourceReader(lesson: DeepLesson, repository: LearningReposit
     }
     val scope = rememberCoroutineScope()
     var saved by remember { mutableStateOf<String?>(null) }
+    var writing by rememberSaveable(lesson.id) { mutableStateOf(false) }
+    var lineNote by rememberSaveable(lesson.id) { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("解剖 AndroidLab · ${anchor.symbolName}", style = MaterialTheme.typography.titleMedium)
         Text("${anchor.filePath} · ${anchor.startLine}–${anchor.endLine}", style = MaterialTheme.typography.labelSmall)
@@ -194,8 +196,18 @@ private fun AnchoredSourceReader(lesson: DeepLesson, repository: LearningReposit
             anchor.annotations.forEach { (number, text) ->
                 TextButton({ selected = number }) { Text("L$number · $text") }
             }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton({ selected-- }, enabled = selected > anchor.startLine) { Text("上一行") }
+                Text("L$selected", style = MaterialTheme.typography.labelLarge)
+                TextButton({ selected++ }, enabled = selected < anchor.endLine) { Text("下一行") }
+                TextButton({ writing = !writing }) { Text("记这行") }
+            }
+            if (writing) PracticeTextField(lineNote, { lineNote = it.take(2000) }, "当前源码行的观察", singleLine = false)
             OutlinedButton({ scope.launch {
-                try { repository.addLearningNote("源码书签：${anchor.symbolName}", lesson.id, anchor.filePath, selected); saved = "已保存 L$selected 书签" }
+                try {
+                    repository.addLearningNote(lineNote.trim().ifEmpty { "源码书签：${anchor.symbolName}" }, lesson.id, anchor.filePath, selected)
+                    saved = "已保存 L$selected 书签"; lineNote = ""; writing = false
+                }
                 catch (e: Exception) { if (e is CancellationException) throw e; saved = "保存失败：${e.message}" }
             } }) { Text("收藏当前批注行 L$selected") }
         } ?: CircularProgressIndicator()
