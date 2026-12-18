@@ -85,13 +85,16 @@ OVERRIDES = {
     'kotlin-generics': ('curriculum/KotlinWorkshop.kt', 'fun <T> firstMatch', '泛型让同一遍历逻辑保留元素类型；谓词描述规则，未命中通过 T? 返回。'),
     'kotlin-functions-dsl': ('curriculum/KotlinWorkshop.kt', 'fun <T> firstMatch', '高阶函数接受谓词，遍历过程复用而条件由调用方提供。'),
     'kotlin-testing-design': ('curriculum/KotlinWorkshop.kt', 'fun passedScores', '输入与阈值显式传参，函数不读取全局状态，便于为边界建立独立断言。'),
+    'java-interop': ('curriculum/DeviceEngine.kt', 'val sensor = manager.getDefaultSensor', 'Android Java API 可能返回 null；先建立可空边界并判空，再注册依赖这个对象的监听。'),
+    'coroutine-cancellation': ('lesson/LessonDemoPanels.kt', 'fun CoroutineCancellationPanel', '真实实验启动和取消 Job，挂起等待不会阻塞 UI 线程，任务结束时清理运行状态。'),
+    'project-search': ('lesson/ProjectLabPanels.kt', 'private fun SearchCancellationLab', '查询作为 LaunchedEffect 的键，更新后取消旧延迟任务；日志区分正常完成与清理。'),
     'viewmodel-stateflow': ('home/HomeViewModel.kt', 'val learnedLessonIds', 'Flow 映射后按相等性去重，stateIn 将持久状态暴露给界面；初值来自启动快照。'),
     'mvvm-data-flow': ('data/LearningRepository.kt', 'override suspend fun setLessonCompleted', 'Repository 只写入 Room；各页面随后通过同一查询流获得持久结果。'),
     'navigation-state': ('navigation/AppNavGraph.kt', 'onOpenLesson =', '宽屏同级选择替换当前详情；窄屏进入新课程则压栈，避免重复添加同一路由。'),
     'compose-navigation-adaptive': ('navigation/AppNavGraph.kt', 'val strategy =', '设置页临时采用单窗格；同一个场景策略负责目录与详情的窗口适配。'),
     'predictive-back-navigation': ('navigation/AppNavGraph.kt', 'predictivePopTransitionSpec', '预测转场使用线性进度跟手，真正弹栈由返回完成回调负责。'),
     'compose-material-motion': ('core/ui/AppMotion.kt', 'object LabMotion', '空间与效果使用独立规格；关闭动画时返回即时规格。'),
-    'project-state': ('MainActivity.kt', 'override fun onCreate', '系统启动屏等待本地首份外观快照，避免第一帧闪错主题；等待通过 Flow 挂起。'),
+    'project-state': ('lesson/ProjectLabPanels.kt', 'private fun RestorationLab', '同一次真实 Activity 重建中对比 remember 与 rememberSaveable 的不同存活范围。'),
     'project-filter': ('home/HomeViewModel.kt', 'val queryInput', 'queryInput 直接暴露 SavedStateHandle 中的即时值，不等待后台筛选计算。'),
     'project-keys': ('home/LessonLibrary.kt', 'items(state.lessons', '课程列表使用业务 ID 和内容类型表达身份与布局复用。'),
     'flow-combine-lab': ('demo/compose/FlowCombineViewModel.kt', 'class FlowCombineViewModel', 'combine 把每一路最新筛选状态组织成输出，UI 不需要手动同步多个副本。'),
@@ -232,6 +235,10 @@ def main():
         ident, stage, engine, mode, why, wrong, right, explanation, sequence = row
         if ident in ('kotlin-testing-design', 'project-filter'):
             stage = 'engineering'
+        if ident == 'room-migrations':
+            mode = 'migration'
+        if ident == 'project-room':
+            mode = 'room-transaction'
         if ident == 'coroutine-errors':
             right = 'supervisorScope { launch { try { optionalLog() } catch (e: CancellationException) { throw e } catch (e: IOException) { log(e) } }; loadRequired() }'
         anchor, code, source_note = anchor_for(ident, engine)

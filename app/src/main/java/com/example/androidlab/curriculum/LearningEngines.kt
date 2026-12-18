@@ -36,10 +36,14 @@ fun LearningEngine(lesson: DeepLesson) {
                 if (lesson.id == "viewmodel-stateflow") com.example.androidlab.lesson.ViewModelLessonPanel()
             }
             "logic" -> if (lesson.mode == "nullable") NullSafetyEngine() else LogicEngine(lesson.input, lesson.program)
-            "sql" -> RelationalEngine()
+            "sql" -> when (lesson.mode) {
+                "migration" -> MigrationSandbox()
+                "room-transaction" -> RoomTransactionSandbox()
+                else -> RelationalEngine()
+            }
             "recompose" -> if (lesson.mode == "keys") StableIdentityEngine() else RecompositionEngine(lesson.mode)
             "system" -> DeviceEngine(lesson.mode)
-            "fault" -> FaultEngine(lesson.mode)
+            "fault" -> if (lesson.mode == "search") com.example.androidlab.lesson.ProjectLabPanel("project-search") else FaultEngine(lesson.mode)
         }
     }
 }
@@ -151,7 +155,7 @@ internal fun LogicEngine(initialInput: String, initialProgram: String) {
 @Composable
 internal fun RelationalEngine() {
     var query by rememberSaveable { mutableStateOf(RelationalWorkspace.REFERENCE) }
-    var result by rememberSaveable { mutableStateOf("先查看三张表，再运行查询；事务保留到离开本实验。") }
+    var result by remember { mutableStateOf("先查看三张表，再运行查询；事务保留到离开本实验。") }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val workspace = remember { RelationalWorkspace() }
