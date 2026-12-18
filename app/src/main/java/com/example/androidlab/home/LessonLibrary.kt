@@ -161,7 +161,7 @@ private fun LessonCard(lesson: Lesson, learned: Boolean, selected: Boolean, modi
                     IconToggleButton(learned, { onToggle() }) {
                         AnimatedContent(learned, transitionSpec = { (fadeIn(LabMotion.effects(motion)) + scaleIn(LabMotion.spatial(motion), .85f)) togetherWith fadeOut(LabMotion.effects(motion)) }, label = "complete-icon") {
                             Icon(if (it) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle, label,
-                                tint = if (it) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
+                                tint = if (it) MaterialTheme.colorScheme.primary else if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
