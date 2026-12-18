@@ -1,5 +1,7 @@
 # 课程详情可预测返回真机复核
 
+> 验证范围更正：下文原有“真机操作证据”均来自 adb 注入手势，不能证明真实手指侧滑已通过。2026-12-19 后续人工复现仍失败，见文末记录；当前不能据早期注入测试宣称该机型已修复。
+
 2026-12-19，针对课程详情侧滑返回反馈复核原有 Debug 应用。
 
 ## 本次确认的问题与修改
@@ -42,3 +44,26 @@
 - 安装后读取手机 base.apk 的 SHA-256，与上述电脑端 APK 一致。
 
 本次证据覆盖该真机的两类课程返回路径，以及模拟器中的分帧回归。其他厂商设备仍需单独实测；标签切换长帧的既有记录见 `tab-navigation-review.md`。
+
+## 后续人工复现：开始事件存在，进度与坐标停在起点
+
+用户在同一台 DNP-AN00 上两次用手指缓慢侧滑到屏幕中央并停留后松手，课程页在拖动期间完全不动。Debug 内存诊断捕获到：
+
+```text
+617365693 stack=2 previous=1 state=Idle
+617407133 stack=2 previous=1 state=InProgress touchX=19.99707 touchY=1369.0996 progress=0.0 edge=0
+617407323 stack=2 previous=1 state=InProgress touchX=19.99707 touchY=1369.0996 progress=0.0 edge=0
+617412877 stack=1 state=Idle
+```
+
+该路径有上一场景，手势也已开始，但应用没有收到后续有效的触点或进度更新，松手后才完成弹栈。此记录证明人工侧滑与注入手势存在差异；尚不能仅凭这些记录确定系统与库之间的具体责任边界，也不能通过固定时长播放动画冒充跟手进度。
+
+随后临时将同一 Debug 包的 targetSdk 提升至 36 做对照。安装后确认 targetSdk=36，另一次右边缘返回仍只捕获起点 `touchX=1241.5342, touchY=1641.9668, progress=0.0`，随后取消，栈仍为两层。因此撤回 targetSdk 试验，未将其作为修复提交。真实手指侧滑的问题仍未解决；后续需继续核查平台输入到 AndroidX 回调之间的链路。
+
+Debug 诊断记录最多 100 条事件，只在进程内存中保留。可通过下列命令读取，无需 logcat 或在设备上生成文件：
+
+```powershell
+adb -s SERIAL shell dumpsys activity com.example.androidlab.debug/com.example.androidlab.MainActivity
+```
+
+`tools/verify_predictive_back.py` 为注入手势回归工具，要求先打开课程。它检查左右边缘拖动时正文区域变化、取消后正文与页面文本恢复、完成后出现主页标签。截图和 JSON 均保存在指定的电脑目录；该工具的通过结果仍不替代人工触摸验收。
