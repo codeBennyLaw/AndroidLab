@@ -113,22 +113,15 @@ fun HomeScreen(
                     } })
             },
         ) { padding ->
-            AnimatedContent(destination, modifier = Modifier.fillMaxSize(), transitionSpec = {
-                // Fade through: outgoing fades before the incoming page becomes opaque.
-                val enter = if (motion) tween<Float>(150, delayMillis = 70) else androidx.compose.animation.core.snap()
-                val exit = if (motion) tween<Float>(90) else androidx.compose.animation.core.snap()
-                (fadeIn(enter) + scaleIn(LabMotion.spatial(motion), initialScale = .96f)) togetherWith fadeOut(exit)
-            }, contentAlignment = Alignment.TopCenter, label = "home-fade-through") { target ->
-                holder.SaveableStateProvider(target) {
+            holder.SaveableStateProvider(destination) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                        when (target) {
+                        when (destination) {
                             0 -> RoadmapScreen(state.learnedLessonIds, padding, onOpenLesson, roadState, selectedLessonId, onOpenLearningEntry)
                             1 -> LessonLibrary(state, searchQuery, padding, onQueryChange, onCategoryChange, onDifficultyChange,
                                 toggle, onOpenLesson, onInteractiveOnlyChange, onUnlearnedOnlyChange, searchFocus, searchRequest + externalSearchRequest, selectedLessonId)
                             else -> LearningProfile(state, padding, buildVariantLabel, onThemeModeChange, onDynamicColorChange)
                         }
                     }
-                }
             }
         }
     }
