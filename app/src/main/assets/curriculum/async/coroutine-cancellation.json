@@ -81,10 +81,10 @@
   "source": {
     "filePath": "lesson/LessonDemoPanels.kt",
     "symbolName": "fun CoroutineCancellationPanel",
-    "startLine": 230,
-    "endLine": 259,
+    "startLine": 231,
+    "endLine": 260,
     "annotations": {
-      "230": "真实实验启动和取消 Job，挂起等待不会阻塞 UI 线程，任务结束时清理运行状态。"
+      "231": "真实实验启动和取消 Job，挂起等待不会阻塞 UI 线程，任务结束时清理运行状态。"
     }
   },
   "challenges": [

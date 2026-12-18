@@ -81,10 +81,10 @@
   "source": {
     "filePath": "home/LessonLibrary.kt",
     "symbolName": "items(state.lessons",
-    "startLine": 126,
-    "endLine": 155,
+    "startLine": 127,
+    "endLine": 156,
     "annotations": {
-      "126": "课程列表使用业务 ID 和内容类型表达身份与布局复用。"
+      "127": "课程列表使用业务 ID 和内容类型表达身份与布局复用。"
     }
   },
   "challenges": [
