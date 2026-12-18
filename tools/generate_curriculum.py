@@ -34,7 +34,7 @@ viewmodel-stateflow~architecture~trace~state~旋转后计数还在，杀进程�
 mvvm-data-flow~architecture~trace~udf~列表把课程标为已学，详情却显示未学，因为各页面各存一份状态。让写入经过仓库，界面都从 Room 观察流读取最终值。~cardLearned = true; detailLearned = false~viewModelScope.launch { repository.setLessonCompleted(id, true) }~UI 发事件，ViewModel 协调，仓库写入，数据库流回到 UI；持久数据的事实来源只有一处。~UI 发送事件>仓库写入 Room>查询流发出新值>页面渲染同一快照
 navigation-state~architecture~trace~navigation~平板右侧切换多门课后，返回要逐门退回。并列目录中的同级选择通常应替换详情，而不是累积手机式层级历史。~stack.add(LessonRoute(id))~if (dual && stack.lastOrNull() is LessonRoute) stack[stack.lastIndex] = LessonRoute(id) else stack.add(LessonRoute(id))~页面选择和进入子级不是同一导航语义；宽屏替换当前详情可避免无意义历史增长。~判断窗口窗格>判断同级选择>替换或压栈>让场景策略展示页面
 compose-navigation-adaptive~architecture~layout~constraints~折叠展开时只把字体变大，仍是被拉长的手机单栏。布局应按当前可用窗口选择导航与窗格；窗口状态变化不应销毁课程草稿。~val columns = if (isTabletDevice) 2 else 1~val directive = calculatePaneScaffoldDirective(currentWindowAdaptiveInfoV2())~设备类别不能代表分屏后的可用空间；使用当前窗口信息驱动场景布局，保存业务身份与草稿。~读取当前窗口>计算场景指令>分配目录与详情>恢复课程状态
-predictive-back-navigation~architecture~trace~navigation~手指刚开始返回，课程前景就消失，看不到被带走的页面。预测返回要让前景几何属性跟随进度，取消时反向恢复，再在提交时真正弹栈。~onGestureStart { stack.removeLast() }~onBackCompleted = { if (stack.size > 1) stack.removeLast() }~手势开始不等于用户完成返回；过早弹栈会破坏取消语义。根页面应把退出交给系统。~开始但不弹栈>跟随手势进度>取消恢复原位>提交后弹出一层
+predictive-back-navigation~architecture~trace~navigation~AndroidLab 曾覆盖 Navigation 3 的预测返回转场，但真实设备侧滑仍不跟手。清除自定义转场，让系统返回事件和 NavDisplay 默认转场协作，并保留正确的取消与完成语义。~predictivePopTransitionSpec = customTransform~NavDisplay(sceneState = scenes, navigationEventState = navigation)~NavigationBackHandler 把系统返回事件接入 Navigation 3；NavDisplay 默认转场负责预览，取消不改栈，完成时才弹出一层。~启用系统返回回调>把事件交给 Navigation 3>取消时保留当前路由>完成时弹出一层
 project-state~architecture~system~lifecycle~填写草稿后旋转手机，普通 remember 的值重置。先区分重组、Activity 重建、进程恢复和磁盘持久化，再选择状态保存层级。~var draft by remember { mutableStateOf("") }~var draft by rememberSaveable { mutableStateOf("") }~rememberSaveable 适合可保存的小型 UI 状态；大量业务数据应写 Room，不把整个对象图塞入 Bundle。~记住小型 UI 状态>触发 Activity 重建>从保存状态恢复>验证业务数据来源
 project-filter~architecture~logic~collections~连续输入 XML 时旧筛选结果覆盖了新输入。文本编辑状态必须同步更新；耗时目录计算可以异步，但不能反向覆盖用户正在编辑的值。~TextField(uiState.query, onQueryChange)~val query by viewModel.queryInput.collectAsStateWithLifecycle()~输入框读取即时 query，目录使用后台筛选结果；同一状态名不等于相同更新时间。~更新 SavedStateHandle>立即回显输入>后台执行筛选>发布匹配结果
 project-keys~architecture~recompose~keys~给三项课程分别输入备注后反转顺序，备注跟着行号移动。观察位置身份与业务身份对保存状态的影响，避免将列表索引误当作稳定 key。~itemsIndexed(rows, key = { index, _ -> index }) { _, row -> Row(row) }~items(rows, key = { it.id }, contentType = { "course" }) { row -> Row(row) }~索引会随着插入与重排变化，业务 ID 才表达同一条记录；不同控件类型另外使用 contentType 区分。~创建三项身份>给每项填写草稿>反转显示顺序>按身份恢复草稿
@@ -93,7 +93,7 @@ OVERRIDES = {
     'mvvm-data-flow': ('data/LearningRepository.kt', 'override suspend fun setLessonCompleted', 'Repository 只写入 Room；各页面随后通过同一查询流获得持久结果。'),
     'navigation-state': ('navigation/AppNavGraph.kt', 'onOpenLesson =', '宽屏同级选择替换当前详情；窄屏进入新课程则压栈，避免重复添加同一路由。'),
     'compose-navigation-adaptive': ('navigation/AppNavGraph.kt', 'val strategy =', '设置页临时采用单窗格；同一个场景策略负责目录与详情的窗口适配。'),
-    'predictive-back-navigation': ('navigation/AppNavGraph.kt', 'predictivePopTransitionSpec', '预测转场使用线性进度跟手，真正弹栈由返回完成回调负责。'),
+    'predictive-back-navigation': ('navigation/AppNavGraph.kt', 'NavDisplay(', 'NavDisplay 接收 NavigationEventState 并使用库默认转场；NavigationBackHandler 连接系统返回事件。'),
     'compose-material-motion': ('core/ui/AppMotion.kt', 'object LabMotion', '空间与效果使用独立规格；关闭动画时返回即时规格。'),
     'project-state': ('lesson/ProjectLabPanels.kt', 'private fun RestorationLab', '同一次真实 Activity 重建中对比 remember 与 rememberSaveable 的不同存活范围。'),
     'project-filter': ('home/HomeViewModel.kt', 'val queryInput', 'queryInput 直接暴露 SavedStateHandle 中的即时值，不等待后台筛选计算。'),
@@ -209,16 +209,12 @@ ORDER BY s.title
     fun onActivityDestroyed() { save(draft) }
 }
 // 需求：进程终止前不保证收到 onActivityDestroyed。''', '        draft = text; save(text)', 4),
-    'predictive-back-navigation': ('''PredictiveBackHandler(enabled = stack.size > 1) { events ->
-    try {
-        // 消费跟手进度，取消时必须保留返回栈。
-        events.collect { stack.removeLast() }
-        stack.removeLast()
-    } catch (e: CancellationException) {
-        restoreTransform()
-        throw e
-    }
-}''', '        events.collect { event -> updateTransform(event.progress) }', 4),
+    'predictive-back-navigation': ('''val navigation = rememberNavigationEventState(scenes)
+NavDisplay(
+    sceneState = scenes,
+    navigationEventState = navigation,
+    predictivePopTransitionSpec = customTransform,
+)''', 'NavDisplay(sceneState = scenes, navigationEventState = navigation)', 5),
 }
 
 ASSEMBLY = {
@@ -238,7 +234,7 @@ ASSEMBLY_SPECIAL = {
     'project-room': ['@Transaction\nopen suspend fun record(id: String) {', '    val previous = find(id)', '    upsert(nextAttempt(previous))', '}'],
     'project-state': ['@Composable fun Draft() {', '    var text by rememberSaveable { mutableStateOf("") }', '    TextField(text, { text = it })', '}'],
     'location-sensors': ['val readings = callbackFlow {', '    manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)', '    awaitClose { manager.unregisterListener(listener) }', '}.flowWithLifecycle(lifecycle, Lifecycle.State.STARTED)'],
-    'predictive-back-navigation': ['val stack = rememberNavBackStack(HomeRoute)', 'val pop = { if (stack.size > 1) stack.removeLastOrNull(); Unit }', 'val scenes = rememberSceneState(entries, strategies, onBack = pop)', 'NavigationBackHandler(scenes, rememberNavigationEventState(scenes), onBackCompleted = pop)'],
+    'predictive-back-navigation': ['val stack = rememberNavBackStack(HomeRoute)', 'val pop = { if (stack.size > 1) stack.removeLastOrNull(); Unit }', 'val scenes = rememberSceneState(entries, listOf(strategy), onBack = pop)', 'val navigation = rememberNavigationEventState(scenes)\nNavigationBackHandler(scenes, navigation, onBackCompleted = pop)\nNavDisplay(sceneState = scenes, navigationEventState = navigation)'],
 }
 
 DEEP_DETAILS = {
@@ -267,10 +263,10 @@ DEEP_DETAILS = {
         'upsert 通过联合主键更新记录，事务失败时不留下半完成的计数。真实工程还要处理跨进程访问与数据库连接并发；事务中只做本地短工作，不等待用户输入或网络响应。',
     ],
     'predictive-back-navigation': [
-        '返回手势开始时用户仍可能取消。导航栈和学习记录此时都不该提前改变；手势进度只用于寻址同一条可逆转场，前景页面继续保持可辨识。',
-        '缩放、位移、圆角和阴影使用相同手势时钟。左右边缘决定变换方向；普通点击返回可以使用主题动效，预测阶段则应线性跟随手指，避免独立弹簧追赶造成迟滞。',
-        '用户反向收回手势时，动画回到 Visible，栈保持原样。若开始时已经 removeLast，取消就必须重新创建被销毁的状态，容易丢草稿，也会造成视图闪动。',
-        '只在 onBackCompleted 中弹出一层。栈仅剩根页面时由系统接管返回桌面；内嵌实验自己的“返回”按钮管理实验栈，不能注册全局处理抢走课程返回。',
+        'Android 系统返回回调把手势交给应用；清单启用 android:enableOnBackInvokedCallback 后，AndroidX NavigationBackHandler 将其接入 Navigation 3。应用不需要另建一套手势进度状态。',
+        'NavDisplay 同时接收场景状态与 rememberNavigationEventState，并用库默认转场显示返回预览。覆盖 predictivePopTransitionSpec 或自行改页面几何属性，会让应用承担另一套预览行为；本应用不再这样做。',
+        '手势取消时导航库恢复当前场景，返回栈和学习步骤都保持原样。不在手势开始时调用 pop，也不需要补写一段“取消恢复”动画。',
+        '手势完成后 NavigationBackHandler 调用 onBackCompleted，应用只弹出一层。根场景没有应用内返回目标时交由 Android 系统处理；内嵌实验页继续使用自己的局部工具栏返回。',
     ],
 }
 
