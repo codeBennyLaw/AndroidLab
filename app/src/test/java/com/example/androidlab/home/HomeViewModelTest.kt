@@ -38,14 +38,14 @@ class HomeViewModelTest {
         backgroundScope.launch { model.uiState.collect {} }
         advanceUntilIdle()
         assertEquals(0, model.uiState.value.trainingSolved)
-        assertEquals(64, model.uiState.value.trainingTotal)
-        val valid = com.example.androidlab.data.local.TrainingAttempt("project-filter", "decision", "1", 1, true, true, 1)
+        assertEquals(com.example.androidlab.lesson.TrainingCatalog.questionIdsByLesson.values.sumOf { it.size }, model.uiState.value.trainingTotal)
+        val valid = com.example.androidlab.data.local.TrainingAttempt("project-filter", "deep-bug", "4:1", 1, true, true, 1)
         rows.value = listOf(valid, valid.copy(lessonId = "removed-lesson"), valid.copy(exerciseId = "removed-exercise"),
-            valid.copy(exerciseId = "implementation", solved = false))
+            valid.copy(exerciseId = "deep-assembly", solved = false), valid.copy(exerciseId = "decision"))
         advanceUntilIdle()
         assertEquals(1, model.uiState.value.trainingSolved)
         assertTrue(model.uiState.value.learnedLessonIds.isEmpty())
-        rows.value = rows.value.map { if (it.exerciseId == "implementation") it.copy(solved = true) else it }
+        rows.value = rows.value.map { if (it.exerciseId == "deep-assembly") it.copy(solved = true) else it }
         advanceUntilIdle()
         assertEquals(2, model.uiState.value.trainingSolved)
         assertTrue(model.uiState.value.learnedLessonIds.isEmpty())
@@ -58,7 +58,7 @@ class HomeViewModelTest {
         assertEquals(setOf("room-sqlite"), model.uiState.value.learnedLessonIds)
         assertEquals(ThemeMode.DARK, model.uiState.value.themeMode)
         assertEquals(false, model.uiState.value.dynamicColor)
-        assertEquals(setOf("project-room", "project-sql"), model.uiState.value.lessons.map { it.id }.toSet())
+        assertEquals(setOf("project-room", "project-sql", "sql-fundamentals", "sql-relations-transactions", "room-migrations"), model.uiState.value.lessons.map { it.id }.toSet())
         assertTrue(model.uiState.value.interactiveOnly && model.uiState.value.unlearnedOnly)
     }
 

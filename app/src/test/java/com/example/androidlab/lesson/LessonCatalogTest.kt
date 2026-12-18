@@ -12,7 +12,8 @@ class LessonCatalogTest {
 
         assertEquals(90, lessons.size)
         assertEquals(lessons.size, lessons.map { it.id }.distinct().size)
-        assertEquals(23, lessons.count { it.isInteractive })
+        assertEquals(54, lessons.count { it.isCore })
+        assertTrue(lessons.filter { it.isCore }.all { it.isInteractive })
         assertEquals(67, lessons.count { it.demoType == DemoType.CODE_GUIDE })
 
         lessons.forEach { lesson ->
