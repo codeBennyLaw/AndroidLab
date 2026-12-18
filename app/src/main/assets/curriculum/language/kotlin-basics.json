@@ -1,0 +1,148 @@
+{
+  "id": "kotlin-basics",
+  "stage": "language",
+  "engine": "logic",
+  "mode": "collections",
+  "why": "成绩列表包含 59、60、90。产品要求保留及格成绩后翻倍展示，改用 map 过滤却让人数不对。先区分“选择元素”和“变换元素”，再观察每一步新集合。",
+  "mechanism": [
+    {
+      "title": "解析整数",
+      "detail": "输入并不是立即可用的整数集合。split 先得到字符串，再用 trim 去除空白，用 toIntOrNull 表达转换失败。mapNotNull 会丢弃失败项；如果产品要求报错，就应保留错误位置，而不是静默跳过。本实验明确输入格式，所有中间集合都会展示。",
+      "state": "1. 解析整数 → 检查输入与前提"
+    },
+    {
+      "title": "按及格线过滤",
+      "detail": "filter 为每个元素执行返回 Boolean 的谓词。59>=60 为 false，60 与 90 为 true，所以结果是 [60,90]。它不修改 scores，也不把元素变成布尔值。边界条件的等号必须来自需求，而不能凭习惯省略。",
+      "state": "2. 按及格线过滤 → map 保留元素个数并改变类型；filter 才按谓词保留原元素。>= 包含恰好 60 的边界。"
+    },
+    {
+      "title": "把每项翻倍",
+      "detail": "map 接收每个保留下来的整数并产生新值，因此 [60,90] 经乘二得到 [120,180]。链式调用按从左到右依赖前一步结果。输入、过滤结果和输出同时保留，便于定位哪一步偏离规格。",
+      "state": "3. 把每项翻倍 → scores.filter { it >= 60 }.map { it * 2 }"
+    },
+    {
+      "title": "返回新列表",
+      "detail": "验收不只运行一个样例：空集合应输出空集合；重复的 60 应输出重复的 120；负值要被过滤。整数乘法越界会明确报错。工作台是受限管道执行器，展示与 Kotlin 集合操作对应的规则，不加载编译器或任意脚本。",
+      "state": "4. 返回新列表 → 观察输出并验证边界"
+    }
+  ],
+  "wrong": "scores.map { it >= 60 }",
+  "right": "scores.filter { it >= 60 }.map { it * 2 }",
+  "consequence": "map 保留元素个数并改变类型；filter 才按谓词保留原元素。>= 包含恰好 60 的边界。",
+  "code": [
+    "    fun passedScores(input: String, limit: Int = 60): List<Int> {",
+    "        // 1. Input syntax and business filtering are different responsibilities.",
+    "        val tokens = input.split(',')",
+    "        val parsed = tokens.mapNotNull { token ->",
+    "            token.trim().toIntOrNull()",
+    "        }",
+    "        // 2. Preserve elements meeting the boundary, including equality.",
+    "        val passed = parsed.filter { score -> score >= limit }",
+    "        // 3. Transform only the surviving elements.",
+    "        val doubled = passed.map { score -> Math.multiplyExact(score, 2) }",
+    "        // parsed and passed are still separate values; neither was modified.",
+    "        return doubled",
+    "    }",
+    "",
+    "    fun normalizedName(raw: String?): String {",
+    "        // null means absent; an empty String is still a present object.",
+    "        val trimmed = raw?.trim()",
+    "        // takeIf lets the business rule turn an invalid object into absence.",
+    "        val valid = trimmed?.takeIf { it.isNotEmpty() }",
+    "        // Elvis selects its right operand only when the left operand is null.",
+    "        val display = valid ?: \"同学\"",
+    "        check(display.isNotBlank())",
+    "        return display",
+    "    }",
+    "",
+    "    fun uniqueSorted(input: List<Int>): List<Int> {",
+    "        val snapshot = input.toList()",
+    "        val unique = snapshot.distinct()",
+    "        val ordered = unique.sorted()",
+    "        // Collection operations return new values and preserve input identity."
+  ],
+  "annotations": {
+    "1": "解析、过滤与转换各产生一份中间结果；边界包含等于及格线，乘法检查整数溢出。"
+  },
+  "debugging": [
+    {
+      "symptom": "成绩列表包含 59、60、90",
+      "clue": "先复现反例，再逐步观察：解析整数 → 按及格线过滤 → 把每项翻倍 → 返回新列表",
+      "cause": "map 保留元素个数并改变类型；filter 才按谓词保留原元素。>= 包含恰好 60 的边界。",
+      "fix": "scores.filter { it >= 60 }.map { it * 2 }"
+    },
+    {
+      "symptom": "输入空集合或大整数时结果异常",
+      "clue": "观察每步集合输出，并测试空输入与整数溢出",
+      "cause": "没有先定义空集合语义，或计算超出 Int 范围",
+      "fix": "用边界用例定位操作；保留整数溢出错误而不是静默截断"
+    }
+  ],
+  "source": {
+    "filePath": "curriculum/KotlinWorkshop.kt",
+    "symbolName": "fun passedScores",
+    "startLine": 5,
+    "endLine": 34,
+    "annotations": {
+      "5": "解析、过滤与转换各产生一份中间结果；边界包含等于及格线，乘法检查整数溢出。"
+    }
+  },
+  "challenges": [
+    {
+      "id": "deep-bug",
+      "kind": "bug",
+      "prompt": "点出错误语句所在行，再选择能满足本课需求的补丁。",
+      "code": "// 当前页面的相关处理片段\n// 前提：调用者已提供本课需要的数据与作用域\nval phase = \"handling\"\nscores.map { it >= 60 }\n// 后续界面或状态观察依赖上面的处理结果\nval completedPhase = \"observing\"\n// 将处理结果交给对应 UI / 查询观察者\n// 现在找出与本课需求冲突的那一行",
+      "options": [
+        "scores.map { it >= 60 }",
+        "scores.filter { it >= 60 }.map { it * 2 }",
+        "删除相关逻辑，忽略这一状态"
+      ],
+      "answer": "4:1",
+      "explanation": "map 保留元素个数并改变类型；filter 才按谓词保留原元素。>= 包含恰好 60 的边界。"
+    },
+    {
+      "id": "deep-assembly",
+      "kind": "assembly",
+      "prompt": "把代码积木拼成符合依赖与作用域的实现；省略的 import 与调用方由课程上下文提供。",
+      "options": [
+        "val doubled = passed.map { it * 2 }",
+        "val scores = listOf(59, 60, 90)",
+        "check(doubled == listOf(120, 180))",
+        "val passed = scores.filter { it >= 60 }"
+      ],
+      "answer": "1,3,0,2",
+      "explanation": "解析整数 → 按及格线过滤 → 把每项翻倍 → 返回新列表。map 保留元素个数并改变类型；filter 才按谓词保留原元素。>= 包含恰好 60 的边界。"
+    },
+    {
+      "id": "deep-trace",
+      "kind": "trace",
+      "prompt": "推演本课正常路径：先处理输入，再完成边界与结果。",
+      "options": [
+        "返回新列表",
+        "把每项翻倍",
+        "按及格线过滤",
+        "解析整数"
+      ],
+      "answer": "3,2,1,0",
+      "explanation": "每一步以之前建立的条件为前提。解析整数 → 按及格线过滤 → 把每项翻倍 → 返回新列表"
+    },
+    {
+      "id": "deep-spec",
+      "kind": "spec",
+      "prompt": "保留 >=60 的整数，再把每项乘 2；不要丢失恰好 60 或重复值。",
+      "options": [],
+      "answer": "filter >= 60 | map * 2",
+      "explanation": "按多组输入的真实结果判断，允许等价写法。",
+      "spec": "passed"
+    }
+  ],
+  "takeaway": [
+    "map 保留元素个数并改变类型；filter 才按谓词保留原元素。>= 包含恰好 60 的边界。",
+    "解析整数 → 按及格线过滤 → 把每项翻倍 → 返回新列表",
+    "解析、过滤与转换各产生一份中间结果；边界包含等于及格线，乘法检查整数溢出。"
+  ],
+  "input": "59,60,90",
+  "program": "filter >= 60 | map * 2",
+  "reading": "https://developer.android.com/courses/android-basics-compose/course"
+}
