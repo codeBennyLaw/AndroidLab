@@ -54,7 +54,7 @@ internal fun tokenizeCode(code: String): List<CodeToken> = (if (sqlStart.contain
 }.toList()
 
 @Composable
-internal fun CodeBlock(code: String, startLineNumber: Int? = null, highlightedLine: Int? = null, onCopied: () -> Unit) {
+internal fun CodeBlock(code: String, startLineNumber: Int? = null, highlightedLine: Int? = null, onCopied: () -> Unit = {}) {
     val motion = LocalMotionEnabled.current
     val tokens = remember(code) { tokenizeCode(code) }
     val colors = MaterialTheme.colorScheme
