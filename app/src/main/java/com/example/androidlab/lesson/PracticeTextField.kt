@@ -32,7 +32,7 @@ internal fun PracticeTextField(value: String, onValueChange: (String) -> Unit, l
         keyboardActions = KeyboardActions(onDone = { onSubmit(); keyboard?.hide(); focus.clearFocus() }, onSearch = { onSubmit(); keyboard?.hide() }, onGo = { onSubmit(); keyboard?.hide(); focus.clearFocus() }),
         trailingIcon = {
             Row {
-                if (value.isNotEmpty()) LabIconButton(Icons.Outlined.Close, stringResource(R.string.clear_search)) { onValueChange("") }
+                if (value.isNotEmpty()) LabIconButton(Icons.Outlined.Close, stringResource(R.string.practice_clear_input)) { onValueChange("") }
                 trailingActions?.invoke(this)
             }
         })

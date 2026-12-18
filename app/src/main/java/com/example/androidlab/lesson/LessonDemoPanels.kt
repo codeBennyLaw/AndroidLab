@@ -187,19 +187,22 @@ fun MvvmDataFlowPanel(isLearned: Boolean, onToggleLearned: () -> Unit) {
 @Composable
 fun RoomNotesPanel(noteCount: Int, onAdd: (String) -> Unit) {
     var input by rememberSaveable { mutableStateOf("") }
+    val save = {
+        if (input.isNotBlank()) {
+            onAdd(input.trim())
+            input = ""
+        }
+    }
     DemoSurface {
         Text(stringResource(R.string.notes_persistence_note))
-        OutlinedTextField(
+        PracticeTextField(
             value = input,
             onValueChange = { input = it },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.note_input_hint)) },
+            label = stringResource(R.string.note_input_hint),
+            onSubmit = save,
         )
         Button(
-            onClick = {
-                onAdd(input)
-                input = ""
-            },
+            onClick = save,
             enabled = input.isNotBlank(),
         ) {
             Icon(Icons.Outlined.Add, contentDescription = null)
