@@ -33,6 +33,8 @@ class ExpressiveInteractionTest {
         val title = rule.onNodeWithText(lesson.title).getUnclippedBoundsInRoot()
         val body = rule.onNodeWithText(lesson.category.label).getUnclippedBoundsInRoot()
         assertEquals(body.left.value, title.left.value, 1f)
+        val tab = rule.onNodeWithText("概览", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(body.left.value, tab.left.value, 1f)
     }
 
     @Test fun profileUsesTheWholeWindowWithoutACoursePlaceholder() {
