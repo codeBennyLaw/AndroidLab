@@ -16,6 +16,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -52,7 +54,7 @@ internal fun tokenizeCode(code: String): List<CodeToken> = (if (sqlStart.contain
 }.toList()
 
 @Composable
-internal fun CodeBlock(code: String, onCopied: () -> Unit) {
+internal fun CodeBlock(code: String, startLineNumber: Int? = null, highlightedLine: Int? = null, onCopied: () -> Unit) {
     val motion = LocalMotionEnabled.current
     val tokens = remember(code) { tokenizeCode(code) }
     val colors = MaterialTheme.colorScheme
@@ -79,6 +81,31 @@ internal fun CodeBlock(code: String, onCopied: () -> Unit) {
     val scope = rememberCoroutineScope()
     val haptic = rememberToggleHaptic()
     val scroll = rememberScrollState()
+    val layoutState = remember(code) { mutableStateOf<TextLayoutResult?>(null) }
+    val offsets = remember(code) { listOf(0) + code.mapIndexedNotNull { index, c -> if (c == '\n') index + 1 else null } }
+    val measurer = rememberTextMeasurer()
+    val numberStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace)
+    val labels = remember(startLineNumber, offsets, numberStyle, measurer) {
+        if (startLineNumber == null) emptyList() else offsets.indices.map { measurer.measure((startLineNumber + it).toString(), numberStyle) }
+    }
+    val gutterWidth = with(LocalDensity.current) { ((labels.maxOfOrNull { it.size.width } ?: 0)).toDp() + 16.dp }
+    val highlightedIndex = if (startLineNumber == null || highlightedLine == null) -1 else highlightedLine - startLineNumber
+    val renderCode: @Composable (Modifier) -> Unit = { modifier ->
+        SelectionContainer(modifier) {
+            Text(annotated, Modifier.then(if (wrap) Modifier.fillMaxWidth() else Modifier.horizontalScroll(scroll))
+                .drawBehind {
+                    val layout = layoutState.value
+                    if (layout != null && highlightedIndex in offsets.indices) {
+                        val first = layout.getLineForOffset(offsets[highlightedIndex])
+                        val last = if (highlightedIndex < offsets.lastIndex) layout.getLineForOffset(offsets[highlightedIndex + 1] - 1) else layout.lineCount - 1
+                        drawRect(colors.primary.copy(alpha = .12f), Offset(0f, 16.dp.toPx() + layout.getLineTop(first)),
+                            Size(size.width, layout.getLineBottom(last) - layout.getLineTop(first)))
+                    }
+                }.padding(16.dp).testTag("code-text"),
+                onTextLayout = { layoutState.value = it }, softWrap = wrap,
+                fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+        }
+    }
     LaunchedEffect(copyRequest) { if (copyRequest > 0) { delay(1_500); copied = false } }
     Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceContainerHigh) {
         Column {
@@ -108,10 +135,21 @@ internal fun CodeBlock(code: String, onCopied: () -> Unit) {
                         if (!wrap && scroll.canScrollForward) drawRect(gradient, Offset(size.width - width, 0f), Size(width, size.height))
                     }
                 }) {
-                    SelectionContainer {
-                        Text(annotated, Modifier.then(if (wrap) Modifier.fillMaxWidth() else Modifier.horizontalScroll(scroll)).padding(16.dp).testTag("code-text"),
-                            softWrap = wrap, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium,
-                            color = colors.onSurface)
+                    if (startLineNumber == null) renderCode(Modifier)
+                    else Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                        Spacer(Modifier.width(gutterWidth).fillMaxHeight().drawWithCache {
+                            onDrawBehind {
+                                val layout = layoutState.value
+                                if (layout != null) offsets.forEachIndexed { index, offset ->
+                                    val line = layout.getLineForOffset(offset)
+                                    val top = 16.dp.toPx() + layout.getLineBaseline(line) - labels[index].firstBaseline
+                                    if (index == highlightedIndex) drawRect(colors.primary.copy(alpha = .12f), Offset(0f, 16.dp.toPx() + layout.getLineTop(line)), Size(size.width, layout.getLineBottom(line) - layout.getLineTop(line)))
+                                    drawText(labels[index], color = if (index == highlightedIndex) colors.primary else colors.onSurfaceVariant,
+                                        topLeft = Offset(size.width - 8.dp.toPx() - labels[index].size.width, top))
+                                }
+                            }
+                        })
+                        renderCode(Modifier.weight(1f))
                     }
                 }
             }

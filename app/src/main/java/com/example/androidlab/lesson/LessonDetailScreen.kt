@@ -291,7 +291,7 @@ private fun SectionTitle(title: String) {
 private fun CodeExampleSection(example: String, onCopied: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.key_code), style = MaterialTheme.typography.titleMedium)
-        CodeBlock(example, onCopied)
+        CodeBlock(example, onCopied = onCopied)
     }
 }
 
