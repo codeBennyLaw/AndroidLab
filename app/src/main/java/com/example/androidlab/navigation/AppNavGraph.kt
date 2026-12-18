@@ -186,6 +186,11 @@ fun AndroidLabApp(repository: LearningRepository, initialSnapshot: AppSnapshot? 
         val navigation = rememberNavigationEventState(scenes)
         NavigationBackHandler(scenes, navigation, onBackCompleted = pop)
         if (BuildConfig.DEBUG) {
+            DebugPlatformBackProbe(
+                activity,
+                enabled = scenes.currentScene.previousEntries.isNotEmpty() &&
+                    activity?.intent?.getBooleanExtra("androidlab.debug.platformBackProbe", false) == true,
+            )
             LaunchedEffect(navigation, stack.size) {
                 snapshotFlow { navigation.transitionState }.collect { transition ->
                     val gesture = transition as? InProgress
