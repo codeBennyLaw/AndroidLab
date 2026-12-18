@@ -94,7 +94,7 @@ class MotionInteractionTest {
         rule.onNode(hasText("学习路线") and hasClickAction()).performClick()
         rule.mainClock.advanceTimeBy(500)
         rule.onNodeWithTag("next-lesson").assertIsDisplayed().performClick()
-        rule.runOnIdle { assertEquals("studio-first-app", opened) }
+        rule.runOnIdle { assertEquals("kotlin-basics", opened) }
     }
 
     @Test fun completionSnackbarCanUndoTheSameCourse() {

@@ -63,7 +63,7 @@ class HomeScreenTest {
                 "调试版", {}, {}, {}, {}, { _, _ -> }, { openedLessonId = it })
         }
         composeRule.onNodeWithTag("next-lesson").performClick()
-        composeRule.runOnIdle { assertEquals("studio-first-app", openedLessonId) }
+        composeRule.runOnIdle { assertEquals("kotlin-basics", openedLessonId) }
     }
 
     @Test
@@ -75,6 +75,7 @@ class HomeScreenTest {
                 RoadmapScreen(emptySet(), PaddingValues(0.dp), onOpenLesson = { openedLessonId = it })
             }
         }
+        composeRule.onNodeWithText("拓展专题 36").performClick()
         composeRule.onNodeWithTag("roadmap-tree").performScrollToNode(hasTestTag("stage-connectivity"))
         composeRule.onNodeWithTag("stage-connectivity").performClick()
         restoration.emulateSavedInstanceStateRestore()

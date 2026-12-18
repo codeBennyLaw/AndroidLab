@@ -76,7 +76,7 @@ fun ImmersiveLessonScreen(lesson: Lesson, dao: TrainingDao?, repository: Learnin
                 when (step) {
                     0 -> {
                         item("why", "text") { LearningSection("带着问题开始", unit.why) }
-                        item("goal", "text") { LearningSection("这一课要做成什么", lesson.objective) }
+                        item("goal", "text") { LearningSection("学习目标", lesson.objective) }
                         item("try", "action") {
                             OutlinedButton({ step = 2 }) { Text("先动手观察，再回来拆解") }
                         }
