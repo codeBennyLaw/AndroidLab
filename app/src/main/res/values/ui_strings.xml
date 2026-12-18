@@ -48,9 +48,9 @@
     <string name="training_hide_answer">收起参考答案</string>
     <string name="training_show_answer">查看参考答案</string>
     <string name="source_close">收起本 App 源码</string>
-    <string name="source_open">阅读本 App 源码（离线）</string>
+    <string name="source_open">应用源码</string>
     <string name="source_page_note">本安装包构建时的原文件，每页 24 行；复制不包含行号。</string>
-    <string name="source_search_hint">在此文件搜索函数或关键字</string>
+    <string name="source_search_hint">搜索源码</string>
     <string name="source_previous_match">上一处匹配</string>
     <string name="source_next_match">下一处匹配</string>
     <string name="source_search_empty">输入关键字定位源码</string>

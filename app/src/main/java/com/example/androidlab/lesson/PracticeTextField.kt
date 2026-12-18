@@ -21,7 +21,7 @@ import com.example.androidlab.core.ui.LabIconButton
 @Composable
 internal fun PracticeTextField(value: String, onValueChange: (String) -> Unit, label: String,
     modifier: Modifier = Modifier, code: Boolean = false, singleLine: Boolean = true,
-    imeAction: ImeAction = ImeAction.Done, trailingActions: (@Composable RowScope.() -> Unit)? = null,
+    imeAction: ImeAction = ImeAction.Done,
     onSubmit: () -> Unit = {}) {
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
@@ -33,7 +33,6 @@ internal fun PracticeTextField(value: String, onValueChange: (String) -> Unit, l
         trailingIcon = {
             Row {
                 if (value.isNotEmpty()) LabIconButton(Icons.Outlined.Close, stringResource(R.string.practice_clear_input)) { onValueChange("") }
-                trailingActions?.invoke(this)
             }
         })
 }

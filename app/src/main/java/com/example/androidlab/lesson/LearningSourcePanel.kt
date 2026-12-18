@@ -11,6 +11,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -60,39 +62,37 @@ internal fun SourceReaderCard(path: String, source: List<String>?, expanded: Boo
     }
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
         Column {
-            ListItem(content = { Text(if (expanded) resources.getString(R.string.source_close) else resources.getString(R.string.source_open)) },
-                supportingContent = { Text(path) },
+            ListItem(content = { Text(resources.getString(R.string.source_open)) },
+                supportingContent = { Text(path.substringAfterLast('/')) },
                 trailingContent = { Icon(Icons.Outlined.ExpandMore, null, Modifier.graphicsLayer { rotationZ = angle.value }) },
-                modifier = Modifier.semantics { heading() }.clickable(role = Role.Button) { onExpandedChange(!expanded) },
+                modifier = Modifier.semantics { heading(); stateDescription = resources.getString(if (expanded) R.string.expanded else R.string.collapsed) }.clickable(role = Role.Button) { onExpandedChange(!expanded) },
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer))
             AnimatedVisibility(expanded, enter = fadeIn(LabMotion.effects(motion)) + expandVertically(LabMotion.spatial(motion)),
                 exit = fadeOut(LabMotion.effects(motion)) + shrinkVertically(LabMotion.spatial(motion))) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(resources.getString(R.string.source_page_note), style = MaterialTheme.typography.bodySmall)
                     PracticeTextField(search, { query ->
                         search = query; cursor = 0
                         val first = if (query.isBlank()) -1 else source?.indexOfFirst { it.contains(query.trim(), ignoreCase = true) } ?: -1
                         if (first >= 0) page = first / 24
-                    }, label = resources.getString(R.string.source_search_hint), imeAction = ImeAction.Search,
-                        trailingActions = {
-                            LabIconButton(Icons.AutoMirrored.Outlined.ArrowBack, resources.getString(R.string.source_previous_match), enabled = matches.size > 1) { locate(current - 1) }
-                            LabIconButton(Icons.AutoMirrored.Outlined.ArrowForward, resources.getString(R.string.source_next_match), enabled = matches.size > 1) { locate(current + 1) }
-                        }, onSubmit = { locate(current) })
-                    Text(if (search.isBlank()) resources.getString(R.string.source_search_empty) else resources.getString(R.string.source_match_count, if (matches.isEmpty()) 0 else current + 1, matches.size),
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelMedium)
+                    }, label = resources.getString(R.string.source_search_hint), imeAction = ImeAction.Search, onSubmit = { locate(current) })
+                    if (search.isNotBlank()) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(resources.getString(R.string.source_match_count, if (matches.isEmpty()) 0 else current + 1, matches.size),
+                            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelMedium)
+                        LabIconButton(Icons.Outlined.ArrowUpward, resources.getString(R.string.source_previous_match), enabled = matches.size > 1) { locate(current - 1) }
+                        LabIconButton(Icons.Outlined.ArrowDownward, resources.getString(R.string.source_next_match), enabled = matches.size > 1) { locate(current + 1) }
+                    }
                     source?.let {
                         val pages = ((it.size + 23) / 24).coerceAtLeast(1)
                         val safePage = page.coerceIn(0, pages - 1)
                         CodeBlock(it.drop(safePage * 24).take(24).joinToString("\n"), startLineNumber = safePage * 24 + 1,
                             highlightedLine = matches.getOrNull(current)?.plus(1), onCopied = onCopied)
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        if (pages > 1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             LabIconButton(Icons.AutoMirrored.Outlined.ArrowBack, resources.getString(R.string.source_previous_page), enabled = safePage > 0) { page = safePage - 1 }
                             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
                                 Text(resources.getString(R.string.source_page_count, safePage + 1, pages), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
                             }
                             LabIconButton(Icons.AutoMirrored.Outlined.ArrowForward, resources.getString(R.string.source_next_page), enabled = safePage < pages - 1) { page = safePage + 1 }
                         }
-                        Text(resources.getString(R.string.source_line_start, safePage * 24 + 1), style = MaterialTheme.typography.bodySmall)
                     } ?: CircularProgressIndicator(Modifier.size(24.dp))
                 }
             }
