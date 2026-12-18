@@ -36,9 +36,17 @@ fun LessonTrainingPanel(lessonId: String, dao: TrainingDao?, onCopied: () -> Uni
     val haptic = com.example.androidlab.core.ui.rememberToggleHaptic()
     val motion = com.example.androidlab.core.ui.LocalMotionEnabled.current
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(resources.getString(R.string.training_title_count, questions.size), modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-        Text(resources.getString(R.string.training_pass_count, attempts.count { it.solved && questions.any { q -> q.id == it.exerciseId } }, questions.size))
-        Text(resources.getString(R.string.training_scope_note), style = MaterialTheme.typography.bodySmall)
+        val solved = attempts.count { it.solved && questions.any { q -> q.id == it.exerciseId } }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(resources.getString(R.string.training_profile_title), modifier = Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            Surface(shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier.testTag("training-progress").semantics {
+                    contentDescription = resources.getString(R.string.training_passed)
+                    progressBarRangeInfo = ProgressBarRangeInfo(solved.toFloat(), 0f..questions.size.toFloat())
+                }) {
+                Text(resources.getString(R.string.training_pass_count, solved, questions.size), Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
+            }
+        }
         questions.forEachIndexed { index, question -> key(question.id) {
             val previous = attempts.firstOrNull { it.exerciseId == question.id }
             var draft by rememberSaveable(lessonId, question.id) { mutableStateOf<String?>(null) }
@@ -68,7 +76,6 @@ fun LessonTrainingPanel(lessonId: String, dao: TrainingDao?, onCopied: () -> Uni
                     else TrainingChoiceGroup(question.options, answer) { draft = it; haptic(true) }
                     Button(onClick = submit, enabled = dao != null && answer.isNotBlank() && !busy,
                         modifier = Modifier.testTag("training-submit-${question.id}")) { Text(if (busy) resources.getString(R.string.training_saving) else resources.getString(R.string.training_submit)) }
-                    if (dao == null) Text(resources.getString(R.string.training_preview_only))
                     previous?.let { TrainingFeedback(it, question.explanation) }
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
                     TextButton(onClick = { revealed = !revealed }) { Text(if (revealed) resources.getString(R.string.training_hide_answer) else resources.getString(R.string.training_show_answer)) }

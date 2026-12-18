@@ -104,7 +104,7 @@
     <string name="training_correct">答对</string>
     <string name="training_incorrect">答错</string>
     <string name="training_title_count">课内训练 · %1$d 题</string>
-    <string name="training_pass_count">已通过 %1$d / %2$d。训练结果独立于手动已学标记，提交后保存到本机 SQLite。</string>
+    <string name="training_pass_count">%1$d / %2$d</string>
     <string name="training_persist_error">记录未保存，请重试。%1$s</string>
     <string name="training_status_summary">%1$s · 尝试 %2$d 次 · 最近%3$s</string>
     <string name="source_match_count">%1$d / %2$d 处匹配</string>
