@@ -64,7 +64,7 @@ private val LocalTransitionSettled = staticCompositionLocalOf<() -> Unit> { {} }
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun AndroidLabApp(repository: LearningRepository, initialSnapshot: AppSnapshot? = null, trainingDao: com.example.androidlab.data.local.TrainingDao? = null) {
-    val homeViewModel: HomeViewModel = viewModel(factory = HomeViewModelFactory(repository, initialSnapshot))
+    val homeViewModel: HomeViewModel = viewModel(factory = HomeViewModelFactory(repository, initialSnapshot, trainingDao))
     val mode by repository.themeMode.collectAsStateWithLifecycle(initialValue = initialSnapshot?.themeMode ?: ThemeMode.SYSTEM)
     val dynamic by repository.dynamicColor.collectAsStateWithLifecycle(initialValue = initialSnapshot?.dynamicColor ?: true)
     val dark = when (mode) { ThemeMode.SYSTEM -> isSystemInDarkTheme(); ThemeMode.LIGHT -> false; ThemeMode.DARK -> true }
@@ -209,8 +209,8 @@ private fun NavigationSceneSurface(detail: Boolean, content: @Composable () -> U
     }.drawWithContent { drawContent(); drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = scrim.value.coerceIn(0f, .06f))) }, content = content)
 }
 
-private class HomeViewModelFactory(private val repository: LearningRepository, private val initialSnapshot: AppSnapshot?) : androidx.lifecycle.ViewModelProvider.Factory {
+private class HomeViewModelFactory(private val repository: LearningRepository, private val initialSnapshot: AppSnapshot?, private val trainingDao: com.example.androidlab.data.local.TrainingDao?) : androidx.lifecycle.ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T =
-        HomeViewModel(repository, extras.createSavedStateHandle(), initialSnapshot = initialSnapshot) as T
+        HomeViewModel(repository, extras.createSavedStateHandle(), initialSnapshot = initialSnapshot, trainingDao = trainingDao) as T
 }

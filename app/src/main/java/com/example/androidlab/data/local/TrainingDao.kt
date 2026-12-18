@@ -16,6 +16,9 @@ data class TrainingAttempt(
 
 @Dao
 abstract class TrainingDao {
+    @Query("SELECT * FROM training_attempts")
+    abstract fun observeAll(): Flow<List<TrainingAttempt>>
+
     @Query("SELECT * FROM training_attempts WHERE lessonId = :lessonId ORDER BY exerciseId")
     abstract fun observe(lessonId: String): Flow<List<TrainingAttempt>>
 

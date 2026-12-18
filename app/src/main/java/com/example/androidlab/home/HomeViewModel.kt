@@ -24,7 +24,12 @@ class HomeViewModel(
     private val savedState: SavedStateHandle,
     computationDispatcher: CoroutineDispatcher = Dispatchers.Default,
     initialSnapshot: AppSnapshot? = null,
+    trainingDao: com.example.androidlab.data.local.TrainingDao? = null,
 ) : ViewModel() {
+    private val exercises = com.example.androidlab.lesson.TrainingCatalog.byLesson.mapValues { (_, questions) -> questions.map { it.id }.toSet() }
+    private val trainingSolved = (trainingDao?.observeAll() ?: kotlinx.coroutines.flow.flowOf(emptyList())).map { rows ->
+        rows.count { it.solved && exercises[it.lessonId]?.contains(it.exerciseId) == true }
+    }.distinctUntilChanged()
     private val query = savedState.getStateFlow("query", "")
     private val selectedCategory = savedState.getStateFlow<String?>("category", null)
     private val selectedDifficulty = savedState.getStateFlow<Difficulty?>("difficulty", null)
@@ -55,10 +60,10 @@ class HomeViewModel(
     }
     private val results = combine(filters, filterProgress) { filter, learned -> filter to filteredLessons(filter, learned) }.flowOn(computationDispatcher)
 
-    val uiState: StateFlow<HomeUiState> = combine(results, learnedLessonIds, repository.themeMode, repository.dynamicColor) { (filter, lessons), learned, theme, dynamic ->
+    val uiState: StateFlow<HomeUiState> = combine(results, learnedLessonIds, repository.themeMode, repository.dynamicColor, trainingSolved) { (filter, lessons), learned, theme, dynamic, solved ->
         HomeUiState(lessons = lessons, totalLessonCount = LessonCatalog.all.size, query = filter.query,
             selectedCategory = filter.category, selectedDifficulty = filter.difficulty, learnedLessonIds = learned,
-            themeMode = theme, dynamicColor = dynamic, interactiveOnly = filter.interactive, unlearnedOnly = filter.unlearned)
+            trainingSolved = solved, themeMode = theme, dynamicColor = dynamic, interactiveOnly = filter.interactive, unlearnedOnly = filter.unlearned)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000),
         HomeUiState(lessons = filteredLessons(initialFilters, initialLearned), totalLessonCount = LessonCatalog.all.size, learnedLessonIds = initialLearned,
             query = initialFilters.query, selectedCategory = initialFilters.category, selectedDifficulty = initialFilters.difficulty,

@@ -14,6 +14,8 @@ data class HomeUiState(
     val dynamicColor: Boolean = true,
     val interactiveOnly: Boolean = false,
     val unlearnedOnly: Boolean = false,
+    val trainingSolved: Int? = null,
+    val trainingTotal: Int = com.example.androidlab.lesson.TrainingCatalog.byLesson.values.sumOf { it.size },
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
 ) {
     val totalCount: Int get() = totalLessonCount
