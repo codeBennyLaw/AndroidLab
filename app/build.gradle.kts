@@ -106,7 +106,7 @@ android {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.adaptive.navigation3)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -131,7 +131,7 @@ dependencies {
     implementation(libs.google.material)
 
     testImplementation(libs.junit)
-    testImplementation("org.xerial:sqlite-jdbc:3.51.1.0")
+    testImplementation(libs.sqlite.jdbc)
     testImplementation(libs.coroutines.test)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
