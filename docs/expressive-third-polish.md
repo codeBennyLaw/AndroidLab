@@ -70,16 +70,18 @@ Release 尚未配置正式签名，profile 为不可调试、debug 签名的性�
 
 ## 构建产物
 
+Debug 的版本名为 `1.0.0`，不添加版本号后缀；以下 Debug 产物已按此配置重新构建。
+
 | 变体 | 字节 | MiB |
 | --- | ---: | ---: |
-| debug | 9,057,616 | 8.64 |
+| debug | 9,057,612 | 8.64 |
 | release | 4,522,059 | 4.31 |
 | profile | 4,534,375 | 4.32 |
 
 SHA-256：
 
 ```text
-debug 5b626c09871d4db82e4ff45fd7c387a6d81b948385dc79beb9a0ec9686d2a56c
+debug d5e610f811ede4879fc7baae82fe68e4afccfbbe0e8305376dade32ad1ac5c78
 release eebf7c92fc972a0a1a370e7351daaf48ae3425f63806ac46c5a592fa859a8f5e
 profile 37c6cee1f1fdc2a21ae26a550a27895ac14847b68887c715104c38b434188943
 ```

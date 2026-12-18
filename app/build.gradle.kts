@@ -10,7 +10,7 @@ androidComponents {
         variant.outputs.forEach { output ->
             output.outputFileName.set(
                 output.versionName.map { versionName ->
-                    val normalizedVersion = versionName.removeSuffix("-debug").removeSuffix("-profile").removeSuffix("-uitest").replace('.', '-')
+                    val normalizedVersion = versionName.removeSuffix("-profile").removeSuffix("-uitest").replace('.', '-')
                     "${rootProject.name}-${variant.name}-v-$normalizedVersion.apk"
                 }
             )
@@ -45,7 +45,6 @@ android {
                 "proguard-debug.pro",
             )
             applicationIdSuffix = ".debug"
-            versionNameSuffix = "-debug"
             buildConfigField("String", "BUILD_VARIANT_LABEL", "\"调试版\"")
         }
         release {
