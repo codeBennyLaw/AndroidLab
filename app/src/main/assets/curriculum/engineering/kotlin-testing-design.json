@@ -1,0 +1,148 @@
+{
+  "id": "kotlin-testing-design",
+  "stage": "engineering",
+  "engine": "logic",
+  "mode": "collections",
+  "why": "测试偶尔失败，因为函数读取全局可变筛选条件。把输入和规则显式传入，把结果作为返回值，才便于构造空集合、重复项和边界用例。",
+  "mechanism": [
+    {
+      "title": "准备独立输入",
+      "detail": "前提：测试偶尔失败，因为函数读取全局可变筛选条件。把输入和规则显式传入，把结果作为返回值，才便于构造空集合、重复项和边界用例。 在“准备独立输入”先确认输入与当前环境，而不是直接尝试修改最后一行。",
+      "state": "1. 准备独立输入 → 检查输入与前提"
+    },
+    {
+      "title": "调用纯转换",
+      "detail": "关键决策：相同参数产生相同结果能隔离环境变化；测试还要覆盖空集与等于阈值，而不只测常见样例。 当前应执行“调用纯转换”。",
+      "state": "2. 调用纯转换 → 相同参数产生相同结果能隔离环境变化；测试还要覆盖空集与等于阈值，而不只测常见样例。"
+    },
+    {
+      "title": "断言输出",
+      "detail": "沿“断言输出”检查中间结果。对比反例 fun passed() = globalScores.filter { it >= globalLimit } 与推荐写法 fun passed(scores: List<Int>, limit: Int) = scores.filter { it >= limit }，确认数据、资源或页面身份在哪一步变化。",
+      "state": "3. 断言输出 → fun passed(scores: List<Int>, limit: Int) = scores.filter { it >= limit }"
+    },
+    {
+      "title": "检查原输入未变",
+      "detail": "验收“检查原输入未变”：回到实验修改边界条件，再用本课闯关检查结果。输入与阈值显式传参，函数不读取全局状态，便于为边界建立独立断言。",
+      "state": "4. 检查原输入未变 → 观察输出并验证边界"
+    }
+  ],
+  "wrong": "fun passed() = globalScores.filter { it >= globalLimit }",
+  "right": "fun passed(scores: List<Int>, limit: Int) = scores.filter { it >= limit }",
+  "consequence": "相同参数产生相同结果能隔离环境变化；测试还要覆盖空集与等于阈值，而不只测常见样例。",
+  "code": [
+    "    fun passedScores(input: String, limit: Int = 60): List<Int> {",
+    "        // 1. Input syntax and business filtering are different responsibilities.",
+    "        val tokens = input.split(',')",
+    "        val parsed = tokens.mapNotNull { token ->",
+    "            token.trim().toIntOrNull()",
+    "        }",
+    "        // 2. Preserve elements meeting the boundary, including equality.",
+    "        val passed = parsed.filter { score -> score >= limit }",
+    "        // 3. Transform only the surviving elements.",
+    "        val doubled = passed.map { score -> Math.multiplyExact(score, 2) }",
+    "        // parsed and passed are still separate values; neither was modified.",
+    "        return doubled",
+    "    }",
+    "",
+    "    fun normalizedName(raw: String?): String {",
+    "        // null means absent; an empty String is still a present object.",
+    "        val trimmed = raw?.trim()",
+    "        // takeIf lets the business rule turn an invalid object into absence.",
+    "        val valid = trimmed?.takeIf { it.isNotEmpty() }",
+    "        // Elvis selects its right operand only when the left operand is null.",
+    "        val display = valid ?: \"同学\"",
+    "        check(display.isNotBlank())",
+    "        return display",
+    "    }",
+    "",
+    "    fun uniqueSorted(input: List<Int>): List<Int> {",
+    "        val snapshot = input.toList()",
+    "        val unique = snapshot.distinct()",
+    "        val ordered = unique.sorted()",
+    "        // Collection operations return new values and preserve input identity."
+  ],
+  "annotations": {
+    "1": "输入与阈值显式传参，函数不读取全局状态，便于为边界建立独立断言。"
+  },
+  "debugging": [
+    {
+      "symptom": "测试偶尔失败，因为函数读取全局可变筛选条件",
+      "clue": "先复现反例，再逐步观察：准备独立输入 → 调用纯转换 → 断言输出 → 检查原输入未变",
+      "cause": "相同参数产生相同结果能隔离环境变化；测试还要覆盖空集与等于阈值，而不只测常见样例。",
+      "fix": "fun passed(scores: List<Int>, limit: Int) = scores.filter { it >= limit }"
+    },
+    {
+      "symptom": "输入空集合或大整数时结果异常",
+      "clue": "观察每步集合输出，并测试空输入与整数溢出",
+      "cause": "没有先定义空集合语义，或计算超出 Int 范围",
+      "fix": "用边界用例定位操作；保留整数溢出错误而不是静默截断"
+    }
+  ],
+  "source": {
+    "filePath": "curriculum/KotlinWorkshop.kt",
+    "symbolName": "fun passedScores",
+    "startLine": 5,
+    "endLine": 34,
+    "annotations": {
+      "5": "输入与阈值显式传参，函数不读取全局状态，便于为边界建立独立断言。"
+    }
+  },
+  "challenges": [
+    {
+      "id": "deep-bug",
+      "kind": "bug",
+      "prompt": "点出错误语句所在行，再选择能满足本课需求的补丁。",
+      "code": "// 当前页面的相关处理片段\n// 前提：调用者已提供本课需要的数据与作用域\nval phase = \"handling\"\nfun passed() = globalScores.filter { it >= globalLimit }\n// 后续界面或状态观察依赖上面的处理结果\nval completedPhase = \"observing\"\n// 将处理结果交给对应 UI / 查询观察者\n// 现在找出与本课需求冲突的那一行",
+      "options": [
+        "fun passed(scores: List<Int>, limit: Int) = scores.filter { it >= limit }",
+        "删除相关逻辑，忽略这一状态",
+        "fun passed() = globalScores.filter { it >= globalLimit }"
+      ],
+      "answer": "4:0",
+      "explanation": "相同参数产生相同结果能隔离环境变化；测试还要覆盖空集与等于阈值，而不只测常见样例。"
+    },
+    {
+      "id": "deep-assembly",
+      "kind": "assembly",
+      "prompt": "把代码积木拼成符合依赖与作用域的实现；省略的 import 与调用方由课程上下文提供。",
+      "options": [
+        "val doubled = passed.map { it * 2 }",
+        "val scores = listOf(59, 60, 90)",
+        "check(doubled == listOf(120, 180))",
+        "val passed = scores.filter { it >= 60 }"
+      ],
+      "answer": "1,3,0,2",
+      "explanation": "准备独立输入 → 调用纯转换 → 断言输出 → 检查原输入未变。相同参数产生相同结果能隔离环境变化；测试还要覆盖空集与等于阈值，而不只测常见样例。"
+    },
+    {
+      "id": "deep-trace",
+      "kind": "trace",
+      "prompt": "推演本课正常路径：先处理输入，再完成边界与结果。",
+      "options": [
+        "检查原输入未变",
+        "断言输出",
+        "调用纯转换",
+        "准备独立输入"
+      ],
+      "answer": "3,2,1,0",
+      "explanation": "每一步以之前建立的条件为前提。准备独立输入 → 调用纯转换 → 断言输出 → 检查原输入未变"
+    },
+    {
+      "id": "deep-spec",
+      "kind": "spec",
+      "prompt": "把整数去重后升序排列。",
+      "options": [],
+      "answer": "distinct | sorted",
+      "explanation": "按多组输入的真实结果判断，允许等价写法。",
+      "spec": "unique"
+    }
+  ],
+  "takeaway": [
+    "相同参数产生相同结果能隔离环境变化；测试还要覆盖空集与等于阈值，而不只测常见样例。",
+    "准备独立输入 → 调用纯转换 → 断言输出 → 检查原输入未变",
+    "输入与阈值显式传参，函数不读取全局状态，便于为边界建立独立断言。"
+  ],
+  "input": "59,60,90",
+  "program": "filter >= 60 | map * 2",
+  "reading": "https://developer.android.com/courses/android-basics-compose/course"
+}

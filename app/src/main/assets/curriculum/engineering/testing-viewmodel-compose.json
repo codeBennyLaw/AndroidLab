@@ -1,0 +1,148 @@
+{
+  "id": "testing-viewmodel-compose",
+  "stage": "engineering",
+  "engine": "logic",
+  "mode": "collections",
+  "why": "只测试一个正确样例让过滤边界错误混进发布。先从需求提取规格，再覆盖空集、相等边界、重复和负值，允许不同实现通过相同结果断言。",
+  "mechanism": [
+    {
+      "title": "提取可观察契约",
+      "detail": "前提：只测试一个正确样例让过滤边界错误混进发布。先从需求提取规格，再覆盖空集、相等边界、重复和负值，允许不同实现通过相同结果断言。 在“提取可观察契约”先确认输入与当前环境，而不是直接尝试修改最后一行。",
+      "state": "1. 提取可观察契约 → 检查输入与前提"
+    },
+    {
+      "title": "构造独立用例",
+      "detail": "关键决策：测试验证业务契约而非复制实现；参考结果不能由被测函数本身计算，否则同一个错误会互相印证。 当前应执行“构造独立用例”。",
+      "state": "2. 构造独立用例 → 测试验证业务契约而非复制实现；参考结果不能由被测函数本身计算，否则同一个错误会互相印证。"
+    },
+    {
+      "title": "运行被测逻辑",
+      "detail": "沿“运行被测逻辑”检查中间结果。对比反例 assertEquals(listOf(180), passed(listOf(59,90))) 与推荐写法 assertEquals(listOf(120,180), passed(listOf(59,60,90)))，确认数据、资源或页面身份在哪一步变化。",
+      "state": "3. 运行被测逻辑 → assertEquals(listOf(120,180), passed(listOf(59,60,90)))"
+    },
+    {
+      "title": "比较结果并定位边界",
+      "detail": "验收“比较结果并定位边界”：回到实验修改边界条件，再用本课闯关检查结果。管道解析与逐步执行在此发生；每个操作都受支持语法与数量上限约束。",
+      "state": "4. 比较结果并定位边界 → 观察输出并验证边界"
+    }
+  ],
+  "wrong": "assertEquals(listOf(180), passed(listOf(59,90)))",
+  "right": "assertEquals(listOf(120,180), passed(listOf(59,60,90)))",
+  "consequence": "测试验证业务契约而非复制实现；参考结果不能由被测函数本身计算，否则同一个错误会互相印证。",
+  "code": [
+    "    fun executeNullable(input: String?, program: String): String? {",
+    "        require(program.length <= 500)",
+    "        var value = input",
+    "        val operations = program.split('|').map(String::trim)",
+    "        require(operations.size <= 12)",
+    "        operations.forEach { operation -> value = when {",
+    "            operation == \"trim\" -> value?.trim()",
+    "            operation == \"nonBlank\" -> value?.takeIf { it.isNotBlank() }",
+    "            operation.startsWith(\"default \") -> value ?: operation.removePrefix(\"default \")",
+    "            else -> error(\"支持 trim | nonBlank | default 同学\")",
+    "        } }",
+    "        return value",
+    "    }",
+    "    fun execute(input: String, program: String): Execution {",
+    "        require(input.length <= 2000 && program.length <= 1000) { \"输入最多 2000 字，管道最多 1000 字。\" }",
+    "        var values = if (input.isBlank()) emptyList() else input.split(',').also {",
+    "            require(it.size <= 100) { \"最多 100 个整数。\" }",
+    "        }.map { it.trim().toIntOrNull() ?: error(\"请输入逗号分隔的整数。\") }",
+    "        val trace = mutableListOf(\"输入 = $values\")",
+    "        val operations = program.split('|').map(String::trim)",
+    "        require(operations.size <= 12) { \"最多 12 个操作。\" }",
+    "        operations.forEach { operation ->",
+    "            val tokens = operation.split(Regex(\"\\\\s+\"))",
+    "            values = when (tokens.first()) {",
+    "                \"filter\" -> {",
+    "                    require(tokens.size == 3) { \"例如 filter >= 60\" }",
+    "                    val n = tokens[2].toInt()",
+    "                    values.filter { when (tokens[1]) {",
+    "                        \">=\" -> it >= n; \">\" -> it > n; \"<=\" -> it <= n; \"<\" -> it < n",
+    "                        \"==\" -> it == n; \"!=\" -> it != n; else -> error(\"支持 >= > <= < == !=\")"
+  ],
+  "annotations": {
+    "1": "管道解析与逐步执行在此发生；每个操作都受支持语法与数量上限约束。"
+  },
+  "debugging": [
+    {
+      "symptom": "只测试一个正确样例让过滤边界错误混进发布",
+      "clue": "先复现反例，再逐步观察：提取可观察契约 → 构造独立用例 → 运行被测逻辑 → 比较结果并定位边界",
+      "cause": "测试验证业务契约而非复制实现；参考结果不能由被测函数本身计算，否则同一个错误会互相印证。",
+      "fix": "assertEquals(listOf(120,180), passed(listOf(59,60,90)))"
+    },
+    {
+      "symptom": "输入空集合或大整数时结果异常",
+      "clue": "观察每步集合输出，并测试空输入与整数溢出",
+      "cause": "没有先定义空集合语义，或计算超出 Int 范围",
+      "fix": "用边界用例定位操作；保留整数溢出错误而不是静默截断"
+    }
+  ],
+  "source": {
+    "filePath": "curriculum/LogicSandbox.kt",
+    "symbolName": "fun execute",
+    "startLine": 6,
+    "endLine": 35,
+    "annotations": {
+      "6": "管道解析与逐步执行在此发生；每个操作都受支持语法与数量上限约束。"
+    }
+  },
+  "challenges": [
+    {
+      "id": "deep-bug",
+      "kind": "bug",
+      "prompt": "点出错误语句所在行，再选择能满足本课需求的补丁。",
+      "code": "// 当前页面的相关处理片段\n// 前提：调用者已提供本课需要的数据与作用域\nval phase = \"handling\"\nassertEquals(listOf(180), passed(listOf(59,90)))\n// 后续界面或状态观察依赖上面的处理结果\nval completedPhase = \"observing\"\n// 将处理结果交给对应 UI / 查询观察者\n// 现在找出与本课需求冲突的那一行",
+      "options": [
+        "assertEquals(listOf(120,180), passed(listOf(59,60,90)))",
+        "删除相关逻辑，忽略这一状态",
+        "assertEquals(listOf(180), passed(listOf(59,90)))"
+      ],
+      "answer": "4:0",
+      "explanation": "测试验证业务契约而非复制实现；参考结果不能由被测函数本身计算，否则同一个错误会互相印证。"
+    },
+    {
+      "id": "deep-assembly",
+      "kind": "assembly",
+      "prompt": "把代码积木拼成符合依赖与作用域的实现；省略的 import 与调用方由课程上下文提供。",
+      "options": [
+        "val doubled = passed.map { it * 2 }",
+        "val scores = listOf(59, 60, 90)",
+        "check(doubled == listOf(120, 180))",
+        "val passed = scores.filter { it >= 60 }"
+      ],
+      "answer": "1,3,0,2",
+      "explanation": "提取可观察契约 → 构造独立用例 → 运行被测逻辑 → 比较结果并定位边界。测试验证业务契约而非复制实现；参考结果不能由被测函数本身计算，否则同一个错误会互相印证。"
+    },
+    {
+      "id": "deep-trace",
+      "kind": "trace",
+      "prompt": "推演本课正常路径：先处理输入，再完成边界与结果。",
+      "options": [
+        "比较结果并定位边界",
+        "运行被测逻辑",
+        "构造独立用例",
+        "提取可观察契约"
+      ],
+      "answer": "3,2,1,0",
+      "explanation": "每一步以之前建立的条件为前提。提取可观察契约 → 构造独立用例 → 运行被测逻辑 → 比较结果并定位边界"
+    },
+    {
+      "id": "deep-spec",
+      "kind": "spec",
+      "prompt": "保留 >=60 的整数，再把每项乘 2；不要丢失恰好 60 或重复值。",
+      "options": [],
+      "answer": "filter >= 60 | map * 2",
+      "explanation": "按多组输入的真实结果判断，允许等价写法。",
+      "spec": "passed"
+    }
+  ],
+  "takeaway": [
+    "测试验证业务契约而非复制实现；参考结果不能由被测函数本身计算，否则同一个错误会互相印证。",
+    "提取可观察契约 → 构造独立用例 → 运行被测逻辑 → 比较结果并定位边界",
+    "管道解析与逐步执行在此发生；每个操作都受支持语法与数量上限约束。"
+  ],
+  "input": "59,60,90",
+  "program": "filter >= 60 | map * 2",
+  "reading": "https://developer.android.com/courses/android-basics-compose/course"
+}
