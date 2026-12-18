@@ -21,39 +21,24 @@ AndroidLab 是面向 Android 初学者的本地课程与实验室，目标是从
 
 ## 当前课程与实验
 
-学习树包含 **21 个阶段、98 个知识节点**。其中 **90 节已有课程：23 个交互实验、67 节代码导读**；另有 **8 个待补课程节点**，提供范围与项目验收目标。它是覆盖主要方向的路线，当前课程尚不能称为完整 Android 全套教程。详细分支见[学习路线](docs/learning-roadmap.md)。
+当前 90 节课程分为 **54 节核心主线**与 **36 节拓展课程**。核心按 8 个阶段组织，每课采用“场景 → 拆解 → 手操 → 闯关 → 总结”五步流程，包含机制节点、正反代码、工程源码切片及批注、排错卡片和 4 道训练，共 **216 道核心训练**。原路线的 8 个待补专项位于拓展区，不计入已完成课程。
 
-已完成的交互实验：
+可复用实验包括实时布局调参、单步契约追踪、受限逻辑管道与三表 SQLite、真实重组计数与稳定身份、当前设备系统 API、并发与离线故障模型。文件选择、传感器和 Insets 使用当前设备；网络与工作约束为明确标注的本地模型，逻辑工作台不编译任意 Kotlin。
 
-| 课程 | 实际可操作内容 | 主要 API |
-| --- | --- | --- |
-| Kotlin 入门与空安全 | 输入分数并查看集合处理；体验可空值和默认分支 | `val`、`filter`、`String?`、`?.`、`?:` |
-| Android 组件与生命周期 | 启动 XML Activity、观察并清除生命周期日志 | Activity、Intent、Lifecycle、Manifest |
-| Compose 基础 | 增减计数器、编辑练习清单 | `rememberSaveable`、`LazyColumn`、Compose State |
-| XML RecyclerView | 添加、点击和删除列表项 | RecyclerView、Adapter、ViewHolder |
-| XML 与 Compose 对比 | 切换两种实现说明并启动 XML 实验 | Compose、XML View、Navigation |
-| ViewModel 与 StateFlow | 修改计数并观察配置变化后的状态保持 | ViewModel、StateFlow、Lifecycle |
-| MVVM 数据流 | 切换学习进度并观察 Room 到 UI 的数据流 | ViewModel、Repository、Room、Flow |
-| Room 与 SQLite | 增删本地实验笔记，验证本地持久化 | Entity、DAO、SQLite、Migration |
-| 协程取消 | 启动、观察进度并取消异步任务 | `launch`、`delay`、结构化并发 |
-| Android 15 边到边 | 切换安全区域留白并观察系统栏 Insets | API 35、WindowInsets、`safeDrawing` |
-| 通知权限与渠道 | 检查/请求权限、创建渠道并发出通知 | `POST_NOTIFICATIONS`、NotificationChannel |
+首页学习工作台提供错题巩固、32 个阶段综合验收与笔记书签回跳。核心与拓展的课程训练共 222 题，训练结果、课内笔记与书签保存到 SQLite。每门核心课可直接精读相关工程源码，按真实符号定位，批注可收藏后回到课程。完整操作与执行边界见[站内连续学习与手操课程](docs/immersive-learning.md)。
 
-67 节代码导读还覆盖环境搭建、Java 互操作、泛型、状态恢复、Flow/并发错误、SQL/迁移、分页/缓存、安全、相机/位置、无障碍、性能/内存和综合项目等主题。片段解释核心契约，独立练习需自行补齐依赖和业务实现；导读课不等于可运行实验。
+## 界面与交互
 
-首页采用 Google Material 3 组件，分为学习路线、实验室、我的。路线支持树形展开、先修建议、阶段目标和下一课；实验室支持搜索、分类与难度筛选。手机使用底部导航，较大窗口切换导航栏并显示多列课程；正文限制阅读宽度。支持动态取色、深浅主题和保存页面状态。学习进度、主题和实验记录保存在本机 SQLite。
+应用使用 Material 3 Expressive、动态取色、深浅主题和中文排版，学习路线与课程目录独立滚动，顶栏及搜索筛选区固定。窗口变化时切换底部导航、侧边导航与目录/详情双栏。课程支持可预测返回，手势取消恢复原页，完成后弹出一层，根页交由系统返回。
 
-界面采用 Material 3 Expressive 动效、统一中文排版与圆角、动态壁纸配色和深浅主题。一级顶栏固定并随滚动抬升色阶；药丸搜索和筛选 Chip 在宽窗口并排、窄窗口分行，课程列表独立滚动。详情使用可收拢大标题、跟手 Pager、代码复制与换行；Navigation 3 在宽屏提供真实目录/详情双栏，可预测式返回单独处理手势缩放和窗口圆角。[16 项改造与验证记录](docs/expressive-modernization.md)，以及[第二轮精修](docs/expressive-polish.md)。
-
-## 应用内实战与训练
-
-首页“边学边练”与实验室“本 App 实战”可进入八节新课程：目录筛选、状态恢复、稳定 key、真实 SQLite 查询、Navigation 3 返回栈、异步取消、缓存决策与 Room 事务。32 节课提供 64 道有解析的课内训练，SQLite 保存答案与尝试记录；18 节课可离线阅读本版本的相关源码。操作说明和范围见[应用内学习与训练](docs/in-app-practice.md)。
+核心课程采用连续五步学习；拓展导读保留适合查阅的概览、实验/导读与练习。外部官方文档仅作为核心课总结末尾的可选阅读。界面历史记录见[Expressive 改造](docs/expressive-modernization.md)和[第四轮专项精修](docs/expressive-fourth-polish.md)。
 
 ## 项目结构
 
 ```text
 app/src/main/java/com/example/androidlab/
 ├── core/ui/theme/       # Compose 色彩与主题
+├── curriculum/          # 五步学习、结构化课程与实验引擎
 ├── data/                # 仓库接口与 Room 实现
 ├── data/local/          # Entity、DAO、RoomDatabase
 ├── demo/                # 可运行实验
@@ -103,9 +88,9 @@ Demo 状态、涉及 API、练习与后续方向记录在 [docs/learning-roadmap
 
 ## 已知限制
 
-- 67 节代码导读需要在独立工程中完成练习；8 个专项节点尚无应用内课程。
+- 拓展专题中的独立工程、服务端或设备任务有对应环境要求；8 个专项节点尚无应用内课程。
 - 登录、云同步和远程服务不在当前版本范围。
-- Room 当前为版本 3，保留 1→2 的笔记迁移，并新增 2→3 训练记录表迁移；迁移与旧数据保留已有设备回归。
+- Room 当前为版本 4，保留 1→2→3→4 迁移链；旧笔记保留，课内笔记可关联课程与源码行。
 - 目前没有为 Release 配置正式签名。
 
 ## 后续计划
