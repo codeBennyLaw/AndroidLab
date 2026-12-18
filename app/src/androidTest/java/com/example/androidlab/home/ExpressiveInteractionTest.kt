@@ -62,7 +62,7 @@ class ExpressiveInteractionTest {
     @Test fun codeWrapChangesLayoutAndCopyPreservesTheExactSource() {
         val code = "val longName = \"a deliberately long line of code to verify native code wrapping at a narrow width\""
         var copied = 0
-        rule.setContent { AndroidLabTheme(dynamicColor = false) { Box(Modifier.width(240.dp)) { CodeBlock(code) { copied++ } } } }
+        rule.setContent { AndroidLabTheme(dynamicColor = false) { Box(Modifier.width(240.dp)) { CodeBlock(code, startLineNumber = 101, highlightedLine = 101) { copied++ } } } }
         val before = rule.onNodeWithTag("code-text").fetchSemanticsNode().boundsInRoot.height
         rule.onNodeWithContentDescription("自动换行").performClick()
         val after = rule.onNodeWithTag("code-text").fetchSemanticsNode().boundsInRoot.height
