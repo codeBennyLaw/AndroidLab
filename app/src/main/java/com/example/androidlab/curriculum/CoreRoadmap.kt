@@ -10,12 +10,11 @@ object CoreRoadmap {
         "platform" to "真机系统能力", "engineering" to "规格与工程验收")
     val stages: List<RoadmapStage> by lazy {
         titles.entries.mapIndexed { index, (id, title) ->
-            val topics = CoreIndex.stageById.filterValues { it == id }.keys.map { lessonId ->
-                RoadmapTopic(lessonId, LessonCatalog.all.first { it.id == lessonId }.title, lessonId)
-            }
             RoadmapStage(id, title, "完成本阶段课程的讲解、手操和验收，再进入综合闯关。",
                 if (index == 0) emptyList() else listOf(titles.keys.elementAt(index - 1)),
-                topics, "https://developer.android.com/courses/android-basics-compose/course")
+                CoreIndex.stageById.filterValues { it == id }.keys.map { lessonId ->
+                    RoadmapTopic(lessonId, LessonCatalog.all.first { it.id == lessonId }.title, lessonId)
+                }, "https://developer.android.com/courses/android-basics-compose/course")
         }
     }
     fun capstoneLessonIds(stage: String): List<String> = CoreIndex.stageById.filterValues { it == stage }.keys.take(4)
