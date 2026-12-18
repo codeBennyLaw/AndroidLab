@@ -256,7 +256,7 @@ fun LessonDetailScreen(
                                         fadeInSpec = LabMotion.effects(motion), placementSpec = LabMotion.effects(motion), fadeOutSpec = LabMotion.effects(motion)))
                                 }
                             }
-                            item(key = "app-source", contentType = "source-reader") { LearningSourcePanel(lesson.id) }
+                            item(key = "app-source", contentType = "source-reader") { LearningSourcePanel(lesson.id) { scope.launch { snackbar.showSnackbar(copiedMessage) } } }
                             lesson.codeExample?.let { example -> item(key = "code", contentType = "code") { CodeExampleSection(example) { scope.launch { snackbar.showSnackbar(copiedMessage) } } } }
                             item(key = "notes", contentType = "bullets") { BulletSection(stringResource(R.string.code_notes), lesson.codeNotes) }
                             item(key = "source", contentType = "source") {
