@@ -194,7 +194,6 @@ fun RoomNotesPanel(noteCount: Int, onAdd: (String) -> Unit) {
         }
     }
     DemoSurface {
-        Text(stringResource(R.string.notes_persistence_note))
         PracticeTextField(
             value = input,
             onValueChange = { input = it },

@@ -22,7 +22,6 @@
     <string name="unmarked_feedback">已取消学习标记</string>
     <string name="undo">撤销</string>
     <string name="learning_progress">我的学习进度</string>
-    <string name="progress_note">进度只统计已有课程的手动学习标记，不代表掌握整个 Android 体系。</string>
     <string name="appearance">外观</string>
     <string name="app_scope">%1$d 个交互实验 · %2$d 节代码导读</string>
     <string name="local_data">本地数据</string>
@@ -31,10 +30,8 @@
     <string name="start_learning">开始学习</string>
     <string name="continue_learning">继续学习</string>
     <string name="lesson_meta">%1$s · %2$d 分钟</string>
-    <string name="roadmap_intro">展开知识树，沿先修建议学习，也可自由探索感兴趣的分支。</string>
     <string name="coverage_title">课程覆盖情况</string>
     <string name="coverage_counts">%1$d 个阶段 · %2$d 个知识节点\n%3$d 节已有课程 · %4$d 个节点待补课程</string>
-    <string name="coverage_note">代码导读需在独立工程练习；待补节点可查看范围与目标。当前课程尚未覆盖全部 Android 技术。</string>
     <string name="next_lesson">下一步建议</string>
     <string name="available_completed">已有课程均已标记，接下来尝试综合项目与专项练习。</string>
     <string name="expand_all">展开全部</string>
@@ -44,7 +41,6 @@
     <string name="stage_counts">已学 %1$d · 已提供 %2$d/%3$d 个节点</string>
     <string name="prerequisite_stages">先修：%1$s</string>
     <string name="official_reference">查看官方资料 ↗</string>
-    <string name="planned_explanation">此节点尚未提供应用内课程。可先依据以下范围自主学习；完成它不会计入已有课程进度。</string>
     <string name="topic_scope">学习范围</string>
     <string name="checkpoint">验收目标</string>
     <string name="overview">概览</string>

@@ -58,7 +58,6 @@ private fun CatalogFilterLab() {
         LessonCatalog.all.filter { (it.title.contains(query.trim(), true) || it.summary.contains(query.trim(), true)) &&
             (!interactive || it.isInteractive) && (!unlearned || it.id !in learned) }
     }
-    Text(resources.getString(R.string.practice_filter_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     PracticeTextField(query, { query = it }, label = resources.getString(R.string.practice_filter_hint), imeAction = androidx.compose.ui.text.input.ImeAction.Search)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         QuickChip(resources.getString(R.string.practice_interactive), interactive) { interactive = !interactive }
@@ -149,7 +148,6 @@ private fun NavigationLab() {
     }
     val scenes = rememberSceneState(decorated, sceneStrategies = emptyList(), onBack = { if (entries.size > 1) entries = entries.dropLast(1) })
     val navigation = rememberNavigationEventState(scenes)
-    Text(resources.getString(R.string.practice_nav_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLowest,
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Column {
@@ -191,7 +189,6 @@ private fun SearchCancellationLab() {
     }
     Text(resources.getString(R.string.practice_search_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     PracticeTextField(query, { query = it }, label = resources.getString(R.string.practice_search_hint), imeAction = androidx.compose.ui.text.input.ImeAction.Search)
-    Text(resources.getString(R.string.practice_search_latest))
     results.take(3).forEach { Text(it) }
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

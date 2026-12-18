@@ -359,7 +359,6 @@ private fun LifecycleDemoPanel(events: List<LifecycleEvent>, onClear: () -> Unit
             ) {
                 Column {
                     Text(stringResource(R.string.recent_callbacks), fontWeight = FontWeight.Bold)
-                    Text(stringResource(R.string.lifecycle_sqlite_note), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 val feedback = rememberToggleHaptic()
                 LabIconButton(Icons.Outlined.DeleteSweep, stringResource(R.string.clear_lifecycle)) { feedback(false); onClear() }
