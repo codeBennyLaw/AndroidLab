@@ -8,10 +8,10 @@ import android.os.OperationCanceledException
 object SqlWorkspace {
     const val DEFAULT_QUERY = "SELECT title, minutes FROM courses WHERE learned = 0 ORDER BY minutes DESC"
     data class Result(val columns: List<String> = emptyList(), val rows: List<List<String>> = emptyList(), val error: String? = null) {
-        fun asText(): String = error ?: buildString {
+        fun asText(rowLimit: Int = 20): String = error ?: buildString {
             appendLine(columns.joinToString(" | "))
             rows.forEach { appendLine(it.joinToString(" | ")) }
-            append("显示 ${rows.size} 行（最多 20 行、8 列）")
+            append("显示 ${rows.size} 行（最多 $rowLimit 行、8 列）")
         }
     }
     val sample = Result(listOf("id", "title", "minutes", "learned", "kind"), listOf(

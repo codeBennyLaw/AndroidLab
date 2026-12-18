@@ -4,6 +4,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -29,6 +33,7 @@ fun LearningEngine(lesson: DeepLesson) {
                 TraceEngine(lesson)
                 if (lesson.mode == "navigation") com.example.androidlab.lesson.ProjectLabPanel("project-navigation")
                 if (lesson.mode == "flow") com.example.androidlab.lesson.FlowCombinePanel()
+                if (lesson.id == "viewmodel-stateflow") com.example.androidlab.lesson.ViewModelLessonPanel()
             }
             "logic" -> if (lesson.mode == "nullable") NullSafetyEngine() else LogicEngine(lesson.input, lesson.program)
             "sql" -> RelationalEngine()
@@ -76,26 +81,36 @@ internal fun LayoutEngine(mode: String) {
     var damping by rememberSaveable { mutableFloatStateOf(.8f) }
     var stiffness by rememberSaveable { mutableFloatStateOf(350f) }
     var centered by rememberSaveable { mutableStateOf(false) }
+    var rowLayout by rememberSaveable { mutableStateOf(true) }
+    var spread by rememberSaveable { mutableStateOf(false) }
+    var measured by remember { mutableStateOf(IntSize.Zero) }
     val position by animateFloatAsState(if (centered) 1f else 0f,
         spring(dampingRatio = damping, stiffness = stiffness), label = "lab-spring")
     val color = MaterialTheme.colorScheme.primaryContainer
-    Text("${size.toInt()} dp / ${with(LocalDensity.current) { size.dp.toPx() }.toInt()} px · $mode")
+    Text("请求 ${size.toInt()} dp · 实测 ${measured.width}×${measured.height} px · $mode")
     Box(Modifier.fillMaxWidth().height(180.dp).border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium),
         contentAlignment = Alignment.Center) {
         Box((if (paddingFirst) Modifier.padding(16.dp).background(color) else Modifier.background(color).padding(16.dp))
-            .size(size.dp).graphicsLayer { translationX = position * 36.dp.toPx(); rotationZ = if (mode == "drawing") position * 25 else 0f }
-            .border(1.dp, MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) { Text("内容") }
+            .size(size.dp).onSizeChanged { measured = it }.graphicsLayer { translationX = position * 36.dp.toPx(); rotationZ = if (mode == "drawing") position * 25 else 0f }
+            .border(1.dp, MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+                if (rowLayout) Row(Modifier.fillMaxSize(), horizontalArrangement = if (spread) Arrangement.SpaceBetween else Arrangement.Center, verticalAlignment = Alignment.CenterVertically) { Text("A"); Text("B") }
+                else Column(Modifier.fillMaxSize(), verticalArrangement = if (spread) Arrangement.SpaceBetween else Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) { Text("A"); Text("B") }
+            }
     }
     Text("尺寸约束"); Slider(size, { size = it }, valueRange = 48f..120f)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(paddingFirst, { paddingFirst = !paddingFirst }, { Text("交换 Modifier") })
         FilterChip(centered, { centered = !centered }, { Text("切换目标") })
     }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(rowLayout, { rowLayout = !rowLayout }, { Text(if (rowLayout) "Row" else "Column") })
+        FilterChip(spread, { spread = !spread }, { Text("SpaceBetween") })
+    }
     if (mode == "motion") {
         Text("阻尼 ${"%.2f".format(damping)}"); Slider(damping, { damping = it }, valueRange = .2f..1f)
         Text("刚度 ${stiffness.toInt()}"); Slider(stiffness, { stiffness = it }, valueRange = 80f..1000f)
     }
-    CodeBlock("Modifier.${if (paddingFirst) "padding(16.dp).background(color)" else "background(color).padding(16.dp)"}\n    .size(${size.toInt()}.dp)\n    .graphicsLayer { translationX = position * 36.dp.toPx() }\n// spring(dampingRatio = $damping, stiffness = $stiffness)")
+    CodeBlock("Modifier.${if (paddingFirst) "padding(16.dp).background(color)" else "background(color).padding(16.dp)"}\n    .size(${size.toInt()}.dp)\n    .graphicsLayer { translationX = position * 36.dp.toPx() }\n${if (rowLayout) "Row(horizontalArrangement" else "Column(verticalArrangement"} = Arrangement.${if (spread) "SpaceBetween" else "Center"}) { Text(\"A\"); Text(\"B\") }\n// spring(dampingRatio = $damping, stiffness = $stiffness)")
     Text("外框是实验视口；色块是 background 的绘制范围。先 padding 时留白在色块外，先 background 时留白也被着色。", style = MaterialTheme.typography.bodySmall)
 }
 
@@ -158,7 +173,7 @@ internal fun RelationalEngine() {
     PracticeTextField(query, { query = it.take(2000) }, "SQL", code = true, singleLine = false)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button({ busy = true; job = scope.launch {
-            try { result = RelationalWorkspace.timed { workspace.execute(query, it).asText() } }
+            try { result = RelationalWorkspace.timed { workspace.execute(query, it).asText(rowLimit = 100) } }
             catch (e: CancellationException) { result = "查询已取消"; throw e }
             catch (e: Exception) { result = e.message ?: "查询失败" }
             finally { busy = false }
@@ -187,8 +202,12 @@ internal fun RecompositionEngine(mode: String) {
 @Composable
 private fun RecompositionProbe(state: androidx.compose.runtime.State<Float>, count: AtomicInteger, defer: Boolean) {
     val eagerValue = if (defer) 0f else state.value
-    SideEffect { count.incrementAndGet() }
-    Surface(Modifier.fillMaxWidth().height(44.dp).graphicsLayer { translationX = if (defer) state.value else eagerValue },
+    val flash = remember { androidx.compose.animation.core.Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val outline = MaterialTheme.colorScheme.primary
+    SideEffect { count.incrementAndGet(); scope.launch { flash.snapTo(1f); flash.animateTo(0f, androidx.compose.animation.core.tween(180)) } }
+    Surface(Modifier.fillMaxWidth().height(44.dp).graphicsLayer { translationX = if (defer) state.value else eagerValue }
+        .drawWithContent { drawContent(); drawRect(outline.copy(alpha = flash.value), style = Stroke(2.dp.toPx())) },
         shape = RoundedCornerShape(12.dp), color = if (defer) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.secondaryContainer) {
         Box(contentAlignment = Alignment.Center) { Text(if (defer) "延后到图层读取" else "在组合中读取") }
     }
