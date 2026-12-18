@@ -134,7 +134,7 @@ fun LessonDetailScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                LargeTopAppBar(scrollBehavior = scroll,
+                LargeTopAppBar(modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 4.dp), scrollBehavior = scroll,
                     navigationIcon = { if (showBack) LabIconButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back), onClick = onBack) },
                     title = { Text(lesson.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     actions = {
