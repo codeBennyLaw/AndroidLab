@@ -1,0 +1,151 @@
+{
+  "id": "saf-files-sharing",
+  "stage": "platform",
+  "engine": "system",
+  "mode": "files",
+  "why": "学习笔记要导出再读回，不应索要整个存储空间权限。SAF 让用户选择文档目标，通过 ContentResolver 访问并关闭流。",
+  "mechanism": [
+    {
+      "title": "用户选择文档",
+      "detail": "前提：学习笔记要导出再读回，不应索要整个存储空间权限。SAF 让用户选择文档目标，通过 ContentResolver 访问并关闭流。 在“用户选择文档”先确认输入与当前环境，而不是直接尝试修改最后一行。",
+      "state": "1. 用户选择文档 → 检查输入与前提"
+    },
+    {
+      "title": "获得 content URI",
+      "detail": "关键决策：content URI 不是文件系统路径；处理取消、读写失败和大小上限，并把文件 I/O 放到 IO 调度器。 当前应执行“获得 content URI”。",
+      "state": "2. 获得 content URI → content URI 不是文件系统路径；处理取消、读写失败和大小上限，并把文件 I/O 放到 IO 调度器。"
+    },
+    {
+      "title": "后台打开并关闭流",
+      "detail": "沿“后台打开并关闭流”检查中间结果。对比反例 File(uri.path!!).readText() 与推荐写法 resolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }，确认数据、资源或页面身份在哪一步变化。",
+      "state": "3. 后台打开并关闭流 → resolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }"
+    },
+    {
+      "title": "更新 UI 结果",
+      "detail": "验收“更新 UI 结果”：回到实验修改边界条件，再用本课闯关检查结果。系统文档 URI 通过 ContentResolver 访问，真实文件读写放在 IO 调度器。",
+      "state": "4. 更新 UI 结果 → 观察输出并验证边界"
+    }
+  ],
+  "wrong": "File(uri.path!!).readText()",
+  "right": "resolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }",
+  "consequence": "content URI 不是文件系统路径；处理取消、读写失败和大小上限，并把文件 I/O 放到 IO 调度器。",
+  "code": [
+    "private fun DocumentSandbox() {",
+    "    val context = LocalContext.current",
+    "    val scope = rememberCoroutineScope()",
+    "    var text by rememberSaveable { mutableStateOf(\"AndroidLab 学习笔记\\n今天观察了系统选择器。\") }",
+    "    var message by rememberSaveable { mutableStateOf(\"系统选择器由当前设备提供，取消不会更改笔记。\") }",
+    "    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(\"text/plain\")) { uri ->",
+    "        if (uri != null) scope.launch {",
+    "            message = withContext(Dispatchers.IO) { runCatching {",
+    "                requireNotNull(context.contentResolver.openOutputStream(uri)).bufferedWriter().use { it.write(text) }",
+    "                \"已导出到 $uri\"",
+    "            }.getOrElse { \"导出失败：${it.message}\" } }",
+    "        }",
+    "    }",
+    "    val read = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->",
+    "        if (uri != null) scope.launch {",
+    "            val loaded = withContext(Dispatchers.IO) { runCatching {",
+    "                requireNotNull(context.contentResolver.openInputStream(uri)).bufferedReader().use { reader ->",
+    "                    val chars = CharArray(16001); val count = reader.read(chars)",
+    "                    require(count <= 16000) { \"请选择 16000 字以内的文本\" }",
+    "                    if (count < 0) \"\" else String(chars, 0, count)",
+    "                }",
+    "            } }",
+    "            loaded.onSuccess { text = it; message = \"已读回所选文本\" }.onFailure { message = \"读取失败：${it.message}\" }",
+    "        }",
+    "    }",
+    "    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->",
+    "        message = if (uri == null) \"选图已取消\" else \"已获得用户所选图片的 URI：$uri；未请求相册全量访问权限。\"",
+    "    }",
+    "    PracticeTextField(text, { text = it.take(16000) }, \"可导出笔记\", singleLine = false)",
+    "    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {"
+  ],
+  "annotations": {
+    "1": "系统文档 URI 通过 ContentResolver 访问，真实文件读写放在 IO 调度器。"
+  },
+  "debugging": [
+    {
+      "symptom": "学习笔记要导出再读回，不应索要整个存储空间权限",
+      "clue": "先复现反例，再逐步观察：用户选择文档 → 获得 content URI → 后台打开并关闭流 → 更新 UI 结果",
+      "cause": "content URI 不是文件系统路径；处理取消、读写失败和大小上限，并把文件 I/O 放到 IO 调度器。",
+      "fix": "resolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }"
+    },
+    {
+      "symptom": "系统选择器取消、设备无传感器或 Insets 为零",
+      "clue": "读取实际设备能力与返回值，不把取消当作崩溃",
+      "cause": "假设所有设备都有同一能力或每次操作都返回非空",
+      "fix": "以真实能力为依据呈现状态，按生命周期释放监听和流"
+    }
+  ],
+  "source": {
+    "filePath": "curriculum/DeviceEngine.kt",
+    "symbolName": "private fun DocumentSandbox",
+    "startLine": 82,
+    "endLine": 111,
+    "annotations": {
+      "82": "系统文档 URI 通过 ContentResolver 访问，真实文件读写放在 IO 调度器。"
+    }
+  },
+  "challenges": [
+    {
+      "id": "deep-bug",
+      "kind": "bug",
+      "prompt": "点出错误语句所在行，再选择能满足本课需求的补丁。",
+      "code": "// 当前页面的相关处理片段\n// 前提：调用者已提供本课需要的数据与作用域\nval phase = \"handling\"\nFile(uri.path!!).readText()\n// 后续界面或状态观察依赖上面的处理结果\nval completedPhase = \"observing\"\n// 将处理结果交给对应 UI / 查询观察者\n// 现在找出与本课需求冲突的那一行",
+      "options": [
+        "删除相关逻辑，忽略这一状态",
+        "File(uri.path!!).readText()",
+        "resolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }"
+      ],
+      "answer": "4:2",
+      "explanation": "content URI 不是文件系统路径；处理取消、读写失败和大小上限，并把文件 I/O 放到 IO 调度器。"
+    },
+    {
+      "id": "deep-assembly",
+      "kind": "assembly",
+      "prompt": "把代码积木拼成符合依赖与作用域的实现；省略的 import 与调用方由课程上下文提供。",
+      "options": [
+        "    Button({ picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text(\"选图\") }",
+        "@Composable fun PhotoButton() {",
+        "}",
+        "    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> println(uri) }"
+      ],
+      "answer": "1,3,0,2",
+      "explanation": "用户选择文档 → 获得 content URI → 后台打开并关闭流 → 更新 UI 结果。content URI 不是文件系统路径；处理取消、读写失败和大小上限，并把文件 I/O 放到 IO 调度器。"
+    },
+    {
+      "id": "deep-trace",
+      "kind": "trace",
+      "prompt": "推演本课正常路径：先处理输入，再完成边界与结果。",
+      "options": [
+        "更新 UI 结果",
+        "后台打开并关闭流",
+        "获得 content URI",
+        "用户选择文档"
+      ],
+      "answer": "3,2,1,0",
+      "explanation": "每一步以之前建立的条件为前提。用户选择文档 → 获得 content URI → 后台打开并关闭流 → 更新 UI 结果"
+    },
+    {
+      "id": "deep-decision",
+      "kind": "decision",
+      "prompt": "学习笔记要导出再读回，不应索要整个存储空间权限。SAF 让用户选择文档目标，通过 ContentResolver 访问并关闭流。\n应采用哪种方案？",
+      "options": [
+        "删除相关逻辑，忽略这一状态",
+        "File(uri.path!!).readText()",
+        "resolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }"
+      ],
+      "answer": "2",
+      "explanation": "content URI 不是文件系统路径；处理取消、读写失败和大小上限，并把文件 I/O 放到 IO 调度器。"
+    }
+  ],
+  "takeaway": [
+    "content URI 不是文件系统路径；处理取消、读写失败和大小上限，并把文件 I/O 放到 IO 调度器。",
+    "用户选择文档 → 获得 content URI → 后台打开并关闭流 → 更新 UI 结果",
+    "系统文档 URI 通过 ContentResolver 访问，真实文件读写放在 IO 调度器。"
+  ],
+  "input": "59,60,90",
+  "program": "filter >= 60 | map * 2",
+  "reading": "https://developer.android.com/courses/android-basics-compose/course"
+}

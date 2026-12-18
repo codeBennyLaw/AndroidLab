@@ -1,0 +1,151 @@
+{
+  "id": "android15-edge-to-edge",
+  "stage": "platform",
+  "engine": "system",
+  "mode": "insets",
+  "why": "开启边到边后按钮被导航栏或键盘挡住。系统栏透明并不意味着内容自动安全；对照设备真实 Insets，区分视觉透底与交互避让。",
+  "mechanism": [
+    {
+      "title": "系统派发 Insets",
+      "detail": "前提：开启边到边后按钮被导航栏或键盘挡住。系统栏透明并不意味着内容自动安全；对照设备真实 Insets，区分视觉透底与交互避让。 在“系统派发 Insets”先确认输入与当前环境，而不是直接尝试修改最后一行。",
+      "state": "1. 系统派发 Insets → 检查输入与前提"
+    },
+    {
+      "title": "换算 px 与 dp",
+      "detail": "关键决策：Insets 是窗口当前状态；键盘、刘海、导航方式和横屏都会改变它。避免父子重复应用同一留白。 当前应执行“换算 px 与 dp”。",
+      "state": "2. 换算 px 与 dp → Insets 是窗口当前状态；键盘、刘海、导航方式和横屏都会改变它。避免父子重复应用同一留白。"
+    },
+    {
+      "title": "给交互区应用留白",
+      "detail": "沿“给交互区应用留白”检查中间结果。对比反例 Column(Modifier.fillMaxSize()) { BottomButton() } 与推荐写法 Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) { BottomButton() }，确认数据、资源或页面身份在哪一步变化。",
+      "state": "3. 给交互区应用留白 → Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) { BottomButton() }"
+    },
+    {
+      "title": "消费已处理 Insets",
+      "detail": "验收“消费已处理 Insets”：回到实验修改边界条件，再用本课闯关检查结果。Insets 来自当前窗口，px 按当前 density 换算；系统选择器使用 Activity Result。",
+      "state": "4. 消费已处理 Insets → 观察输出并验证边界"
+    }
+  ],
+  "wrong": "Column(Modifier.fillMaxSize()) { BottomButton() }",
+  "right": "Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) { BottomButton() }",
+  "consequence": "Insets 是窗口当前状态；键盘、刘海、导航方式和横屏都会改变它。避免父子重复应用同一留白。",
+  "code": [
+    "internal fun DeviceEngine(mode: String) {",
+    "    val density = LocalDensity.current",
+    "    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {",
+    "        Text(\"当前设备 · 真实 Android API\", style = MaterialTheme.typography.labelLarge)",
+    "        listOf(\"statusBars\" to WindowInsets.statusBars, \"navigationBars\" to WindowInsets.navigationBars,",
+    "            \"displayCutout\" to WindowInsets.displayCutout, \"ime\" to WindowInsets.ime).forEach { (name, inset) ->",
+    "            val top = inset.getTop(density); val bottom = inset.getBottom(density)",
+    "            Text(\"$name：上 $top px / ${with(density) { top.toDp() }}，下 $bottom px / ${with(density) { bottom.toDp() }}\", style = MaterialTheme.typography.bodySmall)",
+    "        }",
+    "        when (mode) {",
+    "            \"files\", \"photo\" -> DocumentSandbox()",
+    "            \"sensors\" -> SensorSandbox()",
+    "            \"touch\" -> TouchSandbox()",
+    "            \"notification\" -> com.example.androidlab.lesson.NotificationLessonPanel()",
+    "            \"lifecycle\" -> {",
+    "                val activity = androidx.activity.compose.LocalActivity.current",
+    "                Button({ activity?.recreate() }) { Text(\"重建本页 Activity\") }",
+    "                Text(\"观察学习步骤、草稿及返回栈的保存；真实回调可在生命周期课程旧实验日志中查看。\")",
+    "            }",
+    "            else -> EnvironmentSandbox()",
+    "        }",
+    "    }",
+    "}",
+    "",
+    "@Composable",
+    "private fun EnvironmentSandbox() {",
+    "    var rtl by rememberSaveable { mutableStateOf(false) }",
+    "    var large by rememberSaveable { mutableStateOf(false) }",
+    "    var avoid by rememberSaveable { mutableStateOf(true) }",
+    "    val density = LocalDensity.current"
+  ],
+  "annotations": {
+    "1": "Insets 来自当前窗口，px 按当前 density 换算；系统选择器使用 Activity Result。"
+  },
+  "debugging": [
+    {
+      "symptom": "开启边到边后按钮被导航栏或键盘挡住",
+      "clue": "先复现反例，再逐步观察：系统派发 Insets → 换算 px 与 dp → 给交互区应用留白 → 消费已处理 Insets",
+      "cause": "Insets 是窗口当前状态；键盘、刘海、导航方式和横屏都会改变它。避免父子重复应用同一留白。",
+      "fix": "Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) { BottomButton() }"
+    },
+    {
+      "symptom": "系统选择器取消、设备无传感器或 Insets 为零",
+      "clue": "读取实际设备能力与返回值，不把取消当作崩溃",
+      "cause": "假设所有设备都有同一能力或每次操作都返回非空",
+      "fix": "以真实能力为依据呈现状态，按生命周期释放监听和流"
+    }
+  ],
+  "source": {
+    "filePath": "curriculum/DeviceEngine.kt",
+    "symbolName": "internal fun DeviceEngine",
+    "startLine": 32,
+    "endLine": 61,
+    "annotations": {
+      "32": "Insets 来自当前窗口，px 按当前 density 换算；系统选择器使用 Activity Result。"
+    }
+  },
+  "challenges": [
+    {
+      "id": "deep-bug",
+      "kind": "bug",
+      "prompt": "点出错误语句所在行，再选择能满足本课需求的补丁。",
+      "code": "// 当前页面的相关处理片段\n// 前提：调用者已提供本课需要的数据与作用域\nval phase = \"handling\"\nColumn(Modifier.fillMaxSize()) { BottomButton() }\n// 后续界面或状态观察依赖上面的处理结果\nval completedPhase = \"observing\"\n// 将处理结果交给对应 UI / 查询观察者\n// 现在找出与本课需求冲突的那一行",
+      "options": [
+        "删除相关逻辑，忽略这一状态",
+        "Column(Modifier.fillMaxSize()) { BottomButton() }",
+        "Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) { BottomButton() }"
+      ],
+      "answer": "4:2",
+      "explanation": "Insets 是窗口当前状态；键盘、刘海、导航方式和横屏都会改变它。避免父子重复应用同一留白。"
+    },
+    {
+      "id": "deep-assembly",
+      "kind": "assembly",
+      "prompt": "把代码积木拼成符合依赖与作用域的实现；省略的 import 与调用方由课程上下文提供。",
+      "options": [
+        "    Button({ picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text(\"选图\") }",
+        "@Composable fun PhotoButton() {",
+        "}",
+        "    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> println(uri) }"
+      ],
+      "answer": "1,3,0,2",
+      "explanation": "系统派发 Insets → 换算 px 与 dp → 给交互区应用留白 → 消费已处理 Insets。Insets 是窗口当前状态；键盘、刘海、导航方式和横屏都会改变它。避免父子重复应用同一留白。"
+    },
+    {
+      "id": "deep-trace",
+      "kind": "trace",
+      "prompt": "推演本课正常路径：先处理输入，再完成边界与结果。",
+      "options": [
+        "消费已处理 Insets",
+        "给交互区应用留白",
+        "换算 px 与 dp",
+        "系统派发 Insets"
+      ],
+      "answer": "3,2,1,0",
+      "explanation": "每一步以之前建立的条件为前提。系统派发 Insets → 换算 px 与 dp → 给交互区应用留白 → 消费已处理 Insets"
+    },
+    {
+      "id": "deep-decision",
+      "kind": "decision",
+      "prompt": "开启边到边后按钮被导航栏或键盘挡住。系统栏透明并不意味着内容自动安全；对照设备真实 Insets，区分视觉透底与交互避让。\n应采用哪种方案？",
+      "options": [
+        "删除相关逻辑，忽略这一状态",
+        "Column(Modifier.fillMaxSize()) { BottomButton() }",
+        "Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) { BottomButton() }"
+      ],
+      "answer": "2",
+      "explanation": "Insets 是窗口当前状态；键盘、刘海、导航方式和横屏都会改变它。避免父子重复应用同一留白。"
+    }
+  ],
+  "takeaway": [
+    "Insets 是窗口当前状态；键盘、刘海、导航方式和横屏都会改变它。避免父子重复应用同一留白。",
+    "系统派发 Insets → 换算 px 与 dp → 给交互区应用留白 → 消费已处理 Insets",
+    "Insets 来自当前窗口，px 按当前 density 换算；系统选择器使用 Activity Result。"
+  ],
+  "input": "59,60,90",
+  "program": "filter >= 60 | map * 2",
+  "reading": "https://developer.android.com/courses/android-basics-compose/course"
+}

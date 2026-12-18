@@ -1,0 +1,151 @@
+{
+  "id": "location-sensors",
+  "stage": "platform",
+  "engine": "system",
+  "mode": "sensors",
+  "why": "传感器波形在退到后台后仍持续刷新，浪费电量。监听注册与注销必须对称，跟随可见生命周期；模拟器或设备缺传感器也要正确显示。",
+  "mechanism": [
+    {
+      "title": "检查传感器是否存在",
+      "detail": "前提：传感器波形在退到后台后仍持续刷新，浪费电量。监听注册与注销必须对称，跟随可见生命周期；模拟器或设备缺传感器也要正确显示。 在“检查传感器是否存在”先确认输入与当前环境，而不是直接尝试修改最后一行。",
+      "state": "1. 检查传感器是否存在 → 检查输入与前提"
+    },
+    {
+      "title": "STARTED 注册监听",
+      "detail": "关键决策：注册成功后要在离开可见生命周期时注销；callbackFlow 配合生命周期收集把资源所有权绑定到观察者。 当前应执行“STARTED 注册监听”。",
+      "state": "2. STARTED 注册监听 → 注册成功后要在离开可见生命周期时注销；callbackFlow 配合生命周期收集把资源所有权绑定到观察者。"
+    },
+    {
+      "title": "接收物理读数",
+      "detail": "沿“接收物理读数”检查中间结果。对比反例 manager.registerListener(listener, sensor, rate) 与推荐写法 awaitClose { manager.unregisterListener(listener) }，确认数据、资源或页面身份在哪一步变化。",
+      "state": "3. 接收物理读数 → awaitClose { manager.unregisterListener(listener) }"
+    },
+    {
+      "title": "停止收集注销监听",
+      "detail": "验收“停止收集注销监听”：回到实验修改边界条件，再用本课闯关检查结果。callbackFlow 在开始收集时注册，awaitClose 注销；生命周期控制上游收集。",
+      "state": "4. 停止收集注销监听 → 观察输出并验证边界"
+    }
+  ],
+  "wrong": "manager.registerListener(listener, sensor, rate)",
+  "right": "awaitClose { manager.unregisterListener(listener) }",
+  "consequence": "注册成功后要在离开可见生命周期时注销；callbackFlow 配合生命周期收集把资源所有权绑定到观察者。",
+  "code": [
+    "private fun SensorSandbox() {",
+    "    val context = LocalContext.current",
+    "    val lifecycle = LocalLifecycleOwner.current.lifecycle",
+    "    val readings = remember(context, lifecycle) {",
+    "        callbackFlow {",
+    "            val manager = context.getSystemService(SensorManager::class.java)",
+    "            val sensor = manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)",
+    "            if (sensor == null) { trySend(\"当前设备没有加速度传感器\"); close(); return@callbackFlow }",
+    "            val listener = object : SensorEventListener {",
+    "                override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit",
+    "                override fun onSensorChanged(event: SensorEvent) {",
+    "                    trySend(event.values.take(3).joinToString(prefix = \"加速度 m/s²：\") { \"%.2f\".format(it) })",
+    "                }",
+    "            }",
+    "            manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)",
+    "            awaitClose { manager.unregisterListener(listener) }",
+    "        }.flowWithLifecycle(lifecycle, Lifecycle.State.STARTED)",
+    "    }",
+    "    val result by readings.collectAsStateWithLifecycle(initialValue = \"等待传感器；页面进入后台时注销监听\")",
+    "    Text(result)",
+    "}",
+    "",
+    "@Composable",
+    "private fun TouchSandbox() {",
+    "    var log by remember { mutableStateOf(listOf<String>()) }",
+    "    var intercept by rememberSaveable { mutableStateOf(false) }",
+    "    FilterChip(intercept, { intercept = !intercept }, { Text(\"父容器拦截 MOVE\") })",
+    "    AndroidView(factory = { context -> TouchGroup(context) { entry -> log = (log + entry).takeLast(16) } },",
+    "        update = { it.interceptMoves = intercept }, modifier = Modifier.fillMaxWidth().height(140.dp))",
+    "    CodeBlock(log.joinToString(\"\\n\").ifEmpty { \"在上方 View 区域按下并滑动，观察真实父子分发。\" })"
+  ],
+  "annotations": {
+    "1": "callbackFlow 在开始收集时注册，awaitClose 注销；生命周期控制上游收集。"
+  },
+  "debugging": [
+    {
+      "symptom": "传感器波形在退到后台后仍持续刷新，浪费电量",
+      "clue": "先复现反例，再逐步观察：检查传感器是否存在 → STARTED 注册监听 → 接收物理读数 → 停止收集注销监听",
+      "cause": "注册成功后要在离开可见生命周期时注销；callbackFlow 配合生命周期收集把资源所有权绑定到观察者。",
+      "fix": "awaitClose { manager.unregisterListener(listener) }"
+    },
+    {
+      "symptom": "系统选择器取消、设备无传感器或 Insets 为零",
+      "clue": "读取实际设备能力与返回值，不把取消当作崩溃",
+      "cause": "假设所有设备都有同一能力或每次操作都返回非空",
+      "fix": "以真实能力为依据呈现状态，按生命周期释放监听和流"
+    }
+  ],
+  "source": {
+    "filePath": "curriculum/DeviceEngine.kt",
+    "symbolName": "private fun SensorSandbox",
+    "startLine": 120,
+    "endLine": 149,
+    "annotations": {
+      "120": "callbackFlow 在开始收集时注册，awaitClose 注销；生命周期控制上游收集。"
+    }
+  },
+  "challenges": [
+    {
+      "id": "deep-bug",
+      "kind": "bug",
+      "prompt": "点出错误语句所在行，再选择能满足本课需求的补丁。",
+      "code": "// 当前页面的相关处理片段\n// 前提：调用者已提供本课需要的数据与作用域\nval phase = \"handling\"\nmanager.registerListener(listener, sensor, rate)\n// 后续界面或状态观察依赖上面的处理结果\nval completedPhase = \"observing\"\n// 将处理结果交给对应 UI / 查询观察者\n// 现在找出与本课需求冲突的那一行",
+      "options": [
+        "manager.registerListener(listener, sensor, rate)",
+        "awaitClose { manager.unregisterListener(listener) }",
+        "删除相关逻辑，忽略这一状态"
+      ],
+      "answer": "4:1",
+      "explanation": "注册成功后要在离开可见生命周期时注销；callbackFlow 配合生命周期收集把资源所有权绑定到观察者。"
+    },
+    {
+      "id": "deep-assembly",
+      "kind": "assembly",
+      "prompt": "把代码积木拼成符合依赖与作用域的实现；省略的 import 与调用方由课程上下文提供。",
+      "options": [
+        "    awaitClose { manager.unregisterListener(listener) }",
+        "val readings = callbackFlow {",
+        "}.flowWithLifecycle(lifecycle, Lifecycle.State.STARTED)",
+        "    manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)"
+      ],
+      "answer": "1,3,0,2",
+      "explanation": "检查传感器是否存在 → STARTED 注册监听 → 接收物理读数 → 停止收集注销监听。注册成功后要在离开可见生命周期时注销；callbackFlow 配合生命周期收集把资源所有权绑定到观察者。"
+    },
+    {
+      "id": "deep-trace",
+      "kind": "trace",
+      "prompt": "推演本课正常路径：先处理输入，再完成边界与结果。",
+      "options": [
+        "停止收集注销监听",
+        "接收物理读数",
+        "STARTED 注册监听",
+        "检查传感器是否存在"
+      ],
+      "answer": "3,2,1,0",
+      "explanation": "每一步以之前建立的条件为前提。检查传感器是否存在 → STARTED 注册监听 → 接收物理读数 → 停止收集注销监听"
+    },
+    {
+      "id": "deep-decision",
+      "kind": "decision",
+      "prompt": "传感器波形在退到后台后仍持续刷新，浪费电量。监听注册与注销必须对称，跟随可见生命周期；模拟器或设备缺传感器也要正确显示。\n应采用哪种方案？",
+      "options": [
+        "manager.registerListener(listener, sensor, rate)",
+        "awaitClose { manager.unregisterListener(listener) }",
+        "删除相关逻辑，忽略这一状态"
+      ],
+      "answer": "1",
+      "explanation": "注册成功后要在离开可见生命周期时注销；callbackFlow 配合生命周期收集把资源所有权绑定到观察者。"
+    }
+  ],
+  "takeaway": [
+    "注册成功后要在离开可见生命周期时注销；callbackFlow 配合生命周期收集把资源所有权绑定到观察者。",
+    "检查传感器是否存在 → STARTED 注册监听 → 接收物理读数 → 停止收集注销监听",
+    "callbackFlow 在开始收集时注册，awaitClose 注销；生命周期控制上游收集。"
+  ],
+  "input": "59,60,90",
+  "program": "filter >= 60 | map * 2",
+  "reading": "https://developer.android.com/courses/android-basics-compose/course"
+}
