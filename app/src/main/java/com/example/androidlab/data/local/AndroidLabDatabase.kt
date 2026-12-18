@@ -15,7 +15,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         LabNoteEntity::class,
         TrainingAttempt::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class AndroidLabDatabase : RoomDatabase() {
@@ -30,7 +30,15 @@ abstract class AndroidLabDatabase : RoomDatabase() {
             context,
             AndroidLabDatabase::class.java,
             name,
-        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
+
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE lab_notes ADD COLUMN lessonId TEXT")
+                db.execSQL("ALTER TABLE lab_notes ADD COLUMN sourcePath TEXT")
+                db.execSQL("ALTER TABLE lab_notes ADD COLUMN sourceLine INTEGER")
+            }
+        }
 
         val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {

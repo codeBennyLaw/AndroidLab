@@ -26,6 +26,9 @@ data class LabNote(
     val id: Long,
     val text: String,
     val createdAt: Long,
+    val lessonId: String? = null,
+    val sourcePath: String? = null,
+    val sourceLine: Int? = null,
 )
 
 data class AppSnapshot(val themeMode: ThemeMode, val dynamicColor: Boolean, val progress: Map<String, Boolean>)
@@ -41,6 +44,9 @@ interface LearningRepository {
     suspend fun recordLifecycleEvent(eventName: String)
     suspend fun clearLifecycleEvents()
     suspend fun addLabNote(text: String)
+    suspend fun addLearningNote(text: String, lessonId: String, sourcePath: String? = null, sourceLine: Int? = null) {
+        addLabNote(text)
+    }
     suspend fun deleteLabNote(id: Long)
     suspend fun setThemeMode(mode: ThemeMode)
     suspend fun setDynamicColor(enabled: Boolean)
@@ -62,7 +68,7 @@ class RoomLearningRepository(
     }
 
     override val labNotes: Flow<List<LabNote>> = labNoteDao.observeAll().map { items ->
-        items.map { LabNote(id = it.id, text = it.text, createdAt = it.createdAt) }
+        items.map { LabNote(it.id, it.text, it.createdAt, it.lessonId, it.sourcePath, it.sourceLine) }
     }
 
     override val themeMode: Flow<ThemeMode> = settingsDao.observe(THEME_KEY).map { setting ->
@@ -100,6 +106,11 @@ class RoomLearningRepository(
 
     override suspend fun addLabNote(text: String) {
         labNoteDao.insert(LabNoteEntity(text = text, createdAt = System.currentTimeMillis()))
+    }
+
+    override suspend fun addLearningNote(text: String, lessonId: String, sourcePath: String?, sourceLine: Int?) {
+        labNoteDao.insert(LabNoteEntity(text = text, createdAt = System.currentTimeMillis(),
+            lessonId = lessonId, sourcePath = sourcePath, sourceLine = sourceLine))
     }
 
     override suspend fun deleteLabNote(id: Long) {
