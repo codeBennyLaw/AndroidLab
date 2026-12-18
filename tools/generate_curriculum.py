@@ -86,6 +86,7 @@ OVERRIDES = {
     'kotlin-functions-dsl': ('curriculum/KotlinWorkshop.kt', 'fun <T> firstMatch', '高阶函数接受谓词，遍历过程复用而条件由调用方提供。'),
     'kotlin-testing-design': ('curriculum/KotlinWorkshop.kt', 'fun passedScores', '输入与阈值显式传参，函数不读取全局状态，便于为边界建立独立断言。'),
     'java-interop': ('curriculum/DeviceEngine.kt', 'val sensor = manager.getDefaultSensor', 'Android Java API 可能返回 null；先建立可空边界并判空，再注册依赖这个对象的监听。'),
+    'accessibility-i18n': ('curriculum/SemanticsLab.kt', 'internal fun SemanticsViewport', '独立 ComposeView 中读取真实节点，合并策略影响语义层级；布局、触摸边界与可读标签分别观察。'),
     'coroutine-cancellation': ('lesson/LessonDemoPanels.kt', 'fun CoroutineCancellationPanel', '真实实验启动和取消 Job，挂起等待不会阻塞 UI 线程，任务结束时清理运行状态。'),
     'project-search': ('lesson/ProjectLabPanels.kt', 'private fun SearchCancellationLab', '查询作为 LaunchedEffect 的键，更新后取消旧延迟任务；日志区分正常完成与清理。'),
     'viewmodel-stateflow': ('home/HomeViewModel.kt', 'val learnedLessonIds', 'Flow 映射后按相等性去重，stateIn 将持久状态暴露给界面；初值来自启动快照。'),
@@ -114,6 +115,110 @@ ENGINE_BOUNDARY = {
     'sql': ('看起来正确的查询换一组数据就失败', '检查结果粒度、重复行、空结果与 HAVING 条件', '把固定样例的输出硬编码成答案，或误解 JOIN 放大行数', '在三组关系数据上比较结果集，保留等价 SQL 的自由写法'),
     'system': ('系统选择器取消、设备无传感器或 Insets 为零', '读取实际设备能力与返回值，不把取消当作崩溃', '假设所有设备都有同一能力或每次操作都返回非空', '以真实能力为依据呈现状态，按生命周期释放监听和流'),
     'fault': ('重试让失败请求持续堆积', '阅读时间轴中的请求编号、等待时间与取消记录', '没有重试预算、幂等身份或取消边界', '限制重试次数，按指数退避并让新代次或页面退出取消旧任务'),
+}
+
+BUG_EXAMPLES = {
+    'kotlin-basics': ('''fun passed(input: List<Int>): List<Int> {
+    val snapshot = input.toList()
+    val limit = 60
+    val selected = snapshot.map { it >= limit }
+    val doubled = selected.map { it * 2 }
+    check(snapshot == input)
+    return doubled
+}''', '    val selected = snapshot.filter { it >= limit }', 4),
+    'kotlin-null-safety': ('''fun displayName(input: String?): String {
+    val raw = input
+    val normalized = raw?.trim()
+    val display = normalized ?: "同学"
+    check(display.isNotBlank())
+    return display
+}
+val example = displayName("   ")''', '    val display = normalized?.takeIf { it.isNotEmpty() } ?: "同学"', 4),
+    'compose-basics': ('''@Composable fun Tile() {
+    val color = MaterialTheme.colorScheme.primaryContainer
+    // 需求：背景覆盖 16dp 内边距。
+    val style = Modifier.padding(16.dp).background(color)
+    Box(style) {
+        Text("课程")
+    }
+}''', '    val style = Modifier.background(color).padding(16.dp)', 4),
+    'compose-state-effects': ('''@Composable fun Counter() {
+    val label = "练习次数"
+    // 点击后应触发重组，重新组合时保留当前值。
+    var count = 0
+    Button(onClick = { count++ }) {
+        Text("$label $count")
+    }
+}''', '    var count by remember { mutableIntStateOf(0) }', 4),
+    'compose-layout-phases': ('''@Composable fun Moving(offset: State<Float>) {
+    val size = 48.dp
+    // 只移动图层，不让位移的每帧变化使组合失效。
+    val motion = Modifier.graphicsLayer(translationX = offset.value)
+    Box(Modifier.size(size).then(motion)) {
+        Text("A")
+    }
+}''', '    val motion = Modifier.graphicsLayer { translationX = offset.value }', 4),
+    'viewmodel-stateflow': ('''data class CounterUi(var count: Int)
+class CounterModel : ViewModel() {
+    val state = MutableStateFlow(CounterUi(0))
+    fun increment() { state.value.count++ }
+    fun reset() {
+        state.value = CounterUi(0)
+    }
+}''', '    fun increment() { state.value = state.value.copy(count = state.value.count + 1) }', 4),
+    'flow-operators': ('''suspend fun observe(queries: Flow<String>) {
+    var rows = emptyList<String>()
+    // 新查询应取消前一个仍在运行的 action。
+    queries.collect { query ->
+        delay(350)
+        rows = search(query)
+        render(rows)
+    }
+}''', '    queries.collectLatest { query ->', 4),
+    'sql-fundamentals': ('''SELECT s.title, COUNT(*) AS pending
+FROM stages s
+JOIN courses c ON c.stage_id = s.id
+WHERE c.learned = 1
+GROUP BY s.id, s.title
+HAVING COUNT(*) >= 2
+ORDER BY s.title
+-- 目标：统计每阶段的未学课程，只保留至少两门的阶段。''', 'WHERE c.learned = 0', 4),
+    'project-room': ('''@Dao abstract class AttemptsDao {
+    @Query("SELECT * FROM training_attempts WHERE lessonId=:lesson AND exerciseId=:question")
+    abstract suspend fun find(lesson: String, question: String): TrainingAttempt?
+    @Suppress("unused")
+    open suspend fun record(lesson: String, question: String) {
+        val old = find(lesson, question)
+        upsert(nextAttempt(old))
+    }
+    @Upsert abstract suspend fun upsert(value: TrainingAttempt)
+}''', '    @Transaction', 4),
+    'networking-offline-first': ('''fun display(status: Int, cache: String?): Ui {
+    return when (status) {
+        200 -> Ui(body = "新目录", syncError = null)
+        500 -> Ui(body = null, syncError = "服务失败")
+        else -> Ui(body = cache, syncError = "同步失败")
+    }
+}
+// Ui 的 body 表示可用内容，syncError 表示本次同步状态。''', '        500 -> Ui(body = cache, syncError = "服务失败")', 4),
+    'activity-lifecycle': ('''class DraftModel(private val save: (String) -> Unit) {
+    var draft = ""
+    fun onEdit(text: String) {
+        draft = text
+    }
+    fun onActivityDestroyed() { save(draft) }
+}
+// 需求：进程终止前不保证收到 onActivityDestroyed。''', '        draft = text; save(text)', 4),
+    'predictive-back-navigation': ('''PredictiveBackHandler(enabled = stack.size > 1) { events ->
+    try {
+        // 消费跟手进度，取消时必须保留返回栈。
+        events.collect { stack.removeLast() }
+        stack.removeLast()
+    } catch (e: CancellationException) {
+        restoreTransform()
+        throw e
+    }
+}''', '        events.collect { event -> updateTransform(event.progress) }', 4),
 }
 
 ASSEMBLY = {
@@ -252,10 +357,16 @@ def main():
         details = DEEP_DETAILS.get(ident, details)
         mechanism = [dict(title=name, detail=detail, state=f'{i+1}. {name} → '+('检查输入与前提' if i == 0 else explanation if i == 1 else right if i == 2 else '观察输出并验证边界'))
                      for i, (name, detail) in enumerate(zip(names, details))]
-        patches = [wrong, right, '删除相关逻辑，忽略这一状态']
+        bug_example = BUG_EXAMPLES.get(ident)
+        bug_line = bug_example[2] if bug_example else 4
+        bad_patch = bug_example[0].splitlines()[bug_line-1] if bug_example else wrong
+        good_patch = bug_example[1] if bug_example else right
+        patches = [bad_patch, good_patch, '删除相关逻辑，忽略这一状态']
         shift = position % 3
         patches = patches[shift:] + patches[:shift]
-        patch_index = patches.index(right)
+        patch_index = patches.index(good_patch)
+        decisions = [wrong, right, '删除相关逻辑，忽略这一状态']
+        decisions = decisions[shift:] + decisions[:shift]
         # The bug exercise requires BOTH selecting the erroneous statement and its patch.
         bug_code = '\n'.join([
             '// 当前页面的相关处理片段',
@@ -267,19 +378,21 @@ def main():
             '// 将处理结果交给对应 UI / 查询观察者',
             '// 现在找出与本课需求冲突的那一行',
         ])
+        if bug_example:
+            bug_code = bug_example[0]
         blocks = ASSEMBLY_SPECIAL.get(ident, ASSEMBLY[engine])
         # Stable shuffled presentation; the answer refers to block indices, not visible numbering.
         shuffled = [blocks[2], blocks[0], blocks[3], blocks[1]]
         order = ','.join(str(shuffled.index(block)) for block in blocks)
         challenges = [
             dict(id='deep-bug', kind='bug', prompt='点出错误语句所在行，再选择能满足本课需求的补丁。',
-                 code=bug_code, options=patches, answer=f'4:{patch_index}', explanation=explanation),
+                 code=bug_code, options=patches, answer=f'{bug_line}:{patch_index}', explanation=explanation),
             dict(id='deep-assembly', kind='assembly', prompt=('拼出“开启事务→更新课程→观察未提交结果→回滚”的实验顺序。' if engine == 'sql' else '把代码积木拼成符合依赖与作用域的实现；省略的 import 与调用方由课程上下文提供。'),
                  options=shuffled, answer=order, explanation=' → '.join(names)+'。'+explanation),
             dict(id='deep-trace', kind='trace', prompt='推演本课正常路径：先处理输入，再完成边界与结果。',
                  options=list(reversed(names)), answer='3,2,1,0', explanation='每一步以之前建立的条件为前提。'+' → '.join(names)),
-            dict(id='deep-decision', kind='decision', prompt=why+'\n应采用哪种方案？', options=patches,
-                 answer=str(patch_index), explanation=explanation),
+            dict(id='deep-decision', kind='decision', prompt=why+'\n应采用哪种方案？', options=decisions,
+                 answer=str(decisions.index(right)), explanation=explanation),
         ]
         if engine in ('logic', 'sql'):
             spec = 'unique' if ident in ('kotlin-types-collections','kotlin-generics','kotlin-functions-dsl','kotlin-testing-design') else 'passed'

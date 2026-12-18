@@ -82,11 +82,11 @@
       "id": "deep-bug",
       "kind": "bug",
       "prompt": "点出错误语句所在行，再选择能满足本课需求的补丁。",
-      "code": "// 当前页面的相关处理片段\n// 前提：调用者已提供本课需要的数据与作用域\nval phase = \"handling\"\nval old = find(id); upsert(old.copy(attempts = old.attempts + 1))\n// 后续界面或状态观察依赖上面的处理结果\nval completedPhase = \"observing\"\n// 将处理结果交给对应 UI / 查询观察者\n// 现在找出与本课需求冲突的那一行",
+      "code": "@Dao abstract class AttemptsDao {\n    @Query(\"SELECT * FROM training_attempts WHERE lessonId=:lesson AND exerciseId=:question\")\n    abstract suspend fun find(lesson: String, question: String): TrainingAttempt?\n    @Suppress(\"unused\")\n    open suspend fun record(lesson: String, question: String) {\n        val old = find(lesson, question)\n        upsert(nextAttempt(old))\n    }\n    @Upsert abstract suspend fun upsert(value: TrainingAttempt)\n}",
       "options": [
-        "@Transaction open suspend fun record() { val old = find(id); upsert(next(old)) }",
+        "    @Transaction",
         "删除相关逻辑，忽略这一状态",
-        "val old = find(id); upsert(old.copy(attempts = old.attempts + 1))"
+        "    @Suppress(\"unused\")"
       ],
       "answer": "4:0",
       "explanation": "联合主键限定一课一题；事务串联读改写，曾经通过与最近结果是不同字段，后续答错不抹去通关历史。"

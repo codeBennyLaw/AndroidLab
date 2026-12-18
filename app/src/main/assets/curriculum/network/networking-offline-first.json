@@ -92,11 +92,11 @@
       "id": "deep-bug",
       "kind": "bug",
       "prompt": "点出错误语句所在行，再选择能满足本课需求的补丁。",
-      "code": "// 当前页面的相关处理片段\n// 前提：调用者已提供本课需要的数据与作用域\nval phase = \"handling\"\ncatch (e: IOException) { rows = emptyList() }\n// 后续界面或状态观察依赖上面的处理结果\nval completedPhase = \"observing\"\n// 将处理结果交给对应 UI / 查询观察者\n// 现在找出与本课需求冲突的那一行",
+      "code": "fun display(status: Int, cache: String?): Ui {\n    return when (status) {\n        200 -> Ui(body = \"新目录\", syncError = null)\n        500 -> Ui(body = null, syncError = \"服务失败\")\n        else -> Ui(body = cache, syncError = \"同步失败\")\n    }\n}\n// Ui 的 body 表示可用内容，syncError 表示本次同步状态。",
       "options": [
         "删除相关逻辑，忽略这一状态",
-        "catch (e: IOException) { rows = emptyList() }",
-        "catch (e: IOException) { syncError = e.message }"
+        "        500 -> Ui(body = null, syncError = \"服务失败\")",
+        "        500 -> Ui(body = cache, syncError = \"服务失败\")"
       ],
       "answer": "4:2",
       "explanation": "可用内容与同步状态分开建模；不把失败伪装成成功，也不把公开缓存策略直接套到跨账户私有数据。"

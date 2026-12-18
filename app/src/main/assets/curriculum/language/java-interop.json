@@ -81,10 +81,10 @@
   "source": {
     "filePath": "curriculum/DeviceEngine.kt",
     "symbolName": "val sensor = manager.getDefaultSensor",
-    "startLine": 154,
-    "endLine": 183,
+    "startLine": 159,
+    "endLine": 188,
     "annotations": {
-      "154": "Android Java API 可能返回 null；先建立可空边界并判空，再注册依赖这个对象的监听。"
+      "159": "Android Java API 可能返回 null；先建立可空边界并判空，再注册依赖这个对象的监听。"
     }
   },
   "challenges": [

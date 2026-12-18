@@ -81,10 +81,10 @@
   "source": {
     "filePath": "curriculum/DeviceEngine.kt",
     "symbolName": "private fun SensorSandbox",
-    "startLine": 148,
-    "endLine": 177,
+    "startLine": 153,
+    "endLine": 182,
     "annotations": {
-      "148": "callbackFlow 在开始收集时注册，awaitClose 注销；生命周期控制上游收集。"
+      "153": "callbackFlow 在开始收集时注册，awaitClose 注销；生命周期控制上游收集。"
     }
   },
   "challenges": [

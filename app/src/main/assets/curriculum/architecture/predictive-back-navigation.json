@@ -92,11 +92,11 @@
       "id": "deep-bug",
       "kind": "bug",
       "prompt": "点出错误语句所在行，再选择能满足本课需求的补丁。",
-      "code": "// 当前页面的相关处理片段\n// 前提：调用者已提供本课需要的数据与作用域\nval phase = \"handling\"\nonGestureStart { stack.removeLast() }\n// 后续界面或状态观察依赖上面的处理结果\nval completedPhase = \"observing\"\n// 将处理结果交给对应 UI / 查询观察者\n// 现在找出与本课需求冲突的那一行",
+      "code": "PredictiveBackHandler(enabled = stack.size > 1) { events ->\n    try {\n        // 消费跟手进度，取消时必须保留返回栈。\n        events.collect { stack.removeLast() }\n        stack.removeLast()\n    } catch (e: CancellationException) {\n        restoreTransform()\n        throw e\n    }\n}",
       "options": [
-        "onBackCompleted = { if (stack.size > 1) stack.removeLast() }",
+        "        events.collect { event -> updateTransform(event.progress) }",
         "删除相关逻辑，忽略这一状态",
-        "onGestureStart { stack.removeLast() }"
+        "        events.collect { stack.removeLast() }"
       ],
       "answer": "4:0",
       "explanation": "手势开始不等于用户完成返回；过早弹栈会破坏取消语义。根页面应把退出交给系统。"

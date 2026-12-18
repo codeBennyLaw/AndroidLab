@@ -82,11 +82,11 @@
       "id": "deep-bug",
       "kind": "bug",
       "prompt": "点出错误语句所在行，再选择能满足本课需求的补丁。",
-      "code": "// 当前页面的相关处理片段\n// 前提：调用者已提供本课需要的数据与作用域\nval phase = \"handling\"\nval x = offset.value; Modifier.graphicsLayer { translationX = x }\n// 后续界面或状态观察依赖上面的处理结果\nval completedPhase = \"observing\"\n// 将处理结果交给对应 UI / 查询观察者\n// 现在找出与本课需求冲突的那一行",
+      "code": "@Composable fun Moving(offset: State<Float>) {\n    val size = 48.dp\n    // 只移动图层，不让位移的每帧变化使组合失效。\n    val motion = Modifier.graphicsLayer(translationX = offset.value)\n    Box(Modifier.size(size).then(motion)) {\n        Text(\"A\")\n    }\n}",
       "options": [
-        "Modifier.graphicsLayer { translationX = offset.value }",
+        "    val motion = Modifier.graphicsLayer { translationX = offset.value }",
         "删除相关逻辑，忽略这一状态",
-        "val x = offset.value; Modifier.graphicsLayer { translationX = x }"
+        "    val motion = Modifier.graphicsLayer(translationX = offset.value)"
       ],
       "answer": "4:0",
       "explanation": "图层属性变化通常可以跳过组合与测量；减少组合次数不是帧率证明，绘制与 GPU 仍有成本。"

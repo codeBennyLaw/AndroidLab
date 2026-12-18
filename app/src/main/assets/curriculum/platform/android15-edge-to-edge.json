@@ -47,7 +47,11 @@
     "            \"lifecycle\" -> {",
     "                val activity = androidx.activity.compose.LocalActivity.current",
     "                Button({ activity?.recreate() }) { Text(\"重建本页 Activity\") }",
-    "                Text(\"观察学习步骤、草稿及返回栈的保存；真实回调可在生命周期课程旧实验日志中查看。\")",
+    "                val repository = (LocalContext.current.applicationContext as? com.example.androidlab.AndroidLabApplication)?.container?.repository",
+    "                val events by (repository?.lifecycleEvents ?: kotlinx.coroutines.flow.flowOf(emptyList<com.example.androidlab.data.LifecycleEvent>()))",
+    "                    .collectAsStateWithLifecycle(initialValue = emptyList())",
+    "                CodeBlock(events.take(20).joinToString(\"\\n\") { \"${it.recordedAt}  ${it.name}\" }.ifEmpty { \"等待当前应用记录生命周期回调。\" })",
+    "                Text(\"重建后观察步骤与草稿恢复，并对照本机记录的真实回调；日志时间是实际写入时间。\")",
     "            }",
     "            else -> EnvironmentSandbox()",
     "        }",
@@ -55,11 +59,7 @@
     "}",
     "",
     "@Composable",
-    "private fun EnvironmentSandbox() {",
-    "    var rtl by rememberSaveable { mutableStateOf(false) }",
-    "    var large by rememberSaveable { mutableStateOf(false) }",
-    "    var avoid by rememberSaveable { mutableStateOf(true) }",
-    "    val density = LocalDensity.current"
+    "private fun EnvironmentSandbox() {"
   ],
   "annotations": {
     "1": "Insets 来自当前窗口，px 按当前 density 换算；系统选择器使用 Activity Result。"

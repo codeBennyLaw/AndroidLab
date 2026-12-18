@@ -22,7 +22,7 @@
     },
     {
       "title": "恢复系统环境",
-      "detail": "验收“恢复系统环境”：回到实验修改边界条件，再用本课闯关检查结果。Insets 来自当前窗口，px 按当前 density 换算；系统选择器使用 Activity Result。",
+      "detail": "验收“恢复系统环境”：回到实验修改边界条件，再用本课闯关检查结果。独立 ComposeView 中读取真实节点，合并策略影响语义层级；布局、触摸边界与可读标签分别观察。",
       "state": "4. 恢复系统环境 → 观察输出并验证边界"
     }
   ],
@@ -30,39 +30,39 @@
   "right": "Modifier.heightIn(min = 48.dp)",
   "consequence": "固定小高度会裁切大字体；触摸尺寸与视觉尺寸要区分，装饰图标应避免重复播报。",
   "code": [
-    "internal fun DeviceEngine(mode: String) {",
-    "    val density = LocalDensity.current",
-    "    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {",
-    "        Text(\"当前设备 · 真实 Android API\", style = MaterialTheme.typography.labelLarge)",
-    "        listOf(\"statusBars\" to WindowInsets.statusBars, \"navigationBars\" to WindowInsets.navigationBars,",
-    "            \"displayCutout\" to WindowInsets.displayCutout, \"ime\" to WindowInsets.ime).forEach { (name, inset) ->",
-    "            val top = inset.getTop(density); val bottom = inset.getBottom(density)",
-    "            Text(\"$name：上 $top px / ${with(density) { top.toDp() }}，下 $bottom px / ${with(density) { bottom.toDp() }}\", style = MaterialTheme.typography.bodySmall)",
-    "        }",
-    "        when (mode) {",
-    "            \"files\", \"photo\" -> DocumentSandbox()",
-    "            \"sensors\" -> SensorSandbox()",
-    "            \"touch\" -> TouchSandbox()",
-    "            \"notification\" -> com.example.androidlab.lesson.NotificationLessonPanel()",
-    "            \"lifecycle\" -> {",
-    "                val activity = androidx.activity.compose.LocalActivity.current",
-    "                Button({ activity?.recreate() }) { Text(\"重建本页 Activity\") }",
-    "                Text(\"观察学习步骤、草稿及返回栈的保存；真实回调可在生命周期课程旧实验日志中查看。\")",
-    "            }",
-    "            else -> EnvironmentSandbox()",
-    "        }",
-    "    }",
-    "}",
-    "",
-    "@Composable",
-    "private fun EnvironmentSandbox() {",
-    "    var rtl by rememberSaveable { mutableStateOf(false) }",
-    "    var large by rememberSaveable { mutableStateOf(false) }",
-    "    var avoid by rememberSaveable { mutableStateOf(true) }",
-    "    val density = LocalDensity.current"
+    "internal fun SemanticsViewport() {",
+    "    var viewport by remember { mutableStateOf<ComposeView?>(null) }",
+    "    var merged by remember { mutableStateOf(true) }",
+    "    var output by remember { mutableStateOf(\"点按检查，读取下方测试视口的真实 Semantics 节点。\") }",
+    "    val dark = rememberUpdatedState(MaterialTheme.colorScheme.background.luminance() < .5f)",
+    "    val density = rememberUpdatedState(androidx.compose.ui.platform.LocalDensity.current)",
+    "    val direction = rememberUpdatedState(androidx.compose.ui.platform.LocalLayoutDirection.current)",
+    "    var grid by remember { mutableStateOf(false) }",
+    "    val gridColor = MaterialTheme.colorScheme.primary.copy(alpha = .4f)",
+    "    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {",
+    "        Text(\"Semantics 测试视口\", style = MaterialTheme.typography.titleMedium)",
+    "        AndroidView(factory = { context -> ComposeView(context).also { view ->",
+    "            view.setContent { AndroidLabTheme(darkTheme = dark.value, dynamicColor = false) {",
+    "                CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides density.value,",
+    "                    androidx.compose.ui.platform.LocalLayoutDirection provides direction.value) {",
+    "                Surface {",
+    "                    Column(Modifier.padding(12.dp).semantics { contentDescription = \"课程测试分组\" }) {",
+    "                        Text(\"示例课程\", Modifier.semantics { heading() })",
+    "                        Button({}, Modifier.heightIn(min = 48.dp).semantics { contentDescription = \"开始测试课程\" }) { Text(\"开始\") }",
+    "                    }",
+    "                }",
+    "                }",
+    "            } }",
+    "            viewport = view",
+    "        } }, modifier = Modifier.fillMaxWidth().heightIn(min = 150.dp).drawWithContent {",
+    "            drawContent()",
+    "            if (grid) {",
+    "                val cell = 48.dp.toPx()",
+    "                var x = 0f; while (x < size.width) { drawLine(gridColor,Offset(x,0f),Offset(x,size.height)); x += cell }",
+    "                var y = 0f; while (y < size.height) { drawLine(gridColor,Offset(0f,y),Offset(size.width,y)); y += cell }"
   ],
   "annotations": {
-    "1": "Insets 来自当前窗口，px 按当前 density 换算；系统选择器使用 Activity Result。"
+    "1": "独立 ComposeView 中读取真实节点，合并策略影响语义层级；布局、触摸边界与可读标签分别观察。"
   },
   "debugging": [
     {
@@ -79,12 +79,12 @@
     }
   ],
   "source": {
-    "filePath": "curriculum/DeviceEngine.kt",
-    "symbolName": "internal fun DeviceEngine",
-    "startLine": 36,
-    "endLine": 65,
+    "filePath": "curriculum/SemanticsLab.kt",
+    "symbolName": "internal fun SemanticsViewport",
+    "startLine": 22,
+    "endLine": 51,
     "annotations": {
-      "36": "Insets 来自当前窗口，px 按当前 density 换算；系统选择器使用 Activity Result。"
+      "22": "独立 ComposeView 中读取真实节点，合并策略影响语义层级；布局、触摸边界与可读标签分别观察。"
     }
   },
   "challenges": [
@@ -143,7 +143,7 @@
   "takeaway": [
     "固定小高度会裁切大字体；触摸尺寸与视觉尺寸要区分，装饰图标应避免重复播报。",
     "覆盖字体与方向 → 观察布局约束 → 检查触摸与语义 → 恢复系统环境",
-    "Insets 来自当前窗口，px 按当前 density 换算；系统选择器使用 Activity Result。"
+    "独立 ComposeView 中读取真实节点，合并策略影响语义层级；布局、触摸边界与可读标签分别观察。"
   ],
   "input": "59,60,90",
   "program": "filter >= 60 | map * 2",

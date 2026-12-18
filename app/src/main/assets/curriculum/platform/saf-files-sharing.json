@@ -81,10 +81,10 @@
   "source": {
     "filePath": "curriculum/DeviceEngine.kt",
     "symbolName": "private fun DocumentSandbox",
-    "startLine": 86,
-    "endLine": 115,
+    "startLine": 91,
+    "endLine": 120,
     "annotations": {
-      "86": "系统文档 URI 通过 ContentResolver 访问，真实文件读写放在 IO 调度器。"
+      "91": "系统文档 URI 通过 ContentResolver 访问，真实文件读写放在 IO 调度器。"
     }
   },
   "challenges": [
