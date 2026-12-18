@@ -1,7 +1,10 @@
 package com.example.androidlab.home
 
 import androidx.compose.animation.*
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.rememberScrollState
@@ -17,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -150,7 +154,13 @@ internal fun QuickChip(label: String, selected: Boolean, selector: Boolean = fal
 @Composable
 private fun LessonCard(lesson: Lesson, learned: Boolean, selected: Boolean, modifier: Modifier, onClick: () -> Unit, onToggle: () -> Unit) {
     val motion = LocalMotionEnabled.current
-    Card(onClick, modifier.fillMaxWidth().labFocusRing(MaterialTheme.colorScheme.primary), colors = CardDefaults.cardColors(containerColor =
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) .985f else 1f, LabMotion.spatial(motion), label = "lesson-card-press")
+    Card(onClick = onClick, interactionSource = interactionSource, modifier = modifier.fillMaxWidth().graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }.labFocusRing(MaterialTheme.colorScheme.primary), colors = CardDefaults.cardColors(containerColor =
         if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
