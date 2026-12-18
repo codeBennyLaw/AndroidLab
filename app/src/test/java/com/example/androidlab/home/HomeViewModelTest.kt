@@ -26,6 +26,31 @@ class HomeViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
+    @Test fun trainingProgressCountsCurrentExercisesAndDoesNotMarkLessonsLearned() = runTest(mainDispatcherRule.dispatcher) {
+        val rows = MutableStateFlow(emptyList<com.example.androidlab.data.local.TrainingAttempt>())
+        val dao = object : com.example.androidlab.data.local.TrainingDao() {
+            override fun observeAll() = rows
+            override fun observe(lessonId: String) = rows
+            override suspend fun find(lessonId: String, exerciseId: String) = rows.value.find { it.lessonId == lessonId && it.exerciseId == exerciseId }
+            override suspend fun upsert(attempt: com.example.androidlab.data.local.TrainingAttempt) { rows.value += attempt }
+        }
+        val model = HomeViewModel(FakeLearningRepository(), SavedStateHandle(), mainDispatcherRule.dispatcher, trainingDao = dao)
+        backgroundScope.launch { model.uiState.collect {} }
+        advanceUntilIdle()
+        assertEquals(0, model.uiState.value.trainingSolved)
+        assertEquals(64, model.uiState.value.trainingTotal)
+        val valid = com.example.androidlab.data.local.TrainingAttempt("project-filter", "decision", "1", 1, true, true, 1)
+        rows.value = listOf(valid, valid.copy(lessonId = "removed-lesson"), valid.copy(exerciseId = "removed-exercise"),
+            valid.copy(exerciseId = "implementation", solved = false))
+        advanceUntilIdle()
+        assertEquals(1, model.uiState.value.trainingSolved)
+        assertTrue(model.uiState.value.learnedLessonIds.isEmpty())
+        rows.value = rows.value.map { if (it.exerciseId == "implementation") it.copy(solved = true) else it }
+        advanceUntilIdle()
+        assertEquals(2, model.uiState.value.trainingSolved)
+        assertTrue(model.uiState.value.learnedLessonIds.isEmpty())
+    }
+
     @Test fun startupSnapshotAlreadyContainsPersistedProgressAndAppearance() = runTest(mainDispatcherRule.dispatcher) {
         val snapshot = com.example.androidlab.data.AppSnapshot(ThemeMode.DARK, false, mapOf("room-sqlite" to true))
         val restored = SavedStateHandle(mapOf("category" to LessonCategory.DATA.label, "interactiveOnly" to true, "unlearnedOnly" to true))
