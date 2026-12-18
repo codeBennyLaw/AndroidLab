@@ -1,0 +1,151 @@
+{
+  "id": "mvvm-data-flow",
+  "stage": "architecture",
+  "engine": "trace",
+  "mode": "udf",
+  "why": "列表把课程标为已学，详情却显示未学，因为各页面各存一份状态。让写入经过仓库，界面都从 Room 观察流读取最终值。",
+  "mechanism": [
+    {
+      "title": "UI 发送事件",
+      "detail": "前提：列表把课程标为已学，详情却显示未学，因为各页面各存一份状态。让写入经过仓库，界面都从 Room 观察流读取最终值。 在“UI 发送事件”先确认输入与当前环境，而不是直接尝试修改最后一行。",
+      "state": "1. UI 发送事件 → 检查输入与前提"
+    },
+    {
+      "title": "仓库写入 Room",
+      "detail": "关键决策：UI 发事件，ViewModel 协调，仓库写入，数据库流回到 UI；持久数据的事实来源只有一处。 当前应执行“仓库写入 Room”。",
+      "state": "2. 仓库写入 Room → UI 发事件，ViewModel 协调，仓库写入，数据库流回到 UI；持久数据的事实来源只有一处。"
+    },
+    {
+      "title": "查询流发出新值",
+      "detail": "沿“查询流发出新值”检查中间结果。对比反例 cardLearned = true; detailLearned = false 与推荐写法 viewModelScope.launch { repository.setLessonCompleted(id, true) }，确认数据、资源或页面身份在哪一步变化。",
+      "state": "3. 查询流发出新值 → viewModelScope.launch { repository.setLessonCompleted(id, true) }"
+    },
+    {
+      "title": "页面渲染同一快照",
+      "detail": "验收“页面渲染同一快照”：回到实验修改边界条件，再用本课闯关检查结果。Repository 只写入 Room；各页面随后通过同一查询流获得持久结果。",
+      "state": "4. 页面渲染同一快照 → 观察输出并验证边界"
+    }
+  ],
+  "wrong": "cardLearned = true; detailLearned = false",
+  "right": "viewModelScope.launch { repository.setLessonCompleted(id, true) }",
+  "consequence": "UI 发事件，ViewModel 协调，仓库写入，数据库流回到 UI；持久数据的事实来源只有一处。",
+  "code": [
+    "    override suspend fun setLessonCompleted(lessonId: String, completed: Boolean) {",
+    "        progressDao.upsert(",
+    "            LearningProgressEntity(",
+    "                lessonId = lessonId,",
+    "                completed = completed,",
+    "                updatedAt = System.currentTimeMillis(),",
+    "            ),",
+    "        )",
+    "    }",
+    "",
+    "    override suspend fun recordLifecycleEvent(eventName: String) {",
+    "        lifecycleEventDao.insert(",
+    "            LifecycleEventEntity(",
+    "                eventName = eventName,",
+    "                recordedAt = System.currentTimeMillis(),",
+    "            ),",
+    "        )",
+    "    }",
+    "",
+    "    override suspend fun clearLifecycleEvents() {",
+    "        lifecycleEventDao.clear()",
+    "    }",
+    "",
+    "    override suspend fun addLabNote(text: String) {",
+    "        labNoteDao.insert(LabNoteEntity(text = text, createdAt = System.currentTimeMillis()))",
+    "    }",
+    "",
+    "    override suspend fun addLearningNote(text: String, lessonId: String, sourcePath: String?, sourceLine: Int?) {",
+    "        labNoteDao.insert(LabNoteEntity(text = text, createdAt = System.currentTimeMillis(),",
+    "            lessonId = lessonId, sourcePath = sourcePath, sourceLine = sourceLine))"
+  ],
+  "annotations": {
+    "1": "Repository 只写入 Room；各页面随后通过同一查询流获得持久结果。"
+  },
+  "debugging": [
+    {
+      "symptom": "列表把课程标为已学，详情却显示未学，因为各页面各存一份状态",
+      "clue": "先复现反例，再逐步观察：UI 发送事件 → 仓库写入 Room → 查询流发出新值 → 页面渲染同一快照",
+      "cause": "UI 发事件，ViewModel 协调，仓库写入，数据库流回到 UI；持久数据的事实来源只有一处。",
+      "fix": "viewModelScope.launch { repository.setLessonCompleted(id, true) }"
+    },
+    {
+      "symptom": "观察到的真实回调与模型推演不完全一致",
+      "clue": "对照步骤卡的前提，再读取真实组件日志",
+      "cause": "把简化的教学顺序当作所有设备与所有生命周期路径的保证",
+      "fix": "按当前实例、线程与父子任务边界定位；模型仅用于解释已列出的路径"
+    }
+  ],
+  "source": {
+    "filePath": "data/LearningRepository.kt",
+    "symbolName": "override suspend fun setLessonCompleted",
+    "startLine": 84,
+    "endLine": 113,
+    "annotations": {
+      "84": "Repository 只写入 Room；各页面随后通过同一查询流获得持久结果。"
+    }
+  },
+  "challenges": [
+    {
+      "id": "deep-bug",
+      "kind": "bug",
+      "prompt": "点出错误语句所在行，再选择能满足本课需求的补丁。",
+      "code": "// 当前页面的相关处理片段\n// 前提：调用者已提供本课需要的数据与作用域\nval phase = \"handling\"\ncardLearned = true; detailLearned = false\n// 后续界面或状态观察依赖上面的处理结果\nval completedPhase = \"observing\"\n// 将处理结果交给对应 UI / 查询观察者\n// 现在找出与本课需求冲突的那一行",
+      "options": [
+        "viewModelScope.launch { repository.setLessonCompleted(id, true) }",
+        "删除相关逻辑，忽略这一状态",
+        "cardLearned = true; detailLearned = false"
+      ],
+      "answer": "4:0",
+      "explanation": "UI 发事件，ViewModel 协调，仓库写入，数据库流回到 UI；持久数据的事实来源只有一处。"
+    },
+    {
+      "id": "deep-assembly",
+      "kind": "assembly",
+      "prompt": "把代码积木拼成符合依赖与作用域的实现；省略的 import 与调用方由课程上下文提供。",
+      "options": [
+        "state.value = 1",
+        "val state = MutableStateFlow(0)",
+        "collector.cancel()",
+        "val collector = scope.launch { state.collect { render(it) } }"
+      ],
+      "answer": "1,3,0,2",
+      "explanation": "UI 发送事件 → 仓库写入 Room → 查询流发出新值 → 页面渲染同一快照。UI 发事件，ViewModel 协调，仓库写入，数据库流回到 UI；持久数据的事实来源只有一处。"
+    },
+    {
+      "id": "deep-trace",
+      "kind": "trace",
+      "prompt": "推演本课正常路径：先处理输入，再完成边界与结果。",
+      "options": [
+        "页面渲染同一快照",
+        "查询流发出新值",
+        "仓库写入 Room",
+        "UI 发送事件"
+      ],
+      "answer": "3,2,1,0",
+      "explanation": "每一步以之前建立的条件为前提。UI 发送事件 → 仓库写入 Room → 查询流发出新值 → 页面渲染同一快照"
+    },
+    {
+      "id": "deep-decision",
+      "kind": "decision",
+      "prompt": "列表把课程标为已学，详情却显示未学，因为各页面各存一份状态。让写入经过仓库，界面都从 Room 观察流读取最终值。\n应采用哪种方案？",
+      "options": [
+        "viewModelScope.launch { repository.setLessonCompleted(id, true) }",
+        "删除相关逻辑，忽略这一状态",
+        "cardLearned = true; detailLearned = false"
+      ],
+      "answer": "0",
+      "explanation": "UI 发事件，ViewModel 协调，仓库写入，数据库流回到 UI；持久数据的事实来源只有一处。"
+    }
+  ],
+  "takeaway": [
+    "UI 发事件，ViewModel 协调，仓库写入，数据库流回到 UI；持久数据的事实来源只有一处。",
+    "UI 发送事件 → 仓库写入 Room → 查询流发出新值 → 页面渲染同一快照",
+    "Repository 只写入 Room；各页面随后通过同一查询流获得持久结果。"
+  ],
+  "input": "59,60,90",
+  "program": "filter >= 60 | map * 2",
+  "reading": "https://developer.android.com/courses/android-basics-compose/course"
+}

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+<group android:pivotX="54" android:pivotY="54" android:scaleX="0.64" android:scaleY="0.64"><path android:fillColor="@color/lab_primary" android:fillType="evenOdd" android:pathData="M32,44 C32,31 42,23 54,23 C66,23 76,31 76,44 Z M43,33 a3,3 0,1 0,0.01,0 Z M65,33 a3,3 0,1 0,0.01,0 Z M35,25 L31,18 L34,16 L39,24 Z M69,24 L74,16 L77,18 L73,25 Z M31,48 L77,48 L77,69 L56,80 L52,80 L31,69 Z M45,51 L36,59 L45,67 L48,64 L42,59 L48,54 Z M63,51 L60,54 L66,59 L60,64 L63,67 L72,59 Z M29,72 L52,84 L52,89 L24,77 Z M79,72 L84,77 L56,89 L56,84 Z"/>
+</group></vector>

@@ -1,0 +1,151 @@
+{
+  "id": "predictive-back-navigation",
+  "stage": "architecture",
+  "engine": "trace",
+  "mode": "navigation",
+  "why": "AndroidLab 曾覆盖 Navigation 3 的预测返回转场，但真实设备侧滑仍不跟手。清除自定义转场，让系统返回事件和 NavDisplay 默认转场协作，并保留正确的取消与完成语义。",
+  "mechanism": [
+    {
+      "title": "启用系统返回回调",
+      "detail": "Android 系统返回回调把手势交给应用；清单启用 android:enableOnBackInvokedCallback 后，AndroidX NavigationBackHandler 将其接入 Navigation 3。应用不需要另建一套手势进度状态。",
+      "state": "1. 启用系统返回回调 → 检查输入与前提"
+    },
+    {
+      "title": "把事件交给 Navigation 3",
+      "detail": "NavDisplay 同时接收场景状态与 rememberNavigationEventState，并用库默认转场显示返回预览。覆盖 predictivePopTransitionSpec 或自行改页面几何属性，会让应用承担另一套预览行为；本应用不再这样做。",
+      "state": "2. 把事件交给 Navigation 3 → NavigationBackHandler 把系统返回事件接入 Navigation 3；NavDisplay 默认转场负责预览，取消不改栈，完成时才弹出一层。"
+    },
+    {
+      "title": "取消时保留当前路由",
+      "detail": "手势取消时导航库恢复当前场景，返回栈和学习步骤都保持原样。不在手势开始时调用 pop，也不需要补写一段“取消恢复”动画。",
+      "state": "3. 取消时保留当前路由 → NavDisplay(sceneState = scenes, navigationEventState = navigation)"
+    },
+    {
+      "title": "完成时弹出一层",
+      "detail": "手势完成后 NavigationBackHandler 调用 onBackCompleted，应用只弹出一层。根场景没有应用内返回目标时交由 Android 系统处理；内嵌实验页继续使用自己的局部工具栏返回。",
+      "state": "4. 完成时弹出一层 → 观察输出并验证边界"
+    }
+  ],
+  "wrong": "predictivePopTransitionSpec = customTransform",
+  "right": "NavDisplay(sceneState = scenes, navigationEventState = navigation)",
+  "consequence": "NavigationBackHandler 把系统返回事件接入 Navigation 3；NavDisplay 默认转场负责预览，取消不改栈，完成时才弹出一层。",
+  "code": [
+    "            NavDisplay(",
+    "                sceneState = scenes,",
+    "                navigationEventState = navigation,",
+    "                modifier = keyboardModifier.fillMaxSize(),",
+    "                transitionSpec = {",
+    "                    ((slideInHorizontally(spatial) { (it * .12f * axisDirection).toInt() } + fadeIn(effects)) togetherWith",
+    "                        (slideOutHorizontally(spatial) { -(it * .08f * axisDirection).toInt() } + fadeOut(effects)))",
+    "                        .apply { targetContentZIndex = 1f }",
+    "                },",
+    "                popTransitionSpec = {",
+    "                    ((slideInHorizontally(spatial) { -(it * .08f * axisDirection).toInt() } + fadeIn(effects)) togetherWith",
+    "                        (slideOutHorizontally(spatial) { (it * .12f * axisDirection).toInt() } + fadeOut(effects)))",
+    "                        .apply { targetContentZIndex = -1f }",
+    "                },",
+    "            )",
+    "        }",
+    "    }",
+    "}",
+    "",
+    "@OptIn(ExperimentalMaterial3AdaptiveApi::class)",
+    "@Composable",
+    "internal fun NavigationSceneSurface(detail: Boolean, content: @Composable () -> Unit) {",
+    "    val outline = MaterialTheme.colorScheme.outlineVariant",
+    "    val dual = androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope.current != null",
+    "    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl",
+    "    Surface(Modifier.fillMaxSize().testTag(if (detail) \"lesson-scene\" else \"home-scene\").drawWithContent {",
+    "        drawContent()",
+    "        if (detail && dual) {",
+    "            val x = if (rtl) size.width else 0f",
+    "            drawLine(outline, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x, size.height), 1.dp.toPx())"
+  ],
+  "annotations": {
+    "1": "NavDisplay 接收 NavigationEventState 并使用库默认转场；NavigationBackHandler 连接系统返回事件。"
+  },
+  "debugging": [
+    {
+      "symptom": "AndroidLab 曾覆盖 Navigation 3 的预测返回转场，但真实设备侧滑仍不跟手",
+      "clue": "先复现反例，再逐步观察：启用系统返回回调 → 把事件交给 Navigation 3 → 取消时保留当前路由 → 完成时弹出一层",
+      "cause": "NavigationBackHandler 把系统返回事件接入 Navigation 3；NavDisplay 默认转场负责预览，取消不改栈，完成时才弹出一层。",
+      "fix": "NavDisplay(sceneState = scenes, navigationEventState = navigation)"
+    },
+    {
+      "symptom": "观察到的真实回调与模型推演不完全一致",
+      "clue": "对照步骤卡的前提，再读取真实组件日志",
+      "cause": "把简化的教学顺序当作所有设备与所有生命周期路径的保证",
+      "fix": "按当前实例、线程与父子任务边界定位；模型仅用于解释已列出的路径"
+    }
+  ],
+  "source": {
+    "filePath": "navigation/AppNavGraph.kt",
+    "symbolName": "NavDisplay(",
+    "startLine": 168,
+    "endLine": 197,
+    "annotations": {
+      "168": "NavDisplay 接收 NavigationEventState 并使用库默认转场；NavigationBackHandler 连接系统返回事件。"
+    }
+  },
+  "challenges": [
+    {
+      "id": "deep-bug",
+      "kind": "bug",
+      "prompt": "点出错误语句所在行，再选择能满足本课需求的补丁。",
+      "code": "val navigation = rememberNavigationEventState(scenes)\nNavDisplay(\n    sceneState = scenes,\n    navigationEventState = navigation,\n    predictivePopTransitionSpec = customTransform,\n)",
+      "options": [
+        "NavDisplay(sceneState = scenes, navigationEventState = navigation)",
+        "删除相关逻辑，忽略这一状态",
+        "    predictivePopTransitionSpec = customTransform,"
+      ],
+      "answer": "5:0",
+      "explanation": "NavigationBackHandler 把系统返回事件接入 Navigation 3；NavDisplay 默认转场负责预览，取消不改栈，完成时才弹出一层。"
+    },
+    {
+      "id": "deep-assembly",
+      "kind": "assembly",
+      "prompt": "把代码积木拼成符合依赖与作用域的实现；省略的 import 与调用方由课程上下文提供。",
+      "options": [
+        "val scenes = rememberSceneState(entries, listOf(strategy), onBack = pop)",
+        "val stack = rememberNavBackStack(HomeRoute)",
+        "val navigation = rememberNavigationEventState(scenes)\nNavigationBackHandler(scenes, navigation, onBackCompleted = pop)\nNavDisplay(sceneState = scenes, navigationEventState = navigation)",
+        "val pop = { if (stack.size > 1) stack.removeLastOrNull(); Unit }"
+      ],
+      "answer": "1,3,0,2",
+      "explanation": "启用系统返回回调 → 把事件交给 Navigation 3 → 取消时保留当前路由 → 完成时弹出一层。NavigationBackHandler 把系统返回事件接入 Navigation 3；NavDisplay 默认转场负责预览，取消不改栈，完成时才弹出一层。"
+    },
+    {
+      "id": "deep-trace",
+      "kind": "trace",
+      "prompt": "推演本课正常路径：先处理输入，再完成边界与结果。",
+      "options": [
+        "完成时弹出一层",
+        "取消时保留当前路由",
+        "把事件交给 Navigation 3",
+        "启用系统返回回调"
+      ],
+      "answer": "3,2,1,0",
+      "explanation": "每一步以之前建立的条件为前提。启用系统返回回调 → 把事件交给 Navigation 3 → 取消时保留当前路由 → 完成时弹出一层"
+    },
+    {
+      "id": "deep-decision",
+      "kind": "decision",
+      "prompt": "AndroidLab 曾覆盖 Navigation 3 的预测返回转场，但真实设备侧滑仍不跟手。清除自定义转场，让系统返回事件和 NavDisplay 默认转场协作，并保留正确的取消与完成语义。\n应采用哪种方案？",
+      "options": [
+        "NavDisplay(sceneState = scenes, navigationEventState = navigation)",
+        "删除相关逻辑，忽略这一状态",
+        "predictivePopTransitionSpec = customTransform"
+      ],
+      "answer": "0",
+      "explanation": "NavigationBackHandler 把系统返回事件接入 Navigation 3；NavDisplay 默认转场负责预览，取消不改栈，完成时才弹出一层。"
+    }
+  ],
+  "takeaway": [
+    "NavigationBackHandler 把系统返回事件接入 Navigation 3；NavDisplay 默认转场负责预览，取消不改栈，完成时才弹出一层。",
+    "启用系统返回回调 → 把事件交给 Navigation 3 → 取消时保留当前路由 → 完成时弹出一层",
+    "NavDisplay 接收 NavigationEventState 并使用库默认转场；NavigationBackHandler 连接系统返回事件。"
+  ],
+  "input": "59,60,90",
+  "program": "filter >= 60 | map * 2",
+  "reading": "https://developer.android.com/courses/android-basics-compose/course"
+}

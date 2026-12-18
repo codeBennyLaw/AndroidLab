@@ -1,0 +1,65 @@
+package com.example.androidlab.curriculum
+
+/** Generated tiny index; rich lesson content stays in lazily loaded JSON assets. */
+object CoreIndex {
+    val stageById = mapOf(
+        "kotlin-basics" to "language",
+        "kotlin-null-safety" to "language",
+        "kotlin-types-collections" to "language",
+        "kotlin-oop" to "language",
+        "kotlin-generics" to "language",
+        "java-interop" to "language",
+        "kotlin-functions-dsl" to "language",
+        "kotlin-testing-design" to "engineering",
+        "compose-basics" to "ui",
+        "compose-state-effects" to "ui",
+        "compose-layout-phases" to "ui",
+        "compose-lazy-performance" to "ui",
+        "compose-material-motion" to "ui",
+        "custom-drawing-animation-gestures" to "ui",
+        "view-layout-events" to "ui",
+        "view-custom" to "ui",
+        "xml-recyclerview" to "ui",
+        "xml-compose-comparison" to "ui",
+        "viewmodel-stateflow" to "architecture",
+        "mvvm-data-flow" to "architecture",
+        "navigation-state" to "architecture",
+        "compose-navigation-adaptive" to "architecture",
+        "predictive-back-navigation" to "architecture",
+        "project-state" to "architecture",
+        "project-filter" to "engineering",
+        "project-keys" to "architecture",
+        "coroutine-cancellation" to "async",
+        "flow-operators" to "async",
+        "flow-combine-lab" to "async",
+        "coroutine-errors" to "async",
+        "project-search" to "async",
+        "concurrency-advanced" to "async",
+        "sql-fundamentals" to "data",
+        "sql-relations-transactions" to "data",
+        "room-sqlite" to "data",
+        "room-migrations" to "data",
+        "project-sql" to "data",
+        "project-room" to "data",
+        "networking-offline-first" to "network",
+        "http-errors-cache" to "network",
+        "paging-lists" to "network",
+        "workmanager-background" to "network",
+        "project-cache" to "network",
+        "background-transfer" to "network",
+        "android15-edge-to-edge" to "platform",
+        "accessibility-i18n" to "platform",
+        "permissions-photo-picker" to "platform",
+        "saf-files-sharing" to "platform",
+        "location-sensors" to "platform",
+        "notification-permission" to "platform",
+        "activity-lifecycle" to "platform",
+        "android-components" to "platform",
+        "testing-viewmodel-compose" to "engineering",
+        "testing-doubles" to "engineering"
+    )
+    val ids: Set<String> = stageById.keys
+    private val specLessons = setOf("kotlin-basics", "kotlin-null-safety", "kotlin-types-collections", "kotlin-generics", "kotlin-functions-dsl", "kotlin-testing-design", "project-filter", "sql-fundamentals", "sql-relations-transactions", "room-sqlite", "room-migrations", "project-sql", "project-room", "testing-viewmodel-compose")
+    fun questionIds(id: String): Set<String> = if (id !in ids) emptySet() else
+        setOf("deep-bug", "deep-assembly", "deep-trace", if (id in specLessons) "deep-spec" else "deep-decision")
+}

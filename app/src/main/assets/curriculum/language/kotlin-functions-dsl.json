@@ -1,0 +1,138 @@
+{
+  "id": "kotlin-functions-dsl",
+  "stage": "language",
+  "engine": "logic",
+  "mode": "collections",
+  "why": "为每种过滤条件各写一遍循环会让筛选逻辑分叉。通过谓词和函数组合复用遍历过程，但不要让闭包偷偷修改共享列表。",
+  "mechanism": [
+    {
+      "title": "接收函数参数",
+      "detail": "前提：为每种过滤条件各写一遍循环会让筛选逻辑分叉。通过谓词和函数组合复用遍历过程，但不要让闭包偷偷修改共享列表。 在“接收函数参数”先确认输入与当前环境，而不是直接尝试修改最后一行。",
+      "state": "1. 接收函数参数 → 检查输入与前提"
+    },
+    {
+      "title": "逐项调用谓词",
+      "detail": "关键决策：高阶函数让规则成为值；谓词应只决定当前元素是否保留，副作用会使重复执行得到不同结果。 当前应执行“逐项调用谓词”。",
+      "state": "2. 逐项调用谓词 → 高阶函数让规则成为值；谓词应只决定当前元素是否保留，副作用会使重复执行得到不同结果。"
+    },
+    {
+      "title": "收集命中元素",
+      "detail": "沿“收集命中元素”检查中间结果。对比反例 items.filter { shared.add(it); true } 与推荐写法 val selected = items.filter(predicate)，确认数据、资源或页面身份在哪一步变化。",
+      "state": "3. 收集命中元素 → val selected = items.filter(predicate)"
+    },
+    {
+      "title": "返回不可变接口",
+      "detail": "验收“返回不可变接口”：回到实验修改边界条件，再用本课闯关检查结果。高阶函数接受谓词，遍历过程复用而条件由调用方提供。",
+      "state": "4. 返回不可变接口 → 观察输出并验证边界"
+    }
+  ],
+  "wrong": "items.filter { shared.add(it); true }",
+  "right": "val selected = items.filter(predicate)",
+  "consequence": "高阶函数让规则成为值；谓词应只决定当前元素是否保留，副作用会使重复执行得到不同结果。",
+  "code": [
+    "        data class Content(val values: List<Int>) : LoadState",
+    "        data class Failure(val reason: String) : LoadState",
+    "    }",
+    "",
+    "    fun describe(state: LoadState): String = when (state) {",
+    "        LoadState.Loading -> \"正在加载\"",
+    "        is LoadState.Content -> \"${state.values.size} 项\"",
+    "        is LoadState.Failure -> \"失败：${state.reason}\"",
+    "    }",
+    "",
+    "    fun <T> firstMatch(input: List<T>, predicate: (T) -> Boolean): T? {",
+    "        // The type parameter preserves the element type at the call site.",
+    "        for (element in input) {",
+    "            // The predicate decides membership; it does not mutate the source.",
+    "            if (predicate(element)) return element",
+    "        }",
+    "        // A missing match is part of the contract, not an exceptional crash.",
+    "        return null",
+    "    }",
+    "}"
+  ],
+  "annotations": {
+    "11": "高阶函数接受谓词，遍历过程复用而条件由调用方提供。"
+  },
+  "debugging": [
+    {
+      "symptom": "为每种过滤条件各写一遍循环会让筛选逻辑分叉",
+      "clue": "先复现反例，再逐步观察：接收函数参数 → 逐项调用谓词 → 收集命中元素 → 返回不可变接口",
+      "cause": "高阶函数让规则成为值；谓词应只决定当前元素是否保留，副作用会使重复执行得到不同结果。",
+      "fix": "val selected = items.filter(predicate)"
+    },
+    {
+      "symptom": "输入空集合或大整数时结果异常",
+      "clue": "观察每步集合输出，并测试空输入与整数溢出",
+      "cause": "没有先定义空集合语义，或计算超出 Int 范围",
+      "fix": "用边界用例定位操作；保留整数溢出错误而不是静默截断"
+    }
+  ],
+  "source": {
+    "filePath": "curriculum/KotlinWorkshop.kt",
+    "symbolName": "fun <T> firstMatch",
+    "startLine": 41,
+    "endLine": 60,
+    "annotations": {
+      "51": "高阶函数接受谓词，遍历过程复用而条件由调用方提供。"
+    }
+  },
+  "challenges": [
+    {
+      "id": "deep-bug",
+      "kind": "bug",
+      "prompt": "点出错误语句所在行，再选择能满足本课需求的补丁。",
+      "code": "// 当前页面的相关处理片段\n// 前提：调用者已提供本课需要的数据与作用域\nval phase = \"handling\"\nitems.filter { shared.add(it); true }\n// 后续界面或状态观察依赖上面的处理结果\nval completedPhase = \"observing\"\n// 将处理结果交给对应 UI / 查询观察者\n// 现在找出与本课需求冲突的那一行",
+      "options": [
+        "items.filter { shared.add(it); true }",
+        "val selected = items.filter(predicate)",
+        "删除相关逻辑，忽略这一状态"
+      ],
+      "answer": "4:1",
+      "explanation": "高阶函数让规则成为值；谓词应只决定当前元素是否保留，副作用会使重复执行得到不同结果。"
+    },
+    {
+      "id": "deep-assembly",
+      "kind": "assembly",
+      "prompt": "把代码积木拼成符合依赖与作用域的实现；省略的 import 与调用方由课程上下文提供。",
+      "options": [
+        "val doubled = passed.map { it * 2 }",
+        "val scores = listOf(59, 60, 90)",
+        "check(doubled == listOf(120, 180))",
+        "val passed = scores.filter { it >= 60 }"
+      ],
+      "answer": "1,3,0,2",
+      "explanation": "接收函数参数 → 逐项调用谓词 → 收集命中元素 → 返回不可变接口。高阶函数让规则成为值；谓词应只决定当前元素是否保留，副作用会使重复执行得到不同结果。"
+    },
+    {
+      "id": "deep-trace",
+      "kind": "trace",
+      "prompt": "推演本课正常路径：先处理输入，再完成边界与结果。",
+      "options": [
+        "返回不可变接口",
+        "收集命中元素",
+        "逐项调用谓词",
+        "接收函数参数"
+      ],
+      "answer": "3,2,1,0",
+      "explanation": "每一步以之前建立的条件为前提。接收函数参数 → 逐项调用谓词 → 收集命中元素 → 返回不可变接口"
+    },
+    {
+      "id": "deep-spec",
+      "kind": "spec",
+      "prompt": "把整数去重后升序排列。",
+      "options": [],
+      "answer": "distinct | sorted",
+      "explanation": "按多组输入的真实结果判断，允许等价写法。",
+      "spec": "unique"
+    }
+  ],
+  "takeaway": [
+    "高阶函数让规则成为值；谓词应只决定当前元素是否保留，副作用会使重复执行得到不同结果。",
+    "接收函数参数 → 逐项调用谓词 → 收集命中元素 → 返回不可变接口",
+    "高阶函数接受谓词，遍历过程复用而条件由调用方提供。"
+  ],
+  "input": "59,60,90",
+  "program": "filter >= 60 | map * 2",
+  "reading": "https://developer.android.com/courses/android-basics-compose/course"
+}

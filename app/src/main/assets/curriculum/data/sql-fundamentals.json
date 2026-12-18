@@ -1,0 +1,148 @@
+{
+  "id": "sql-fundamentals",
+  "stage": "data",
+  "engine": "sql",
+  "mode": "query",
+  "why": "课程页要求按阶段统计未学课程，直接 COUNT 全表把已学也算进来。先过滤行，再分组聚合，最后筛选聚合后的阶段；用多组数据验证边界。",
+  "mechanism": [
+    {
+      "title": "FROM 形成行集",
+      "detail": "FROM 与 JOIN 先建立参与计算的行集。stages 一行可以对应 courses 多行；继续 JOIN attempts 还可能再次放大。先说清“一行代表课程还是一次尝试”，再决定统计方法。",
+      "state": "1. FROM 形成行集 → 检查输入与前提"
+    },
+    {
+      "title": "WHERE 过滤未学",
+      "detail": "WHERE 在分组前过滤课程，所以 learned=0 必须在这里限制。把它遗漏，之后 HAVING COUNT(*)>=2 只能筛阶段规模，无法自动恢复“未学”的业务含义。",
+      "state": "2. WHERE 过滤未学 → WHERE 筛选原始行；HAVING 筛选分组结果。COUNT(*) 计行数，COUNT(nullableColumn) 不计 NULL。"
+    },
+    {
+      "title": "GROUP BY 聚合",
+      "detail": "GROUP BY 将行按阶段聚合，COUNT(*) 计算每组的课程行数。选择阶段标题时同时按阶段 ID 与标题分组，避免依赖未被分组的任意一行值。",
+      "state": "3. GROUP BY 聚合 → SELECT stage_id,COUNT(*) FROM courses WHERE learned=0 GROUP BY stage_id"
+    },
+    {
+      "title": "HAVING 筛选组",
+      "detail": "HAVING 在聚合后筛选至少两门课的阶段。验收使用初始、部分已学与全部已学三组数据库，最后一组应返回空集。列别名和等价 JOIN 写法不会被当作答案错误。",
+      "state": "4. HAVING 筛选组 → 观察输出并验证边界"
+    }
+  ],
+  "wrong": "SELECT stage_id,COUNT(*) FROM courses GROUP BY stage_id",
+  "right": "SELECT stage_id,COUNT(*) FROM courses WHERE learned=0 GROUP BY stage_id",
+  "consequence": "WHERE 筛选原始行；HAVING 筛选分组结果。COUNT(*) 计行数，COUNT(nullableColumn) 不计 NULL。",
+  "code": [
+    "    fun execute(sql: String, signal: CancellationSignal): SqlWorkspace.Result {",
+    "        require(sql.length <= 2000) { \"SQL 最多 2000 字。\" }",
+    "        val statement = sql.trim().removeSuffix(\";\").trim()",
+    "        require(!statement.contains(';')) { \"每次执行一条语句。\" }",
+    "        val db = database()",
+    "        if (Regex(\"^(BEGIN|COMMIT|ROLLBACK)( TRANSACTION)?$\", RegexOption.IGNORE_CASE).matches(statement) ||",
+    "            Regex(\"^UPDATE courses SET learned\\\\s*=\\\\s*[01] WHERE id\\\\s*=\\\\s*[1-6]$\", RegexOption.IGNORE_CASE).matches(statement)) {",
+    "            db.execSQL(statement)",
+    "            return SqlWorkspace.Result(listOf(\"事务状态\"), listOf(listOf(if (db.inTransaction()) \"事务进行中\" else \"已提交或回滚\")))",
+    "        }",
+    "        require(Regex(\"^(SELECT\\\\b|EXPLAIN QUERY PLAN SELECT\\\\b|PRAGMA table_info\\\\((stages|courses|attempts)\\\\)$)\", RegexOption.IGNORE_CASE).containsMatchIn(statement)) {",
+    "            \"支持 SELECT、EXPLAIN QUERY PLAN SELECT、PRAGMA table_info(表名)、BEGIN、UPDATE courses SET learned=0/1 WHERE id=1…6、COMMIT、ROLLBACK。\"",
+    "        }",
+    "        return db.rawQuery(statement, null, signal).use { cursor ->",
+    "            val rows = buildList {",
+    "                while (size < 100 && cursor.moveToNext()) add((0 until minOf(cursor.columnCount, 8)).map { cursor.getString(it)?.take(500) ?: \"NULL\" })",
+    "            }",
+    "            SqlWorkspace.Result(cursor.columnNames.take(8), rows)",
+    "        }",
+    "    }",
+    "    override fun close() { database?.close(); database = null }",
+    "    companion object {",
+    "        val DDL = listOf(",
+    "            \"CREATE TABLE stages(id INTEGER PRIMARY KEY,title TEXT NOT NULL)\",",
+    "            \"CREATE TABLE courses(id INTEGER PRIMARY KEY,title TEXT NOT NULL,stage_id INTEGER NOT NULL REFERENCES stages(id),learned INTEGER NOT NULL)\",",
+    "            \"CREATE TABLE attempts(id INTEGER PRIMARY KEY,course_id INTEGER NOT NULL REFERENCES courses(id),correct INTEGER NOT NULL)\",",
+    "            \"CREATE INDEX idx_courses_stage ON courses(stage_id)\",",
+    "        )",
+    "        const val REFERENCE = \"SELECT s.title, COUNT(*) AS count FROM stages s JOIN courses c ON c.stage_id=s.id WHERE c.learned=0 GROUP BY s.id,s.title HAVING COUNT(*)>=2 ORDER BY s.title\"",
+    "        suspend fun verify(sql: String): List<Pair<String, Boolean>> = (0..2).map { fixture ->"
+  ],
+  "annotations": {
+    "1": "查询运行在隔离关系库；取消信号传给 SQLite，事务只修改实验样例。"
+  },
+  "debugging": [
+    {
+      "symptom": "课程页要求按阶段统计未学课程，直接 COUNT 全表把已学也算进来",
+      "clue": "先复现反例，再逐步观察：FROM 形成行集 → WHERE 过滤未学 → GROUP BY 聚合 → HAVING 筛选组",
+      "cause": "WHERE 筛选原始行；HAVING 筛选分组结果。COUNT(*) 计行数，COUNT(nullableColumn) 不计 NULL。",
+      "fix": "SELECT stage_id,COUNT(*) FROM courses WHERE learned=0 GROUP BY stage_id"
+    },
+    {
+      "symptom": "看起来正确的查询换一组数据就失败",
+      "clue": "检查结果粒度、重复行、空结果与 HAVING 条件",
+      "cause": "把固定样例的输出硬编码成答案，或误解 JOIN 放大行数",
+      "fix": "在三组关系数据上比较结果集，保留等价 SQL 的自由写法"
+    }
+  ],
+  "source": {
+    "filePath": "curriculum/RelationalWorkspace.kt",
+    "symbolName": "fun execute",
+    "startLine": 25,
+    "endLine": 54,
+    "annotations": {
+      "25": "查询运行在隔离关系库；取消信号传给 SQLite，事务只修改实验样例。"
+    }
+  },
+  "challenges": [
+    {
+      "id": "deep-bug",
+      "kind": "bug",
+      "prompt": "点出错误语句所在行，再选择能满足本课需求的补丁。",
+      "code": "SELECT s.title, COUNT(*) AS pending\nFROM stages s\nJOIN courses c ON c.stage_id = s.id\nWHERE c.learned = 1\nGROUP BY s.id, s.title\nHAVING COUNT(*) >= 2\nORDER BY s.title\n-- 目标：统计每阶段的未学课程，只保留至少两门的阶段。",
+      "options": [
+        "删除相关逻辑，忽略这一状态",
+        "WHERE c.learned = 1",
+        "WHERE c.learned = 0"
+      ],
+      "answer": "4:2",
+      "explanation": "WHERE 筛选原始行；HAVING 筛选分组结果。COUNT(*) 计行数，COUNT(nullableColumn) 不计 NULL。"
+    },
+    {
+      "id": "deep-assembly",
+      "kind": "assembly",
+      "prompt": "拼出“开启事务→更新课程→观察未提交结果→回滚”的实验顺序。",
+      "options": [
+        "SELECT learned FROM courses WHERE id=1",
+        "BEGIN",
+        "ROLLBACK",
+        "UPDATE courses SET learned=1 WHERE id=1"
+      ],
+      "answer": "1,3,0,2",
+      "explanation": "FROM 形成行集 → WHERE 过滤未学 → GROUP BY 聚合 → HAVING 筛选组。WHERE 筛选原始行；HAVING 筛选分组结果。COUNT(*) 计行数，COUNT(nullableColumn) 不计 NULL。"
+    },
+    {
+      "id": "deep-trace",
+      "kind": "trace",
+      "prompt": "推演本课正常路径：先处理输入，再完成边界与结果。",
+      "options": [
+        "HAVING 筛选组",
+        "GROUP BY 聚合",
+        "WHERE 过滤未学",
+        "FROM 形成行集"
+      ],
+      "answer": "3,2,1,0",
+      "explanation": "每一步以之前建立的条件为前提。FROM 形成行集 → WHERE 过滤未学 → GROUP BY 聚合 → HAVING 筛选组"
+    },
+    {
+      "id": "deep-spec",
+      "kind": "spec",
+      "prompt": "查询每个阶段的未学课程数量，只保留不少于 2 节的阶段，返回阶段标题与数量两列；空结果也必须正确。",
+      "options": [],
+      "answer": "SELECT s.title, COUNT(*) FROM stages s JOIN courses c ON c.stage_id=s.id WHERE c.learned=0 GROUP BY s.id,s.title HAVING COUNT(*)>=2 ORDER BY s.title",
+      "explanation": "按多组输入的真实结果判断，允许等价写法。",
+      "spec": "sql"
+    }
+  ],
+  "takeaway": [
+    "WHERE 筛选原始行；HAVING 筛选分组结果。COUNT(*) 计行数，COUNT(nullableColumn) 不计 NULL。",
+    "FROM 形成行集 → WHERE 过滤未学 → GROUP BY 聚合 → HAVING 筛选组",
+    "查询运行在隔离关系库；取消信号传给 SQLite，事务只修改实验样例。"
+  ],
+  "input": "59,60,90",
+  "program": "filter >= 60 | map * 2",
+  "reading": "https://developer.android.com/courses/android-basics-compose/course"
+}

@@ -1,0 +1,148 @@
+{
+  "id": "project-sql",
+  "stage": "data",
+  "engine": "sql",
+  "mode": "index",
+  "why": "阶段筛选随着课程变多越来越慢。给外键列建索引后用 EXPLAIN QUERY PLAN 检查计划；索引命中与否取决于查询形状，不能只看“建过索引”。",
+  "mechanism": [
+    {
+      "title": "准备关联样例",
+      "detail": "前提：阶段筛选随着课程变多越来越慢。给外键列建索引后用 EXPLAIN QUERY PLAN 检查计划；索引命中与否取决于查询形状，不能只看“建过索引”。 在“准备关联样例”先确认输入与当前环境，而不是直接尝试修改最后一行。",
+      "state": "1. 准备关联样例 → 检查输入与前提"
+    },
+    {
+      "title": "执行未命中查询",
+      "detail": "关键决策：对索引列包表达式可能使普通列索引无法作为查找条件；观察 SEARCH 与 SCAN，并同时核对返回结果。 当前应执行“执行未命中查询”。",
+      "state": "2. 执行未命中查询 → 对索引列包表达式可能使普通列索引无法作为查找条件；观察 SEARCH 与 SCAN，并同时核对返回结果。"
+    },
+    {
+      "title": "直接约束索引列",
+      "detail": "沿“直接约束索引列”检查中间结果。对比反例 SELECT * FROM courses WHERE stage_id + 0 = 1 与推荐写法 SELECT * FROM courses WHERE stage_id = 1，确认数据、资源或页面身份在哪一步变化。",
+      "state": "3. 直接约束索引列 → SELECT * FROM courses WHERE stage_id = 1"
+    },
+    {
+      "title": "比较查询计划",
+      "detail": "验收“比较查询计划”：回到实验修改边界条件，再用本课闯关检查结果。查询运行在隔离关系库；取消信号传给 SQLite，事务只修改实验样例。",
+      "state": "4. 比较查询计划 → 观察输出并验证边界"
+    }
+  ],
+  "wrong": "SELECT * FROM courses WHERE stage_id + 0 = 1",
+  "right": "SELECT * FROM courses WHERE stage_id = 1",
+  "consequence": "对索引列包表达式可能使普通列索引无法作为查找条件；观察 SEARCH 与 SCAN，并同时核对返回结果。",
+  "code": [
+    "    fun execute(sql: String, signal: CancellationSignal): SqlWorkspace.Result {",
+    "        require(sql.length <= 2000) { \"SQL 最多 2000 字。\" }",
+    "        val statement = sql.trim().removeSuffix(\";\").trim()",
+    "        require(!statement.contains(';')) { \"每次执行一条语句。\" }",
+    "        val db = database()",
+    "        if (Regex(\"^(BEGIN|COMMIT|ROLLBACK)( TRANSACTION)?$\", RegexOption.IGNORE_CASE).matches(statement) ||",
+    "            Regex(\"^UPDATE courses SET learned\\\\s*=\\\\s*[01] WHERE id\\\\s*=\\\\s*[1-6]$\", RegexOption.IGNORE_CASE).matches(statement)) {",
+    "            db.execSQL(statement)",
+    "            return SqlWorkspace.Result(listOf(\"事务状态\"), listOf(listOf(if (db.inTransaction()) \"事务进行中\" else \"已提交或回滚\")))",
+    "        }",
+    "        require(Regex(\"^(SELECT\\\\b|EXPLAIN QUERY PLAN SELECT\\\\b|PRAGMA table_info\\\\((stages|courses|attempts)\\\\)$)\", RegexOption.IGNORE_CASE).containsMatchIn(statement)) {",
+    "            \"支持 SELECT、EXPLAIN QUERY PLAN SELECT、PRAGMA table_info(表名)、BEGIN、UPDATE courses SET learned=0/1 WHERE id=1…6、COMMIT、ROLLBACK。\"",
+    "        }",
+    "        return db.rawQuery(statement, null, signal).use { cursor ->",
+    "            val rows = buildList {",
+    "                while (size < 100 && cursor.moveToNext()) add((0 until minOf(cursor.columnCount, 8)).map { cursor.getString(it)?.take(500) ?: \"NULL\" })",
+    "            }",
+    "            SqlWorkspace.Result(cursor.columnNames.take(8), rows)",
+    "        }",
+    "    }",
+    "    override fun close() { database?.close(); database = null }",
+    "    companion object {",
+    "        val DDL = listOf(",
+    "            \"CREATE TABLE stages(id INTEGER PRIMARY KEY,title TEXT NOT NULL)\",",
+    "            \"CREATE TABLE courses(id INTEGER PRIMARY KEY,title TEXT NOT NULL,stage_id INTEGER NOT NULL REFERENCES stages(id),learned INTEGER NOT NULL)\",",
+    "            \"CREATE TABLE attempts(id INTEGER PRIMARY KEY,course_id INTEGER NOT NULL REFERENCES courses(id),correct INTEGER NOT NULL)\",",
+    "            \"CREATE INDEX idx_courses_stage ON courses(stage_id)\",",
+    "        )",
+    "        const val REFERENCE = \"SELECT s.title, COUNT(*) AS count FROM stages s JOIN courses c ON c.stage_id=s.id WHERE c.learned=0 GROUP BY s.id,s.title HAVING COUNT(*)>=2 ORDER BY s.title\"",
+    "        suspend fun verify(sql: String): List<Pair<String, Boolean>> = (0..2).map { fixture ->"
+  ],
+  "annotations": {
+    "1": "查询运行在隔离关系库；取消信号传给 SQLite，事务只修改实验样例。"
+  },
+  "debugging": [
+    {
+      "symptom": "阶段筛选随着课程变多越来越慢",
+      "clue": "先复现反例，再逐步观察：准备关联样例 → 执行未命中查询 → 直接约束索引列 → 比较查询计划",
+      "cause": "对索引列包表达式可能使普通列索引无法作为查找条件；观察 SEARCH 与 SCAN，并同时核对返回结果。",
+      "fix": "SELECT * FROM courses WHERE stage_id = 1"
+    },
+    {
+      "symptom": "看起来正确的查询换一组数据就失败",
+      "clue": "检查结果粒度、重复行、空结果与 HAVING 条件",
+      "cause": "把固定样例的输出硬编码成答案，或误解 JOIN 放大行数",
+      "fix": "在三组关系数据上比较结果集，保留等价 SQL 的自由写法"
+    }
+  ],
+  "source": {
+    "filePath": "curriculum/RelationalWorkspace.kt",
+    "symbolName": "fun execute",
+    "startLine": 25,
+    "endLine": 54,
+    "annotations": {
+      "25": "查询运行在隔离关系库；取消信号传给 SQLite，事务只修改实验样例。"
+    }
+  },
+  "challenges": [
+    {
+      "id": "deep-bug",
+      "kind": "bug",
+      "prompt": "点出错误语句所在行，再选择能满足本课需求的补丁。",
+      "code": "// 当前页面的相关处理片段\n// 前提：调用者已提供本课需要的数据与作用域\nval phase = \"handling\"\nSELECT * FROM courses WHERE stage_id + 0 = 1\n// 后续界面或状态观察依赖上面的处理结果\nval completedPhase = \"observing\"\n// 将处理结果交给对应 UI / 查询观察者\n// 现在找出与本课需求冲突的那一行",
+      "options": [
+        "SELECT * FROM courses WHERE stage_id + 0 = 1",
+        "SELECT * FROM courses WHERE stage_id = 1",
+        "删除相关逻辑，忽略这一状态"
+      ],
+      "answer": "4:1",
+      "explanation": "对索引列包表达式可能使普通列索引无法作为查找条件；观察 SEARCH 与 SCAN，并同时核对返回结果。"
+    },
+    {
+      "id": "deep-assembly",
+      "kind": "assembly",
+      "prompt": "拼出“开启事务→更新课程→观察未提交结果→回滚”的实验顺序。",
+      "options": [
+        "SELECT learned FROM courses WHERE id=1",
+        "BEGIN",
+        "ROLLBACK",
+        "UPDATE courses SET learned=1 WHERE id=1"
+      ],
+      "answer": "1,3,0,2",
+      "explanation": "准备关联样例 → 执行未命中查询 → 直接约束索引列 → 比较查询计划。对索引列包表达式可能使普通列索引无法作为查找条件；观察 SEARCH 与 SCAN，并同时核对返回结果。"
+    },
+    {
+      "id": "deep-trace",
+      "kind": "trace",
+      "prompt": "推演本课正常路径：先处理输入，再完成边界与结果。",
+      "options": [
+        "比较查询计划",
+        "直接约束索引列",
+        "执行未命中查询",
+        "准备关联样例"
+      ],
+      "answer": "3,2,1,0",
+      "explanation": "每一步以之前建立的条件为前提。准备关联样例 → 执行未命中查询 → 直接约束索引列 → 比较查询计划"
+    },
+    {
+      "id": "deep-spec",
+      "kind": "spec",
+      "prompt": "查询每个阶段的未学课程数量，只保留不少于 2 节的阶段，返回阶段标题与数量两列；空结果也必须正确。",
+      "options": [],
+      "answer": "SELECT s.title, COUNT(*) FROM stages s JOIN courses c ON c.stage_id=s.id WHERE c.learned=0 GROUP BY s.id,s.title HAVING COUNT(*)>=2 ORDER BY s.title",
+      "explanation": "按多组输入的真实结果判断，允许等价写法。",
+      "spec": "sql"
+    }
+  ],
+  "takeaway": [
+    "对索引列包表达式可能使普通列索引无法作为查找条件；观察 SEARCH 与 SCAN，并同时核对返回结果。",
+    "准备关联样例 → 执行未命中查询 → 直接约束索引列 → 比较查询计划",
+    "查询运行在隔离关系库；取消信号传给 SQLite，事务只修改实验样例。"
+  ],
+  "input": "59,60,90",
+  "program": "filter >= 60 | map * 2",
+  "reading": "https://developer.android.com/courses/android-basics-compose/course"
+}

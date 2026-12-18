@@ -1,0 +1,151 @@
+{
+  "id": "compose-basics",
+  "stage": "ui",
+  "engine": "layout",
+  "mode": "modifier",
+  "why": "给卡片加留白后发现背景没有覆盖留白，点击范围也与视觉不一致。Modifier 是有顺序的包装链，交换 padding 与 background 可以直接看出外层和内层的区别。",
+  "mechanism": [
+    {
+      "title": "父级给出约束",
+      "detail": "父布局先向子布局传下最小与最大约束，子布局选择满足约束的尺寸，再由父布局放置。Modifier 的每一层都可能改变交给内层的约束。size 是期望而不是绕过父级限制的通行证。",
+      "state": "1. 父级给出约束 → 检查输入与前提"
+    },
+    {
+      "title": "外层背景占位",
+      "detail": "background 在它所在那一层的范围绘制，不会自动追踪你心里认为的“卡片范围”。先 background 再 padding，留白属于背景内部；反过来，外层留白不被内层背景覆盖。",
+      "state": "2. 外层背景占位 → 两种顺序都合法；如果需求是背景覆盖内边距，应把 background 放在 padding 外面。"
+    },
+    {
+      "title": "内层 padding 缩减空间",
+      "detail": "padding 将可用空间向内缩减，再在最终尺寸中加回留白。分别观察实验外框、色块和内容，避免把布局占位、绘制区域与触摸区域当成同一件事。",
+      "state": "3. 内层 padding 缩减空间 → Modifier.background(color).padding(16.dp)"
+    },
+    {
+      "title": "内容测量并绘制",
+      "detail": "实际测量使用 px，业务布局常用 dp，字体使用 sp 并受用户字号影响。改变尺寸滑块后同步阅读代码，再交换 Modifier 顺序，描述肉眼可见的差别才算理解。",
+      "state": "4. 内容测量并绘制 → 观察输出并验证边界"
+    }
+  ],
+  "wrong": "Modifier.padding(16.dp).background(color)",
+  "right": "Modifier.background(color).padding(16.dp)",
+  "consequence": "两种顺序都合法；如果需求是背景覆盖内边距，应把 background 放在 padding 外面。",
+  "code": [
+    "internal fun LayoutEngine(mode: String) {",
+    "    var paddingFirst by rememberSaveable { mutableStateOf(true) }",
+    "    var size by rememberSaveable { mutableFloatStateOf(96f) }",
+    "    var damping by rememberSaveable { mutableFloatStateOf(.8f) }",
+    "    var stiffness by rememberSaveable { mutableFloatStateOf(350f) }",
+    "    var centered by rememberSaveable { mutableStateOf(false) }",
+    "    var rowLayout by rememberSaveable { mutableStateOf(true) }",
+    "    var spread by rememberSaveable { mutableStateOf(false) }",
+    "    var measured by remember { mutableStateOf(IntSize.Zero) }",
+    "    val position by animateFloatAsState(if (centered) 1f else 0f,",
+    "        spring(dampingRatio = damping, stiffness = stiffness), label = \"lab-spring\")",
+    "    val color = MaterialTheme.colorScheme.primaryContainer",
+    "    Text(\"请求 ${size.toInt()} dp · 实测 ${measured.width}×${measured.height} px · $mode\")",
+    "    Box(Modifier.fillMaxWidth().height(180.dp).border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium),",
+    "        contentAlignment = Alignment.Center) {",
+    "        Box((if (paddingFirst) Modifier.padding(16.dp).background(color) else Modifier.background(color).padding(16.dp))",
+    "            .size(size.dp).onSizeChanged { measured = it }.graphicsLayer { translationX = position * 36.dp.toPx(); rotationZ = if (mode == \"drawing\") position * 25 else 0f }",
+    "            .border(1.dp, MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {",
+    "                if (rowLayout) Row(Modifier.fillMaxSize(), horizontalArrangement = if (spread) Arrangement.SpaceBetween else Arrangement.Center, verticalAlignment = Alignment.CenterVertically) { Text(\"A\"); Text(\"B\") }",
+    "                else Column(Modifier.fillMaxSize(), verticalArrangement = if (spread) Arrangement.SpaceBetween else Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) { Text(\"A\"); Text(\"B\") }",
+    "            }",
+    "    }",
+    "    Text(\"尺寸约束\"); Slider(size, { size = it }, valueRange = 48f..120f)",
+    "    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {",
+    "        FilterChip(paddingFirst, { paddingFirst = !paddingFirst }, { Text(\"交换 Modifier\") })",
+    "        FilterChip(centered, { centered = !centered }, { Text(\"切换目标\") })",
+    "    }",
+    "    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {",
+    "        FilterChip(rowLayout, { rowLayout = !rowLayout }, { Text(if (rowLayout) \"Row\" else \"Column\") })",
+    "        FilterChip(spread, { spread = !spread }, { Text(\"SpaceBetween\") })"
+  ],
+  "annotations": {
+    "1": "实验直接组合真实 Modifier；状态变化会驱动当前设备上的测量与绘制。"
+  },
+  "debugging": [
+    {
+      "symptom": "给卡片加留白后发现背景没有覆盖留白，点击范围也与视觉不一致",
+      "clue": "先复现反例，再逐步观察：父级给出约束 → 外层背景占位 → 内层 padding 缩减空间 → 内容测量并绘制",
+      "cause": "两种顺序都合法；如果需求是背景覆盖内边距，应把 background 放在 padding 外面。",
+      "fix": "Modifier.background(color).padding(16.dp)"
+    },
+    {
+      "symptom": "大字体或小窗口下内容溢出",
+      "clue": "切换字号、测量尺寸和父级约束，比较 dp 与 px",
+      "cause": "固定尺寸与父约束不兼容，或把逻辑尺寸当作物理像素",
+      "fix": "按可用空间设置约束，并保证交互目标最小尺寸"
+    }
+  ],
+  "source": {
+    "filePath": "curriculum/LearningEngines.kt",
+    "symbolName": "internal fun LayoutEngine",
+    "startLine": 94,
+    "endLine": 123,
+    "annotations": {
+      "94": "实验直接组合真实 Modifier；状态变化会驱动当前设备上的测量与绘制。"
+    }
+  },
+  "challenges": [
+    {
+      "id": "deep-bug",
+      "kind": "bug",
+      "prompt": "点出错误语句所在行，再选择能满足本课需求的补丁。",
+      "code": "@Composable fun Tile() {\n    val color = MaterialTheme.colorScheme.primaryContainer\n    // 需求：背景覆盖 16dp 内边距。\n    val style = Modifier.padding(16.dp).background(color)\n    Box(style) {\n        Text(\"课程\")\n    }\n}",
+      "options": [
+        "删除相关逻辑，忽略这一状态",
+        "    val style = Modifier.padding(16.dp).background(color)",
+        "    val style = Modifier.background(color).padding(16.dp)"
+      ],
+      "answer": "4:2",
+      "explanation": "两种顺序都合法；如果需求是背景覆盖内边距，应把 background 放在 padding 外面。"
+    },
+    {
+      "id": "deep-assembly",
+      "kind": "assembly",
+      "prompt": "把代码积木拼成符合依赖与作用域的实现；省略的 import 与调用方由课程上下文提供。",
+      "options": [
+        "    Box(Modifier.background(color).padding(16.dp)) { Text(\"课程\") }",
+        "@Composable fun Tile() {",
+        "}",
+        "    val color = MaterialTheme.colorScheme.primaryContainer"
+      ],
+      "answer": "1,3,0,2",
+      "explanation": "父级给出约束 → 外层背景占位 → 内层 padding 缩减空间 → 内容测量并绘制。两种顺序都合法；如果需求是背景覆盖内边距，应把 background 放在 padding 外面。"
+    },
+    {
+      "id": "deep-trace",
+      "kind": "trace",
+      "prompt": "推演本课正常路径：先处理输入，再完成边界与结果。",
+      "options": [
+        "内容测量并绘制",
+        "内层 padding 缩减空间",
+        "外层背景占位",
+        "父级给出约束"
+      ],
+      "answer": "3,2,1,0",
+      "explanation": "每一步以之前建立的条件为前提。父级给出约束 → 外层背景占位 → 内层 padding 缩减空间 → 内容测量并绘制"
+    },
+    {
+      "id": "deep-decision",
+      "kind": "decision",
+      "prompt": "给卡片加留白后发现背景没有覆盖留白，点击范围也与视觉不一致。Modifier 是有顺序的包装链，交换 padding 与 background 可以直接看出外层和内层的区别。\n应采用哪种方案？",
+      "options": [
+        "删除相关逻辑，忽略这一状态",
+        "Modifier.padding(16.dp).background(color)",
+        "Modifier.background(color).padding(16.dp)"
+      ],
+      "answer": "2",
+      "explanation": "两种顺序都合法；如果需求是背景覆盖内边距，应把 background 放在 padding 外面。"
+    }
+  ],
+  "takeaway": [
+    "两种顺序都合法；如果需求是背景覆盖内边距，应把 background 放在 padding 外面。",
+    "父级给出约束 → 外层背景占位 → 内层 padding 缩减空间 → 内容测量并绘制",
+    "实验直接组合真实 Modifier；状态变化会驱动当前设备上的测量与绘制。"
+  ],
+  "input": "59,60,90",
+  "program": "filter >= 60 | map * 2",
+  "reading": "https://developer.android.com/courses/android-basics-compose/course"
+}

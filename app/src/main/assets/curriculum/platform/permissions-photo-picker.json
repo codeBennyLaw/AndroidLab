@@ -1,0 +1,151 @@
+{
+  "id": "permissions-photo-picker",
+  "stage": "platform",
+  "engine": "system",
+  "mode": "photo",
+  "why": "只需选择一张图片却请求全量相册权限，增加授权阻力。通过系统 Photo Picker 获得用户明确选择的 URI，取消结果也属于正常流程。",
+  "mechanism": [
+    {
+      "title": "启动系统选图",
+      "detail": "前提：只需选择一张图片却请求全量相册权限，增加授权阻力。通过系统 Photo Picker 获得用户明确选择的 URI，取消结果也属于正常流程。 在“启动系统选图”先确认输入与当前环境，而不是直接尝试修改最后一行。",
+      "state": "1. 启动系统选图 → 检查输入与前提"
+    },
+    {
+      "title": "用户选择或取消",
+      "detail": "关键决策：选择单张媒体优先走系统选择器；URI 访问范围由授权决定，不能把 URI 当作可随意读取的文件路径。 当前应执行“用户选择或取消”。",
+      "state": "2. 用户选择或取消 → 选择单张媒体优先走系统选择器；URI 访问范围由授权决定，不能把 URI 当作可随意读取的文件路径。"
+    },
+    {
+      "title": "接收所选 URI",
+      "detail": "沿“接收所选 URI”检查中间结果。对比反例 requestPermissions(arrayOf(READ_MEDIA_IMAGES), 1) 与推荐写法 picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))，确认数据、资源或页面身份在哪一步变化。",
+      "state": "3. 接收所选 URI → picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))"
+    },
+    {
+      "title": "在授权范围内使用",
+      "detail": "验收“在授权范围内使用”：回到实验修改边界条件，再用本课闯关检查结果。Insets 来自当前窗口，px 按当前 density 换算；系统选择器使用 Activity Result。",
+      "state": "4. 在授权范围内使用 → 观察输出并验证边界"
+    }
+  ],
+  "wrong": "requestPermissions(arrayOf(READ_MEDIA_IMAGES), 1)",
+  "right": "picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))",
+  "consequence": "选择单张媒体优先走系统选择器；URI 访问范围由授权决定，不能把 URI 当作可随意读取的文件路径。",
+  "code": [
+    "internal fun DeviceEngine(mode: String) {",
+    "    val density = LocalDensity.current",
+    "    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {",
+    "        Text(\"当前设备 · 真实 Android API\", style = MaterialTheme.typography.labelLarge)",
+    "        listOf(\"statusBars\" to WindowInsets.statusBars, \"navigationBars\" to WindowInsets.navigationBars,",
+    "            \"displayCutout\" to WindowInsets.displayCutout, \"ime\" to WindowInsets.ime).forEach { (name, inset) ->",
+    "            val top = inset.getTop(density); val bottom = inset.getBottom(density)",
+    "            Text(\"$name：上 $top px / ${with(density) { top.toDp() }}，下 $bottom px / ${with(density) { bottom.toDp() }}\", style = MaterialTheme.typography.bodySmall)",
+    "        }",
+    "        when (mode) {",
+    "            \"files\", \"photo\" -> DocumentSandbox()",
+    "            \"sensors\" -> SensorSandbox()",
+    "            \"touch\" -> TouchSandbox()",
+    "            \"notification\" -> com.example.androidlab.lesson.NotificationLessonPanel()",
+    "            \"lifecycle\" -> {",
+    "                val activity = androidx.activity.compose.LocalActivity.current",
+    "                Button({ activity?.recreate() }) { Text(\"重建本页 Activity\") }",
+    "                val repository = (LocalContext.current.applicationContext as? com.example.androidlab.AndroidLabApplication)?.container?.repository",
+    "                val events by (repository?.lifecycleEvents ?: kotlinx.coroutines.flow.flowOf(emptyList<com.example.androidlab.data.LifecycleEvent>()))",
+    "                    .collectAsStateWithLifecycle(initialValue = emptyList())",
+    "                CodeBlock(events.take(20).joinToString(\"\\n\") { \"${it.recordedAt}  ${it.name}\" }.ifEmpty { \"等待当前应用记录生命周期回调。\" })",
+    "                Text(\"重建后观察步骤与草稿恢复，并对照本机记录的真实回调；日志时间是实际写入时间。\")",
+    "            }",
+    "            else -> EnvironmentSandbox()",
+    "        }",
+    "    }",
+    "}",
+    "",
+    "@Composable",
+    "private fun EnvironmentSandbox() {"
+  ],
+  "annotations": {
+    "1": "Insets 来自当前窗口，px 按当前 density 换算；系统选择器使用 Activity Result。"
+  },
+  "debugging": [
+    {
+      "symptom": "只需选择一张图片却请求全量相册权限，增加授权阻力",
+      "clue": "先复现反例，再逐步观察：启动系统选图 → 用户选择或取消 → 接收所选 URI → 在授权范围内使用",
+      "cause": "选择单张媒体优先走系统选择器；URI 访问范围由授权决定，不能把 URI 当作可随意读取的文件路径。",
+      "fix": "picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))"
+    },
+    {
+      "symptom": "系统选择器取消、设备无传感器或 Insets 为零",
+      "clue": "读取实际设备能力与返回值，不把取消当作崩溃",
+      "cause": "假设所有设备都有同一能力或每次操作都返回非空",
+      "fix": "以真实能力为依据呈现状态，按生命周期释放监听和流"
+    }
+  ],
+  "source": {
+    "filePath": "curriculum/DeviceEngine.kt",
+    "symbolName": "internal fun DeviceEngine",
+    "startLine": 36,
+    "endLine": 65,
+    "annotations": {
+      "36": "Insets 来自当前窗口，px 按当前 density 换算；系统选择器使用 Activity Result。"
+    }
+  },
+  "challenges": [
+    {
+      "id": "deep-bug",
+      "kind": "bug",
+      "prompt": "点出错误语句所在行，再选择能满足本课需求的补丁。",
+      "code": "// 当前页面的相关处理片段\n// 前提：调用者已提供本课需要的数据与作用域\nval phase = \"handling\"\nrequestPermissions(arrayOf(READ_MEDIA_IMAGES), 1)\n// 后续界面或状态观察依赖上面的处理结果\nval completedPhase = \"observing\"\n// 将处理结果交给对应 UI / 查询观察者\n// 现在找出与本课需求冲突的那一行",
+      "options": [
+        "picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))",
+        "删除相关逻辑，忽略这一状态",
+        "requestPermissions(arrayOf(READ_MEDIA_IMAGES), 1)"
+      ],
+      "answer": "4:0",
+      "explanation": "选择单张媒体优先走系统选择器；URI 访问范围由授权决定，不能把 URI 当作可随意读取的文件路径。"
+    },
+    {
+      "id": "deep-assembly",
+      "kind": "assembly",
+      "prompt": "把代码积木拼成符合依赖与作用域的实现；省略的 import 与调用方由课程上下文提供。",
+      "options": [
+        "    Button({ picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text(\"选图\") }",
+        "@Composable fun PhotoButton() {",
+        "}",
+        "    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> println(uri) }"
+      ],
+      "answer": "1,3,0,2",
+      "explanation": "启动系统选图 → 用户选择或取消 → 接收所选 URI → 在授权范围内使用。选择单张媒体优先走系统选择器；URI 访问范围由授权决定，不能把 URI 当作可随意读取的文件路径。"
+    },
+    {
+      "id": "deep-trace",
+      "kind": "trace",
+      "prompt": "推演本课正常路径：先处理输入，再完成边界与结果。",
+      "options": [
+        "在授权范围内使用",
+        "接收所选 URI",
+        "用户选择或取消",
+        "启动系统选图"
+      ],
+      "answer": "3,2,1,0",
+      "explanation": "每一步以之前建立的条件为前提。启动系统选图 → 用户选择或取消 → 接收所选 URI → 在授权范围内使用"
+    },
+    {
+      "id": "deep-decision",
+      "kind": "decision",
+      "prompt": "只需选择一张图片却请求全量相册权限，增加授权阻力。通过系统 Photo Picker 获得用户明确选择的 URI，取消结果也属于正常流程。\n应采用哪种方案？",
+      "options": [
+        "picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))",
+        "删除相关逻辑，忽略这一状态",
+        "requestPermissions(arrayOf(READ_MEDIA_IMAGES), 1)"
+      ],
+      "answer": "0",
+      "explanation": "选择单张媒体优先走系统选择器；URI 访问范围由授权决定，不能把 URI 当作可随意读取的文件路径。"
+    }
+  ],
+  "takeaway": [
+    "选择单张媒体优先走系统选择器；URI 访问范围由授权决定，不能把 URI 当作可随意读取的文件路径。",
+    "启动系统选图 → 用户选择或取消 → 接收所选 URI → 在授权范围内使用",
+    "Insets 来自当前窗口，px 按当前 density 换算；系统选择器使用 Activity Result。"
+  ],
+  "input": "59,60,90",
+  "program": "filter >= 60 | map * 2",
+  "reading": "https://developer.android.com/courses/android-basics-compose/course"
+}

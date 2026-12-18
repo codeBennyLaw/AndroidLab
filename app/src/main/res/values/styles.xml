@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.AndroidLab" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/lab_primary</item><item name="colorOnPrimary">@color/lab_on_primary</item>
+        <item name="colorPrimaryContainer">@color/lab_primary_container</item><item name="colorOnPrimaryContainer">@color/lab_on_primary_container</item>
+        <item name="colorSurface">@color/lab_surface</item><item name="colorOnSurface">@color/lab_on_surface</item>
+        <item name="colorSurfaceContainer">@color/lab_container</item>
+        <item name="android:windowBackground">@color/lab_surface</item>
+        <item name="shapeAppearanceCornerLarge">@style/ShapeAppearance.AndroidLab.Large</item>
+    </style>
+    <style name="ShapeAppearance.AndroidLab.Large" parent="ShapeAppearance.Material3.Corner.Large"><item name="cornerSize">20dp</item></style>
+    <style name="Theme.AndroidLab.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/lab_surface</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_androidlab</item>
+        <item name="postSplashScreenTheme">@style/Theme.AndroidLab</item>
+    </style>
+</resources>

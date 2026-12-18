@@ -1,0 +1,138 @@
+{
+  "id": "project-room",
+  "stage": "data",
+  "engine": "sql",
+  "mode": "room-transaction",
+  "why": "两次训练并发提交都读到旧次数 0，最终只写成 1。读旧值、累加、合并已通过状态和 upsert 必须作为同一个事务操作。",
+  "mechanism": [
+    {
+      "title": "用联合主键读旧值",
+      "detail": "训练表使用 lessonId 与 exerciseId 联合主键：同一课同一题只有一条累计记录，不同课程恰巧使用相同题目名也不会覆盖。查旧值必须在明确的记录身份下进行。",
+      "state": "1. 用联合主键读旧值 → 检查输入与前提"
+    },
+    {
+      "title": "累加尝试次数",
+      "detail": "两个并发提交如果都先读到 attempts=0，再各写成 1，就丢失一次计数。@Transaction 覆盖读与写的整个逻辑，避免把独立读操作和独立 upsert 误当成原子读改写。",
+      "state": "2. 累加尝试次数 → 联合主键限定一课一题；事务串联读改写，曾经通过与最近结果是不同字段，后续答错不抹去通关历史。"
+    },
+    {
+      "title": "合并曾通过状态",
+      "detail": "solved 表示是否曾通过，应采用 previous.solved || correct；lastCorrect 只代表最近这次。这样复习答错会进入错题巩固，但不会抹去历史通过记录。二者表达不同事实，不能共用一个布尔值。",
+      "state": "3. 合并曾通过状态 → @Transaction open suspend fun record() { val old = find(id); upsert(next(old)) }"
+    },
+    {
+      "title": "事务 upsert",
+      "detail": "upsert 通过联合主键更新记录，事务失败时不留下半完成的计数。真实工程还要处理跨进程访问与数据库连接并发；事务中只做本地短工作，不等待用户输入或网络响应。",
+      "state": "4. 事务 upsert → 观察输出并验证边界"
+    }
+  ],
+  "wrong": "val old = find(id); upsert(old.copy(attempts = old.attempts + 1))",
+  "right": "@Transaction open suspend fun record() { val old = find(id); upsert(next(old)) }",
+  "consequence": "联合主键限定一课一题；事务串联读改写，曾经通过与最近结果是不同字段，后续答错不抹去通关历史。",
+  "code": [
+    "abstract class TrainingDao {",
+    "    @Query(\"SELECT * FROM training_attempts\")",
+    "    abstract fun observeAll(): Flow<List<TrainingAttempt>>",
+    "",
+    "    @Query(\"SELECT * FROM training_attempts WHERE lessonId = :lessonId ORDER BY exerciseId\")",
+    "    abstract fun observe(lessonId: String): Flow<List<TrainingAttempt>>",
+    "",
+    "    @Query(\"SELECT * FROM training_attempts WHERE lessonId = :lessonId AND exerciseId = :exerciseId\")",
+    "    abstract suspend fun find(lessonId: String, exerciseId: String): TrainingAttempt?",
+    "",
+    "    @Upsert",
+    "    protected abstract suspend fun upsert(attempt: TrainingAttempt)",
+    "",
+    "    @Transaction",
+    "    open suspend fun record(lessonId: String, exerciseId: String, answer: String, correct: Boolean) {",
+    "        val previous = find(lessonId, exerciseId)",
+    "        upsert(TrainingAttempt(lessonId, exerciseId, answer, (previous?.attempts ?: 0) + 1,",
+    "            previous?.solved == true || correct, correct, System.currentTimeMillis()))",
+    "    }",
+    "}"
+  ],
+  "annotations": {
+    "14": "record 的查旧值和 upsert 同属事务；通过状态累积，最近结果独立记录。"
+  },
+  "debugging": [
+    {
+      "symptom": "两次训练并发提交都读到旧次数 0，最终只写成 1",
+      "clue": "先复现反例，再逐步观察：用联合主键读旧值 → 累加尝试次数 → 合并曾通过状态 → 事务 upsert",
+      "cause": "联合主键限定一课一题；事务串联读改写，曾经通过与最近结果是不同字段，后续答错不抹去通关历史。",
+      "fix": "@Transaction open suspend fun record() { val old = find(id); upsert(next(old)) }"
+    },
+    {
+      "symptom": "看起来正确的查询换一组数据就失败",
+      "clue": "检查结果粒度、重复行、空结果与 HAVING 条件",
+      "cause": "把固定样例的输出硬编码成答案，或误解 JOIN 放大行数",
+      "fix": "在三组关系数据上比较结果集，保留等价 SQL 的自由写法"
+    }
+  ],
+  "source": {
+    "filePath": "data/local/TrainingDao.kt",
+    "symbolName": "@Transaction",
+    "startLine": 18,
+    "endLine": 37,
+    "annotations": {
+      "31": "record 的查旧值和 upsert 同属事务；通过状态累积，最近结果独立记录。"
+    }
+  },
+  "challenges": [
+    {
+      "id": "deep-bug",
+      "kind": "bug",
+      "prompt": "点出错误语句所在行，再选择能满足本课需求的补丁。",
+      "code": "@Dao abstract class AttemptsDao {\n    @Query(\"SELECT * FROM training_attempts WHERE lessonId=:lesson AND exerciseId=:question\")\n    abstract suspend fun find(lesson: String, question: String): TrainingAttempt?\n    @Suppress(\"unused\")\n    open suspend fun record(lesson: String, question: String) {\n        val old = find(lesson, question)\n        upsert(nextAttempt(old))\n    }\n    @Upsert abstract suspend fun upsert(value: TrainingAttempt)\n}",
+      "options": [
+        "    @Transaction",
+        "删除相关逻辑，忽略这一状态",
+        "    @Suppress(\"unused\")"
+      ],
+      "answer": "4:0",
+      "explanation": "联合主键限定一课一题；事务串联读改写，曾经通过与最近结果是不同字段，后续答错不抹去通关历史。"
+    },
+    {
+      "id": "deep-assembly",
+      "kind": "assembly",
+      "prompt": "拼出“开启事务→更新课程→观察未提交结果→回滚”的实验顺序。",
+      "options": [
+        "    upsert(nextAttempt(previous))",
+        "@Transaction\nopen suspend fun record(id: String) {",
+        "}",
+        "    val previous = find(id)"
+      ],
+      "answer": "1,3,0,2",
+      "explanation": "用联合主键读旧值 → 累加尝试次数 → 合并曾通过状态 → 事务 upsert。联合主键限定一课一题；事务串联读改写，曾经通过与最近结果是不同字段，后续答错不抹去通关历史。"
+    },
+    {
+      "id": "deep-trace",
+      "kind": "trace",
+      "prompt": "推演本课正常路径：先处理输入，再完成边界与结果。",
+      "options": [
+        "事务 upsert",
+        "合并曾通过状态",
+        "累加尝试次数",
+        "用联合主键读旧值"
+      ],
+      "answer": "3,2,1,0",
+      "explanation": "每一步以之前建立的条件为前提。用联合主键读旧值 → 累加尝试次数 → 合并曾通过状态 → 事务 upsert"
+    },
+    {
+      "id": "deep-spec",
+      "kind": "spec",
+      "prompt": "查询每个阶段的未学课程数量，只保留不少于 2 节的阶段，返回阶段标题与数量两列；空结果也必须正确。",
+      "options": [],
+      "answer": "SELECT s.title, COUNT(*) FROM stages s JOIN courses c ON c.stage_id=s.id WHERE c.learned=0 GROUP BY s.id,s.title HAVING COUNT(*)>=2 ORDER BY s.title",
+      "explanation": "按多组输入的真实结果判断，允许等价写法。",
+      "spec": "sql"
+    }
+  ],
+  "takeaway": [
+    "联合主键限定一课一题；事务串联读改写，曾经通过与最近结果是不同字段，后续答错不抹去通关历史。",
+    "用联合主键读旧值 → 累加尝试次数 → 合并曾通过状态 → 事务 upsert",
+    "record 的查旧值和 upsert 同属事务；通过状态累积，最近结果独立记录。"
+  ],
+  "input": "59,60,90",
+  "program": "filter >= 60 | map * 2",
+  "reading": "https://developer.android.com/courses/android-basics-compose/course"
+}

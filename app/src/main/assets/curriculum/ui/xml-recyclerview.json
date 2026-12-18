@@ -1,0 +1,151 @@
+{
+  "id": "xml-recyclerview",
+  "stage": "ui",
+  "engine": "system",
+  "mode": "touch",
+  "why": "父容器滚动和 RecyclerView 项目点击互相干扰。先观察真实父子分发，理解 Adapter 数据更新与布局请求都应留在主线程，再讨论嵌套滚动。",
+  "mechanism": [
+    {
+      "title": "后台准备数据",
+      "detail": "前提：父容器滚动和 RecyclerView 项目点击互相干扰。先观察真实父子分发，理解 Adapter 数据更新与布局请求都应留在主线程，再讨论嵌套滚动。 在“后台准备数据”先确认输入与当前环境，而不是直接尝试修改最后一行。",
+      "state": "1. 后台准备数据 → 检查输入与前提"
+    },
+    {
+      "title": "回到 UI 线程",
+      "detail": "关键决策：已挂载 View 与 Adapter 的 UI 更新在主线程执行；耗时数据计算移到后台，结果返回主线程后再提交。 当前应执行“回到 UI 线程”。",
+      "state": "2. 回到 UI 线程 → 已挂载 View 与 Adapter 的 UI 更新在主线程执行；耗时数据计算移到后台，结果返回主线程后再提交。"
+    },
+    {
+      "title": "提交列表变化",
+      "detail": "沿“提交列表变化”检查中间结果。对比反例 Thread { adapter.notifyDataSetChanged() }.start() 与推荐写法 runOnUiThread { adapter.notifyDataSetChanged() }，确认数据、资源或页面身份在哪一步变化。",
+      "state": "3. 提交列表变化 → runOnUiThread { adapter.notifyDataSetChanged() }"
+    },
+    {
+      "title": "布局并处理触摸",
+      "detail": "验收“布局并处理触摸”：回到实验修改边界条件，再用本课闯关检查结果。Insets 来自当前窗口，px 按当前 density 换算；系统选择器使用 Activity Result。",
+      "state": "4. 布局并处理触摸 → 观察输出并验证边界"
+    }
+  ],
+  "wrong": "Thread { adapter.notifyDataSetChanged() }.start()",
+  "right": "runOnUiThread { adapter.notifyDataSetChanged() }",
+  "consequence": "已挂载 View 与 Adapter 的 UI 更新在主线程执行；耗时数据计算移到后台，结果返回主线程后再提交。",
+  "code": [
+    "internal fun DeviceEngine(mode: String) {",
+    "    val density = LocalDensity.current",
+    "    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {",
+    "        Text(\"当前设备 · 真实 Android API\", style = MaterialTheme.typography.labelLarge)",
+    "        listOf(\"statusBars\" to WindowInsets.statusBars, \"navigationBars\" to WindowInsets.navigationBars,",
+    "            \"displayCutout\" to WindowInsets.displayCutout, \"ime\" to WindowInsets.ime).forEach { (name, inset) ->",
+    "            val top = inset.getTop(density); val bottom = inset.getBottom(density)",
+    "            Text(\"$name：上 $top px / ${with(density) { top.toDp() }}，下 $bottom px / ${with(density) { bottom.toDp() }}\", style = MaterialTheme.typography.bodySmall)",
+    "        }",
+    "        when (mode) {",
+    "            \"files\", \"photo\" -> DocumentSandbox()",
+    "            \"sensors\" -> SensorSandbox()",
+    "            \"touch\" -> TouchSandbox()",
+    "            \"notification\" -> com.example.androidlab.lesson.NotificationLessonPanel()",
+    "            \"lifecycle\" -> {",
+    "                val activity = androidx.activity.compose.LocalActivity.current",
+    "                Button({ activity?.recreate() }) { Text(\"重建本页 Activity\") }",
+    "                val repository = (LocalContext.current.applicationContext as? com.example.androidlab.AndroidLabApplication)?.container?.repository",
+    "                val events by (repository?.lifecycleEvents ?: kotlinx.coroutines.flow.flowOf(emptyList<com.example.androidlab.data.LifecycleEvent>()))",
+    "                    .collectAsStateWithLifecycle(initialValue = emptyList())",
+    "                CodeBlock(events.take(20).joinToString(\"\\n\") { \"${it.recordedAt}  ${it.name}\" }.ifEmpty { \"等待当前应用记录生命周期回调。\" })",
+    "                Text(\"重建后观察步骤与草稿恢复，并对照本机记录的真实回调；日志时间是实际写入时间。\")",
+    "            }",
+    "            else -> EnvironmentSandbox()",
+    "        }",
+    "    }",
+    "}",
+    "",
+    "@Composable",
+    "private fun EnvironmentSandbox() {"
+  ],
+  "annotations": {
+    "1": "Insets 来自当前窗口，px 按当前 density 换算；系统选择器使用 Activity Result。"
+  },
+  "debugging": [
+    {
+      "symptom": "父容器滚动和 RecyclerView 项目点击互相干扰",
+      "clue": "先复现反例，再逐步观察：后台准备数据 → 回到 UI 线程 → 提交列表变化 → 布局并处理触摸",
+      "cause": "已挂载 View 与 Adapter 的 UI 更新在主线程执行；耗时数据计算移到后台，结果返回主线程后再提交。",
+      "fix": "runOnUiThread { adapter.notifyDataSetChanged() }"
+    },
+    {
+      "symptom": "系统选择器取消、设备无传感器或 Insets 为零",
+      "clue": "读取实际设备能力与返回值，不把取消当作崩溃",
+      "cause": "假设所有设备都有同一能力或每次操作都返回非空",
+      "fix": "以真实能力为依据呈现状态，按生命周期释放监听和流"
+    }
+  ],
+  "source": {
+    "filePath": "curriculum/DeviceEngine.kt",
+    "symbolName": "internal fun DeviceEngine",
+    "startLine": 36,
+    "endLine": 65,
+    "annotations": {
+      "36": "Insets 来自当前窗口，px 按当前 density 换算；系统选择器使用 Activity Result。"
+    }
+  },
+  "challenges": [
+    {
+      "id": "deep-bug",
+      "kind": "bug",
+      "prompt": "点出错误语句所在行，再选择能满足本课需求的补丁。",
+      "code": "// 当前页面的相关处理片段\n// 前提：调用者已提供本课需要的数据与作用域\nval phase = \"handling\"\nThread { adapter.notifyDataSetChanged() }.start()\n// 后续界面或状态观察依赖上面的处理结果\nval completedPhase = \"observing\"\n// 将处理结果交给对应 UI / 查询观察者\n// 现在找出与本课需求冲突的那一行",
+      "options": [
+        "runOnUiThread { adapter.notifyDataSetChanged() }",
+        "删除相关逻辑，忽略这一状态",
+        "Thread { adapter.notifyDataSetChanged() }.start()"
+      ],
+      "answer": "4:0",
+      "explanation": "已挂载 View 与 Adapter 的 UI 更新在主线程执行；耗时数据计算移到后台，结果返回主线程后再提交。"
+    },
+    {
+      "id": "deep-assembly",
+      "kind": "assembly",
+      "prompt": "把代码积木拼成符合依赖与作用域的实现；省略的 import 与调用方由课程上下文提供。",
+      "options": [
+        "    Button({ picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text(\"选图\") }",
+        "@Composable fun PhotoButton() {",
+        "}",
+        "    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> println(uri) }"
+      ],
+      "answer": "1,3,0,2",
+      "explanation": "后台准备数据 → 回到 UI 线程 → 提交列表变化 → 布局并处理触摸。已挂载 View 与 Adapter 的 UI 更新在主线程执行；耗时数据计算移到后台，结果返回主线程后再提交。"
+    },
+    {
+      "id": "deep-trace",
+      "kind": "trace",
+      "prompt": "推演本课正常路径：先处理输入，再完成边界与结果。",
+      "options": [
+        "布局并处理触摸",
+        "提交列表变化",
+        "回到 UI 线程",
+        "后台准备数据"
+      ],
+      "answer": "3,2,1,0",
+      "explanation": "每一步以之前建立的条件为前提。后台准备数据 → 回到 UI 线程 → 提交列表变化 → 布局并处理触摸"
+    },
+    {
+      "id": "deep-decision",
+      "kind": "decision",
+      "prompt": "父容器滚动和 RecyclerView 项目点击互相干扰。先观察真实父子分发，理解 Adapter 数据更新与布局请求都应留在主线程，再讨论嵌套滚动。\n应采用哪种方案？",
+      "options": [
+        "runOnUiThread { adapter.notifyDataSetChanged() }",
+        "删除相关逻辑，忽略这一状态",
+        "Thread { adapter.notifyDataSetChanged() }.start()"
+      ],
+      "answer": "0",
+      "explanation": "已挂载 View 与 Adapter 的 UI 更新在主线程执行；耗时数据计算移到后台，结果返回主线程后再提交。"
+    }
+  ],
+  "takeaway": [
+    "已挂载 View 与 Adapter 的 UI 更新在主线程执行；耗时数据计算移到后台，结果返回主线程后再提交。",
+    "后台准备数据 → 回到 UI 线程 → 提交列表变化 → 布局并处理触摸",
+    "Insets 来自当前窗口，px 按当前 density 换算；系统选择器使用 Activity Result。"
+  ],
+  "input": "59,60,90",
+  "program": "filter >= 60 | map * 2",
+  "reading": "https://developer.android.com/courses/android-basics-compose/course"
+}

@@ -1,0 +1,151 @@
+{
+  "id": "project-keys",
+  "stage": "architecture",
+  "engine": "recompose",
+  "mode": "keys",
+  "why": "给三项课程分别输入备注后反转顺序，备注跟着行号移动。观察位置身份与业务身份对保存状态的影响，避免将列表索引误当作稳定 key。",
+  "mechanism": [
+    {
+      "title": "创建三项身份",
+      "detail": "前提：给三项课程分别输入备注后反转顺序，备注跟着行号移动。观察位置身份与业务身份对保存状态的影响，避免将列表索引误当作稳定 key。 在“创建三项身份”先确认输入与当前环境，而不是直接尝试修改最后一行。",
+      "state": "1. 创建三项身份 → 检查输入与前提"
+    },
+    {
+      "title": "给每项填写草稿",
+      "detail": "关键决策：索引会随着插入与重排变化，业务 ID 才表达同一条记录；不同控件类型另外使用 contentType 区分。 当前应执行“给每项填写草稿”。",
+      "state": "2. 给每项填写草稿 → 索引会随着插入与重排变化，业务 ID 才表达同一条记录；不同控件类型另外使用 contentType 区分。"
+    },
+    {
+      "title": "反转显示顺序",
+      "detail": "沿“反转显示顺序”检查中间结果。对比反例 itemsIndexed(rows, key = { index, _ -> index }) { _, row -> Row(row) } 与推荐写法 items(rows, key = { it.id }, contentType = { \"course\" }) { row -> Row(row) }，确认数据、资源或页面身份在哪一步变化。",
+      "state": "3. 反转显示顺序 → items(rows, key = { it.id }, contentType = { \"course\" }) { row -> Row(row) }"
+    },
+    {
+      "title": "按身份恢复草稿",
+      "detail": "验收“按身份恢复草稿”：回到实验修改边界条件，再用本课闯关检查结果。课程列表使用业务 ID 和内容类型表达身份与布局复用。",
+      "state": "4. 按身份恢复草稿 → 观察输出并验证边界"
+    }
+  ],
+  "wrong": "itemsIndexed(rows, key = { index, _ -> index }) { _, row -> Row(row) }",
+  "right": "items(rows, key = { it.id }, contentType = { \"course\" }) { row -> Row(row) }",
+  "consequence": "索引会随着插入与重排变化，业务 ID 才表达同一条记录；不同控件类型另外使用 contentType 区分。",
+  "code": [
+    "            items(state.lessons, key = { it.id }, contentType = { \"lesson\" }) { lesson ->",
+    "                LessonCard(lesson, lesson.id in state.learnedLessonIds, lesson.id == selectedLessonId,",
+    "                    Modifier.animateItem(LabMotion.effects(motion), LabMotion.spatial(motion), LabMotion.effects(motion)),",
+    "                    onClick = { onOpen(lesson.id) }, onToggle = { onToggle(lesson.id, lesson.id in state.learnedLessonIds) })",
+    "            }",
+    "        }",
+    "    }",
+    "    TabActivation(isActive) { active ->",
+    "        if (active && filtersExpanded) ModalBottomSheet(onDismissRequest = { filtersExpanded = false }) {",
+    "            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {",
+    "                Text(stringResource(R.string.filters), style = MaterialTheme.typography.headlineSmall)",
+    "                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {",
+    "                    QuickChip(stringResource(R.string.only_interactive), state.interactiveOnly) { onInteractive(!state.interactiveOnly) }",
+    "                    QuickChip(stringResource(R.string.only_unlearned), state.unlearnedOnly) { onUnlearned(!state.unlearnedOnly) }",
+    "                }",
+    "                Text(stringResource(R.string.topics), style = MaterialTheme.typography.titleMedium)",
+    "                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {",
+    "                    QuickChip(stringResource(R.string.all_categories), state.selectedCategory == null) { onCategory(null) }",
+    "                    LessonCategory.entries.forEach { category -> QuickChip(category.label, category.label == state.selectedCategory) { onCategory(category.label) } }",
+    "                }",
+    "                Text(stringResource(R.string.level), style = MaterialTheme.typography.titleMedium)",
+    "                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {",
+    "                    QuickChip(stringResource(R.string.all_levels), state.selectedDifficulty == null) { onDifficulty(null) }",
+    "                    Difficulty.entries.forEach { level -> QuickChip(level.label, level == state.selectedDifficulty) { onDifficulty(level) } }",
+    "                }",
+    "                FilledTonalButton(onClick = { onCategory(null); onDifficulty(null); onInteractive(false); onUnlearned(false) }) { Text(stringResource(R.string.clear_filters)) }",
+    "                Button(onClick = { filtersExpanded = false }, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.done)) }",
+    "            }",
+    "        }",
+    "    }"
+  ],
+  "annotations": {
+    "1": "课程列表使用业务 ID 和内容类型表达身份与布局复用。"
+  },
+  "debugging": [
+    {
+      "symptom": "给三项课程分别输入备注后反转顺序，备注跟着行号移动",
+      "clue": "先复现反例，再逐步观察：创建三项身份 → 给每项填写草稿 → 反转显示顺序 → 按身份恢复草稿",
+      "cause": "索引会随着插入与重排变化，业务 ID 才表达同一条记录；不同控件类型另外使用 contentType 区分。",
+      "fix": "items(rows, key = { it.id }, contentType = { \"course\" }) { row -> Row(row) }"
+    },
+    {
+      "symptom": "重组次数少了但滚动仍掉帧",
+      "clue": "对照绘制成本与设备帧时间，避免只读次数",
+      "cause": "把重组次数误当帧率，忽略布局、绘制与 GPU",
+      "fix": "先缩小高频状态读取范围，再在优化构建上测量实际帧时间"
+    }
+  ],
+  "source": {
+    "filePath": "home/LessonLibrary.kt",
+    "symbolName": "items(state.lessons",
+    "startLine": 127,
+    "endLine": 156,
+    "annotations": {
+      "127": "课程列表使用业务 ID 和内容类型表达身份与布局复用。"
+    }
+  },
+  "challenges": [
+    {
+      "id": "deep-bug",
+      "kind": "bug",
+      "prompt": "点出错误语句所在行，再选择能满足本课需求的补丁。",
+      "code": "// 当前页面的相关处理片段\n// 前提：调用者已提供本课需要的数据与作用域\nval phase = \"handling\"\nitemsIndexed(rows, key = { index, _ -> index }) { _, row -> Row(row) }\n// 后续界面或状态观察依赖上面的处理结果\nval completedPhase = \"observing\"\n// 将处理结果交给对应 UI / 查询观察者\n// 现在找出与本课需求冲突的那一行",
+      "options": [
+        "items(rows, key = { it.id }, contentType = { \"course\" }) { row -> Row(row) }",
+        "删除相关逻辑，忽略这一状态",
+        "itemsIndexed(rows, key = { index, _ -> index }) { _, row -> Row(row) }"
+      ],
+      "answer": "4:0",
+      "explanation": "索引会随着插入与重排变化，业务 ID 才表达同一条记录；不同控件类型另外使用 contentType 区分。"
+    },
+    {
+      "id": "deep-assembly",
+      "kind": "assembly",
+      "prompt": "把代码积木拼成符合依赖与作用域的实现；省略的 import 与调用方由课程上下文提供。",
+      "options": [
+        "    Box(Modifier.size(48.dp).graphicsLayer { translationX = offset.floatValue })",
+        "@Composable fun MovingTile() {",
+        "}",
+        "    val offset = remember { mutableFloatStateOf(0f) }"
+      ],
+      "answer": "1,3,0,2",
+      "explanation": "创建三项身份 → 给每项填写草稿 → 反转显示顺序 → 按身份恢复草稿。索引会随着插入与重排变化，业务 ID 才表达同一条记录；不同控件类型另外使用 contentType 区分。"
+    },
+    {
+      "id": "deep-trace",
+      "kind": "trace",
+      "prompt": "推演本课正常路径：先处理输入，再完成边界与结果。",
+      "options": [
+        "按身份恢复草稿",
+        "反转显示顺序",
+        "给每项填写草稿",
+        "创建三项身份"
+      ],
+      "answer": "3,2,1,0",
+      "explanation": "每一步以之前建立的条件为前提。创建三项身份 → 给每项填写草稿 → 反转显示顺序 → 按身份恢复草稿"
+    },
+    {
+      "id": "deep-decision",
+      "kind": "decision",
+      "prompt": "给三项课程分别输入备注后反转顺序，备注跟着行号移动。观察位置身份与业务身份对保存状态的影响，避免将列表索引误当作稳定 key。\n应采用哪种方案？",
+      "options": [
+        "items(rows, key = { it.id }, contentType = { \"course\" }) { row -> Row(row) }",
+        "删除相关逻辑，忽略这一状态",
+        "itemsIndexed(rows, key = { index, _ -> index }) { _, row -> Row(row) }"
+      ],
+      "answer": "0",
+      "explanation": "索引会随着插入与重排变化，业务 ID 才表达同一条记录；不同控件类型另外使用 contentType 区分。"
+    }
+  ],
+  "takeaway": [
+    "索引会随着插入与重排变化，业务 ID 才表达同一条记录；不同控件类型另外使用 contentType 区分。",
+    "创建三项身份 → 给每项填写草稿 → 反转显示顺序 → 按身份恢复草稿",
+    "课程列表使用业务 ID 和内容类型表达身份与布局复用。"
+  ],
+  "input": "59,60,90",
+  "program": "filter >= 60 | map * 2",
+  "reading": "https://developer.android.com/courses/android-basics-compose/course"
+}

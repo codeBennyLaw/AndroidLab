@@ -1,0 +1,151 @@
+{
+  "id": "background-transfer",
+  "stage": "network",
+  "engine": "fault",
+  "mode": "background",
+  "why": "网络切换时重复启动同一个上传，重试生成两份记录。后台传输需要唯一工作身份与幂等请求，进度持久化到可恢复的位置。",
+  "mechanism": [
+    {
+      "title": "生成唯一业务 ID",
+      "detail": "前提：网络切换时重复启动同一个上传，重试生成两份记录。后台传输需要唯一工作身份与幂等请求，进度持久化到可恢复的位置。 在“生成唯一业务 ID”先确认输入与当前环境，而不是直接尝试修改最后一行。",
+      "state": "1. 生成唯一业务 ID → 检查输入与前提"
+    },
+    {
+      "title": "等待约束满足",
+      "detail": "关键决策：本地唯一任务避免重复调度，服务端幂等键解决请求可能已成功但响应丢失；两层边界都需要设计。 当前应执行“等待约束满足”。",
+      "state": "2. 等待约束满足 → 本地唯一任务避免重复调度，服务端幂等键解决请求可能已成功但响应丢失；两层边界都需要设计。"
+    },
+    {
+      "title": "记录可恢复进度",
+      "detail": "沿“记录可恢复进度”检查中间结果。对比反例 enqueue(newUploadEveryClick()) 与推荐写法 enqueueUniqueWork(uploadId, ExistingWorkPolicy.KEEP, request)，确认数据、资源或页面身份在哪一步变化。",
+      "state": "3. 记录可恢复进度 → enqueueUniqueWork(uploadId, ExistingWorkPolicy.KEEP, request)"
+    },
+    {
+      "title": "按幂等规则重试",
+      "detail": "验收“按幂等规则重试”：回到实验修改边界条件，再用本课闯关检查结果。响应在本地控制，delay、取消和互斥等待仍由真实协程执行。",
+      "state": "4. 按幂等规则重试 → 观察输出并验证边界"
+    }
+  ],
+  "wrong": "enqueue(newUploadEveryClick())",
+  "right": "enqueueUniqueWork(uploadId, ExistingWorkPolicy.KEEP, request)",
+  "consequence": "本地唯一任务避免重复调度，服务端幂等键解决请求可能已成功但响应丢失；两层边界都需要设计。",
+  "code": [
+    "                suspend fun request(worker: Int) {",
+    "                    if (mode == \"background\" && !allowed) { event(\"任务 $worker 等待约束，未发起请求\"); return }",
+    "                    if (protected && generation > 0) { event(\"任务 $worker 复用本轮已完成结果\"); return }",
+    "                    var attempt = 0",
+    "                    while (attempt < if (backoff && chosen == 503) 3 else 1) {",
+    "                        event(\"任务 $worker 第 ${attempt + 1} 次请求：等待 ${300L shl attempt} ms\")",
+    "                        delay(300L shl attempt)",
+    "                        when (chosen) {",
+    "                            200 -> { cache = \"公开课程目录 v${++generation}\"; event(\"200 → 写入缓存，再由数据流展示\") }",
+    "                            304 -> event(if (cache == null) \"304 无实体缓存 → 需要完整请求\" else \"304 → 复用匹配实体\")",
+    "                            401 -> { generation++; event(\"401 → 本轮一次认证处理；不自动重试受保护请求\") }",
+    "                            503 -> event(\"503 → ${if (backoff && attempt < 2) \"退避后重试\" else \"重试预算耗尽\"}\")",
+    "                            else -> event(\"断网 → ${if (cache == null) \"错误空态\" else \"读取已有缓存并标明过期\"}\")",
+    "                        }",
+    "                        attempt++",
+    "                    }",
+    "                }",
+    "                try {",
+    "                    coroutineScope { (1..2).map { worker -> launch {",
+    "                        if (protected) mutex.withLock { request(worker) } else request(worker)",
+    "                    } }.joinAll() }",
+    "                } finally { running = false; event(\"finally → 清理本轮任务\") }",
+    "            }",
+    "        }, enabled = !running) { Text(if (running) \"运行中\" else \"并发发起两次请求\") }",
+    "        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {",
+    "            TextButton({ job?.cancel() }, enabled = running) { Text(\"取消\") }",
+    "            TextButton({ cache = null; log = emptyList() }, enabled = !running) { Text(\"清空缓存\") }",
+    "        }",
+    "        CodeBlock(log.joinToString(\"\\n\").ifEmpty { \"选择响应与策略，注入故障观察行为。\" })",
+    "        Text(\"响应来自本地模型；约束开关模拟工作调度条件，未注册 WorkManager 任务。401 示例使用公开课程缓存，不存账户令牌。\", style = MaterialTheme.typography.bodySmall)"
+  ],
+  "annotations": {
+    "1": "响应在本地控制，delay、取消和互斥等待仍由真实协程执行。"
+  },
+  "debugging": [
+    {
+      "symptom": "网络切换时重复启动同一个上传，重试生成两份记录",
+      "clue": "先复现反例，再逐步观察：生成唯一业务 ID → 等待约束满足 → 记录可恢复进度 → 按幂等规则重试",
+      "cause": "本地唯一任务避免重复调度，服务端幂等键解决请求可能已成功但响应丢失；两层边界都需要设计。",
+      "fix": "enqueueUniqueWork(uploadId, ExistingWorkPolicy.KEEP, request)"
+    },
+    {
+      "symptom": "重试让失败请求持续堆积",
+      "clue": "阅读时间轴中的请求编号、等待时间与取消记录",
+      "cause": "没有重试预算、幂等身份或取消边界",
+      "fix": "限制重试次数，按指数退避并让新代次或页面退出取消旧任务"
+    }
+  ],
+  "source": {
+    "filePath": "curriculum/FaultEngine.kt",
+    "symbolName": "suspend fun request",
+    "startLine": 42,
+    "endLine": 71,
+    "annotations": {
+      "42": "响应在本地控制，delay、取消和互斥等待仍由真实协程执行。"
+    }
+  },
+  "challenges": [
+    {
+      "id": "deep-bug",
+      "kind": "bug",
+      "prompt": "点出错误语句所在行，再选择能满足本课需求的补丁。",
+      "code": "// 当前页面的相关处理片段\n// 前提：调用者已提供本课需要的数据与作用域\nval phase = \"handling\"\nenqueue(newUploadEveryClick())\n// 后续界面或状态观察依赖上面的处理结果\nval completedPhase = \"observing\"\n// 将处理结果交给对应 UI / 查询观察者\n// 现在找出与本课需求冲突的那一行",
+      "options": [
+        "enqueueUniqueWork(uploadId, ExistingWorkPolicy.KEEP, request)",
+        "删除相关逻辑，忽略这一状态",
+        "enqueue(newUploadEveryClick())"
+      ],
+      "answer": "4:0",
+      "explanation": "本地唯一任务避免重复调度，服务端幂等键解决请求可能已成功但响应丢失；两层边界都需要设计。"
+    },
+    {
+      "id": "deep-assembly",
+      "kind": "assembly",
+      "prompt": "把代码积木拼成符合依赖与作用域的实现；省略的 import 与调用方由课程上下文提供。",
+      "options": [
+        "suspend fun refreshOnce() = mutex.withLock { if (!refreshed) { refresh(); refreshed = true } }",
+        "val mutex = Mutex()",
+        "coroutineScope { repeat(2) { launch { refreshOnce() } } }",
+        "var refreshed = false"
+      ],
+      "answer": "1,3,0,2",
+      "explanation": "生成唯一业务 ID → 等待约束满足 → 记录可恢复进度 → 按幂等规则重试。本地唯一任务避免重复调度，服务端幂等键解决请求可能已成功但响应丢失；两层边界都需要设计。"
+    },
+    {
+      "id": "deep-trace",
+      "kind": "trace",
+      "prompt": "推演本课正常路径：先处理输入，再完成边界与结果。",
+      "options": [
+        "按幂等规则重试",
+        "记录可恢复进度",
+        "等待约束满足",
+        "生成唯一业务 ID"
+      ],
+      "answer": "3,2,1,0",
+      "explanation": "每一步以之前建立的条件为前提。生成唯一业务 ID → 等待约束满足 → 记录可恢复进度 → 按幂等规则重试"
+    },
+    {
+      "id": "deep-decision",
+      "kind": "decision",
+      "prompt": "网络切换时重复启动同一个上传，重试生成两份记录。后台传输需要唯一工作身份与幂等请求，进度持久化到可恢复的位置。\n应采用哪种方案？",
+      "options": [
+        "enqueueUniqueWork(uploadId, ExistingWorkPolicy.KEEP, request)",
+        "删除相关逻辑，忽略这一状态",
+        "enqueue(newUploadEveryClick())"
+      ],
+      "answer": "0",
+      "explanation": "本地唯一任务避免重复调度，服务端幂等键解决请求可能已成功但响应丢失；两层边界都需要设计。"
+    }
+  ],
+  "takeaway": [
+    "本地唯一任务避免重复调度，服务端幂等键解决请求可能已成功但响应丢失；两层边界都需要设计。",
+    "生成唯一业务 ID → 等待约束满足 → 记录可恢复进度 → 按幂等规则重试",
+    "响应在本地控制，delay、取消和互斥等待仍由真实协程执行。"
+  ],
+  "input": "59,60,90",
+  "program": "filter >= 60 | map * 2",
+  "reading": "https://developer.android.com/courses/android-basics-compose/course"
+}

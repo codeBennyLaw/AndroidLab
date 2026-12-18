@@ -1,0 +1,141 @@
+{
+  "id": "compose-layout-phases",
+  "stage": "ui",
+  "engine": "recompose",
+  "mode": "phases",
+  "why": "一个移动色块让整块课程内容持续重组。问题不在动画是否开启，而在每帧位移值在哪个阶段读取。对比组合读取与 graphicsLayer 中延后读取。",
+  "mechanism": [
+    {
+      "title": "组合建立 UI 树",
+      "detail": "组合执行可组合函数，建立“显示什么”的树，并跟踪读取了哪些快照状态。高频位移若在这里读取，这个可重启范围就会随每次变化失效。先保持界面结构不变，只改变数值，才能公平对比读取位置。",
+      "state": "1. 组合建立 UI 树 → 检查输入与前提"
+    },
+    {
+      "title": "测量尺寸",
+      "detail": "测量接收父约束并决定尺寸。layout 阶段还会放置子节点；一次状态变化可能只需要重新放置，不一定需要重新组合。不要把“UI 更新”笼统地等同于“整页重组”。",
+      "state": "2. 测量尺寸 → 图层属性变化通常可以跳过组合与测量；减少组合次数不是帧率证明，绘制与 GPU 仍有成本。"
+    },
+    {
+      "title": "布局确定位置",
+      "detail": "布局放置决定相对坐标；graphicsLayer 的平移可以在不改变布局占位的情况下移动像素。若业务需要其他元素随之重新排布，单纯图层平移并不能替代真正的布局变化。",
+      "state": "3. 布局确定位置 → Modifier.graphicsLayer { translationX = offset.value }"
+    },
+    {
+      "title": "绘制与图层更新",
+      "detail": "绘制与图层读取仍有真实成本。实验在 SideEffect 中记录成功提交的组合次数，避免在组合体内写可观察计数形成自激循环。次数差异只能证明此处的组合路径不同，不能证明达到某个设备帧率。",
+      "state": "4. 绘制与图层更新 → 观察输出并验证边界"
+    }
+  ],
+  "wrong": "val x = offset.value; Modifier.graphicsLayer { translationX = x }",
+  "right": "Modifier.graphicsLayer { translationX = offset.value }",
+  "consequence": "图层属性变化通常可以跳过组合与测量；减少组合次数不是帧率证明，绘制与 GPU 仍有成本。",
+  "code": [
+    "    RecompositionProbe(value, eager, false)",
+    "    RecompositionProbe(value, deferred, true)",
+    "    Slider(value.floatValue, { value.floatValue = it }, valueRange = 0f..80f)",
+    "    Text(\"拖动后比较同一输入的两个读取阶段。图层每次仍可能绘制；较少重组不保证更高帧率。\", style = MaterialTheme.typography.bodySmall)",
+    "    CodeBlock(\"// 组合阶段读取\\nval offset = state.floatValue\\nModifier.graphicsLayer { translationX = offset }\\n// 图层阶段读取\\nModifier.graphicsLayer { translationX = state.floatValue }\")",
+    "}",
+    "",
+    "@Composable",
+    "private fun RecompositionProbe(state: androidx.compose.runtime.State<Float>, count: AtomicInteger, defer: Boolean) {",
+    "    val eagerValue = if (defer) 0f else state.value",
+    "    val flash = remember { androidx.compose.animation.core.Animatable(0f) }",
+    "    val scope = rememberCoroutineScope()",
+    "    val outline = MaterialTheme.colorScheme.primary",
+    "    SideEffect { count.incrementAndGet(); scope.launch { flash.snapTo(1f); flash.animateTo(0f, androidx.compose.animation.core.tween(180)) } }",
+    "    Surface(Modifier.fillMaxWidth().height(44.dp).graphicsLayer { translationX = if (defer) state.value else eagerValue }",
+    "        .drawWithContent { drawContent(); drawRect(outline.copy(alpha = flash.value), style = Stroke(2.dp.toPx())) },",
+    "        shape = RoundedCornerShape(12.dp), color = if (defer) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.secondaryContainer) {",
+    "        Box(contentAlignment = Alignment.Center) { Text(if (defer) \"延后到图层读取\" else \"在组合中读取\") }",
+    "    }",
+    "}"
+  ],
+  "annotations": {
+    "9": "SideEffect 在成功提交组合后计数；图层 lambda 内读取状态可延后失效阶段。"
+  },
+  "debugging": [
+    {
+      "symptom": "一个移动色块让整块课程内容持续重组",
+      "clue": "先复现反例，再逐步观察：组合建立 UI 树 → 测量尺寸 → 布局确定位置 → 绘制与图层更新",
+      "cause": "图层属性变化通常可以跳过组合与测量；减少组合次数不是帧率证明，绘制与 GPU 仍有成本。",
+      "fix": "Modifier.graphicsLayer { translationX = offset.value }"
+    },
+    {
+      "symptom": "重组次数少了但滚动仍掉帧",
+      "clue": "对照绘制成本与设备帧时间，避免只读次数",
+      "cause": "把重组次数误当帧率，忽略布局、绘制与 GPU",
+      "fix": "先缩小高频状态读取范围，再在优化构建上测量实际帧时间"
+    }
+  ],
+  "source": {
+    "filePath": "curriculum/LearningEngines.kt",
+    "symbolName": "private fun RecompositionProbe",
+    "startLine": 211,
+    "endLine": 230,
+    "annotations": {
+      "219": "SideEffect 在成功提交组合后计数；图层 lambda 内读取状态可延后失效阶段。"
+    }
+  },
+  "challenges": [
+    {
+      "id": "deep-bug",
+      "kind": "bug",
+      "prompt": "点出错误语句所在行，再选择能满足本课需求的补丁。",
+      "code": "@Composable fun Moving(offset: State<Float>) {\n    val size = 48.dp\n    // 只移动图层，不让位移的每帧变化使组合失效。\n    val motion = Modifier.graphicsLayer(translationX = offset.value)\n    Box(Modifier.size(size).then(motion)) {\n        Text(\"A\")\n    }\n}",
+      "options": [
+        "    val motion = Modifier.graphicsLayer { translationX = offset.value }",
+        "删除相关逻辑，忽略这一状态",
+        "    val motion = Modifier.graphicsLayer(translationX = offset.value)"
+      ],
+      "answer": "4:0",
+      "explanation": "图层属性变化通常可以跳过组合与测量；减少组合次数不是帧率证明，绘制与 GPU 仍有成本。"
+    },
+    {
+      "id": "deep-assembly",
+      "kind": "assembly",
+      "prompt": "把代码积木拼成符合依赖与作用域的实现；省略的 import 与调用方由课程上下文提供。",
+      "options": [
+        "    Box(Modifier.size(48.dp).graphicsLayer { translationX = offset.floatValue })",
+        "@Composable fun MovingTile() {",
+        "}",
+        "    val offset = remember { mutableFloatStateOf(0f) }"
+      ],
+      "answer": "1,3,0,2",
+      "explanation": "组合建立 UI 树 → 测量尺寸 → 布局确定位置 → 绘制与图层更新。图层属性变化通常可以跳过组合与测量；减少组合次数不是帧率证明，绘制与 GPU 仍有成本。"
+    },
+    {
+      "id": "deep-trace",
+      "kind": "trace",
+      "prompt": "推演本课正常路径：先处理输入，再完成边界与结果。",
+      "options": [
+        "绘制与图层更新",
+        "布局确定位置",
+        "测量尺寸",
+        "组合建立 UI 树"
+      ],
+      "answer": "3,2,1,0",
+      "explanation": "每一步以之前建立的条件为前提。组合建立 UI 树 → 测量尺寸 → 布局确定位置 → 绘制与图层更新"
+    },
+    {
+      "id": "deep-decision",
+      "kind": "decision",
+      "prompt": "一个移动色块让整块课程内容持续重组。问题不在动画是否开启，而在每帧位移值在哪个阶段读取。对比组合读取与 graphicsLayer 中延后读取。\n应采用哪种方案？",
+      "options": [
+        "Modifier.graphicsLayer { translationX = offset.value }",
+        "删除相关逻辑，忽略这一状态",
+        "val x = offset.value; Modifier.graphicsLayer { translationX = x }"
+      ],
+      "answer": "0",
+      "explanation": "图层属性变化通常可以跳过组合与测量；减少组合次数不是帧率证明，绘制与 GPU 仍有成本。"
+    }
+  ],
+  "takeaway": [
+    "图层属性变化通常可以跳过组合与测量；减少组合次数不是帧率证明，绘制与 GPU 仍有成本。",
+    "组合建立 UI 树 → 测量尺寸 → 布局确定位置 → 绘制与图层更新",
+    "SideEffect 在成功提交组合后计数；图层 lambda 内读取状态可延后失效阶段。"
+  ],
+  "input": "59,60,90",
+  "program": "filter >= 60 | map * 2",
+  "reading": "https://developer.android.com/courses/android-basics-compose/course"
+}
