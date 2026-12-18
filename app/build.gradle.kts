@@ -106,6 +106,7 @@ android {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.adaptive.navigation3)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -130,6 +131,7 @@ dependencies {
     implementation(libs.google.material)
 
     testImplementation(libs.junit)
+    testImplementation("org.xerial:sqlite-jdbc:3.51.1.0")
     testImplementation(libs.coroutines.test)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
@@ -172,6 +174,12 @@ val bundleLearningSources = tasks.register<BundleLearningSourcesTask>("bundleLea
         "com/example/androidlab/lesson/OfflineCache.kt", "com/example/androidlab/data/LearningRepository.kt",
         "com/example/androidlab/data/local/AndroidLabDatabase.kt", "com/example/androidlab/data/local/TrainingDao.kt",
         "com/example/androidlab/data/StartupAppearanceCache.kt", "com/example/androidlab/MainActivity.kt"))
+    sourcePaths.addAll(listOf("com/example/androidlab/curriculum/LogicSandbox.kt",
+        "com/example/androidlab/curriculum/KotlinWorkshop.kt",
+        "com/example/androidlab/curriculum/LearningEngines.kt", "com/example/androidlab/curriculum/DeviceEngine.kt",
+        "com/example/androidlab/curriculum/FaultEngine.kt", "com/example/androidlab/curriculum/RelationalWorkspace.kt",
+        "com/example/androidlab/core/ui/AppMotion.kt", "com/example/androidlab/core/ui/theme/Theme.kt",
+        "com/example/androidlab/demo/compose/FlowCombineViewModel.kt", "com/example/androidlab/data/local/LabNoteDao.kt"))
     outputDirectory.set(layout.buildDirectory.dir("generated/learningSources"))
 }
 androidComponents.onVariants { variant ->
