@@ -5,6 +5,7 @@ import com.example.androidlab.R
 import androidx.compose.animation.*
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -60,7 +61,8 @@ internal fun SourceReaderCard(path: String, source: List<String>?, expanded: Boo
             page = matches[cursor] / 24
         }
     }
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .72f))) {
         Column {
             ListItem(content = { Text(resources.getString(R.string.source_open)) },
                 supportingContent = { Text(path.substringAfterLast('/')) },

@@ -1,6 +1,7 @@
 package com.example.androidlab.curriculum
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -59,7 +60,8 @@ fun ImmersiveLessonScreen(lesson: Lesson, dao: TrainingDao?, repository: Learnin
             }
         },
         bottomBar = {
-            Surface(tonalElevation = 2.dp) {
+            Surface(tonalElevation = 2.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .72f))) {
                 Row(Modifier.navigationBarsPadding().imePadding().fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     TextButton({ step-- }, enabled = step > 0) { Text("上一步") }
                     Text("${step + 1} / 5", modifier = Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.labelLarge)

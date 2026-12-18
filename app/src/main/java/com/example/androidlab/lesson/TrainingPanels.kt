@@ -3,6 +3,7 @@ package com.example.androidlab.lesson
 import com.example.androidlab.R
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -107,7 +108,8 @@ internal fun TrainingChoiceGroup(options: List<String>, answer: String, onSelect
             Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(
                 topStart = if (index == 0) 20.dp else 4.dp, topEnd = if (index == 0) 20.dp else 4.dp,
                 bottomStart = if (index == options.lastIndex) 20.dp else 4.dp, bottomEnd = if (index == options.lastIndex) 20.dp else 4.dp),
-                color = color, modifier = Modifier.fillMaxWidth()) {
+                color = color, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .62f)),
+                modifier = Modifier.fillMaxWidth()) {
                 ListItem(content = { Text(text) }, leadingContent = { RadioButton(selected, onClick = null) },
                     modifier = Modifier.selectable(selected, role = Role.RadioButton, onClick = { onSelect(index.toString()) }),
                     colors = ListItemDefaults.colors(containerColor = color))
@@ -121,7 +123,9 @@ internal fun TrainingFeedback(attempt: TrainingAttempt, explanation: String) {
     val resources = LocalResources.current
     Surface(color = if (attempt.lastCorrect) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
         contentColor = if (attempt.lastCorrect) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer,
-        shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+        shape = MaterialTheme.shapes.large,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .72f)),
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(if (attempt.lastCorrect) Icons.Filled.CheckCircle else Icons.Outlined.ErrorOutline, null)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

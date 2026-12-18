@@ -5,6 +5,7 @@ import com.example.androidlab.R
 import android.os.CancellationSignal
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -60,6 +61,7 @@ internal fun SqlLab() {
     }
     val angle = animateFloatAsState(if (sampleVisible) 180f else 0f, com.example.androidlab.core.ui.LabMotion.spatial(com.example.androidlab.core.ui.LocalMotionEnabled.current), label = "sql-sample-chevron")
     Surface(onClick = { sampleVisible = !sampleVisible }, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .72f)),
         modifier = Modifier.fillMaxWidth().semantics { heading(); stateDescription = resources.getString(if (sampleVisible) R.string.expanded else R.string.collapsed) }) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(resources.getString(R.string.sql_sample_open), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
@@ -100,6 +102,7 @@ internal fun SqlResultTable(result: SqlWorkspace.Result, modifier: Modifier = Mo
     Surface(shape = MaterialTheme.shapes.large,
         color = if (result.error == null) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.errorContainer,
         contentColor = if (result.error == null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onErrorContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .72f)),
         modifier = modifier.fillMaxWidth().clearAndSetSemantics { liveRegion = LiveRegionMode.Polite; contentDescription = result.asText() }) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (result.error != null) Text(result.error, fontFamily = FontFamily.Monospace)
