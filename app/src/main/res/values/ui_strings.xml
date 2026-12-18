@@ -87,7 +87,7 @@
     <string name="practice_cache_clear">清空实验缓存</string>
     <string name="sql_workspace_note">独立内存 SQLite，每次运行重新建表示例，不修改学习记录。</string>
     <string name="sql_sample_close">收起示例表</string>
-    <string name="sql_sample_open">查看 courses 示例表 · 5 行</string>
+    <string name="sql_sample_open">courses 示例表</string>
     <string name="sql_preset_unlearned">未学课程</string>
     <string name="sql_preset_duration">按时长排序</string>
     <string name="sql_preset_kind">按类型统计</string>
