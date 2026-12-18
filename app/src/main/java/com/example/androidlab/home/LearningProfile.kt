@@ -41,7 +41,6 @@ internal fun LearningProfile(state: HomeUiState, padding: PaddingValues, buildLa
                     val guides = LessonCatalog.all.filterNot { it.isInteractive }
                     ProgressTrack(stringResource(R.string.interactive), experiments.count { it.id in state.learnedLessonIds }, experiments.size)
                     ProgressTrack(stringResource(R.string.reading), guides.count { it.id in state.learnedLessonIds }, guides.size)
-                    Text(stringResource(R.string.progress_note), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
@@ -57,7 +56,6 @@ internal fun LearningProfile(state: HomeUiState, padding: PaddingValues, buildLa
                         LinearProgressIndicator(progress = { progress.value.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(8.dp),
                             color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceContainerHighest)
                     }
-                    Text(resources.getString(R.string.training_profile_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

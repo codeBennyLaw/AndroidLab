@@ -96,7 +96,7 @@
     <string name="sql_running">查询中…</string>
     <string name="sql_run">运行 SQL</string>
     <string name="sql_cancel">取消查询</string>
-    <string name="training_profile_title">课内训练通过进度</string>
+    <string name="training_profile_title">课内训练</string>
     <string name="training_profile_loading">正在读取训练记录…</string>
     <string name="training_profile_note">自动校验通过，独立于手动已学标记。</string>
     <string name="training_passed">已通过</string>
