@@ -1,6 +1,13 @@
 package com.example.androidlab.lesson
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.animation.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.ui.semantics.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -17,15 +24,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun LessonTrainingPanel(lessonId: String, dao: TrainingDao?) {
+fun LessonTrainingPanel(lessonId: String, dao: TrainingDao?, onCopied: () -> Unit = {}) {
     val questions = TrainingCatalog.byLesson[lessonId].orEmpty()
     if (questions.isEmpty()) return
     val flow = remember(lessonId, dao) { dao?.observe(lessonId) ?: flowOf(emptyList()) }
     val attempts by flow.collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
+    val haptic = com.example.androidlab.core.ui.rememberToggleHaptic()
+    val motion = com.example.androidlab.core.ui.LocalMotionEnabled.current
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("课内训练 · ${questions.size} 题", style = MaterialTheme.typography.titleLarge)
-        Text("已通过 ${attempts.count { it.solved }} / ${questions.size}。训练结果独立于手动已学标记，提交后保存到本机 SQLite。")
+        Text("已通过 ${attempts.count { it.solved && questions.any { q -> q.id == it.exerciseId } }} / ${questions.size}。训练结果独立于手动已学标记，提交后保存到本机 SQLite。")
         Text("这里检查给定场景的行为判断和代码填空，不编译任意 Kotlin 工程。", style = MaterialTheme.typography.bodySmall)
         questions.forEachIndexed { index, question -> key(question.id) {
             val previous = attempts.firstOrNull { it.exerciseId == question.id }
@@ -36,42 +45,72 @@ fun LessonTrainingPanel(lessonId: String, dao: TrainingDao?) {
             val answer = draft ?: previous?.answer.orEmpty()
             val submit: () -> Unit = {
                 if (dao != null && answer.isNotBlank() && !busy) {
-                        busy = true; error = null
-                        scope.launch {
-                            try { dao.record(lessonId, question.id, answer, question.check(answer)); draft = null }
-                            catch (e: android.database.sqlite.SQLiteException) { error = "记录未保存，请重试。${e.message.orEmpty()}" }
-                            finally { busy = false }
-                        }
+                    busy = true; error = null
+                    scope.launch {
+                        try {
+                            val correct = question.check(answer)
+                            dao.record(lessonId, question.id, answer, correct)
+                            haptic(correct); draft = null
+                        } catch (e: android.database.sqlite.SQLiteException) { error = "记录未保存，请重试。${e.message.orEmpty()}" }
+                        finally { busy = false }
+                    }
                 }
             }
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("${index + 1}. ${question.prompt}", style = MaterialTheme.typography.titleMedium)
-                    CodeBlock(question.code) {}
+                    CodeBlock(question.code, onCopied = onCopied)
                     if (question.options.isEmpty()) PracticeTextField(answer, { draft = it.take(200) },
                         label = "填写 ___ 处所需的代码", code = true, onSubmit = submit, modifier = Modifier.testTag("training-answer-${question.id}"))
-                    else question.options.forEachIndexed { option, text ->
-                        OutlinedButton(onClick = { draft = option.toString() }, modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.outlinedButtonColors(containerColor = if (answer == option.toString()) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)) {
-                            Text("${if (answer == option.toString()) "✓ " else ""}$text")
-                        }
-                    }
+                    else TrainingChoiceGroup(question.options, answer) { draft = it; haptic(true) }
                     Button(onClick = submit, enabled = dao != null && answer.isNotBlank() && !busy,
                         modifier = Modifier.testTag("training-submit-${question.id}")) { Text(if (busy) "保存中…" else "检查并保存答案") }
                     if (dao == null) Text("预览模式不保存训练记录。")
-                    previous?.let {
-                        Text("${if (it.solved) "已通过" else "尚未通过"} · 尝试 ${it.attempts} 次 · 最近${if (it.lastCorrect) "答对" else "答错"}", modifier = Modifier.testTag("training-status-${question.id}"))
-                        Text(question.explanation)
-                    }
-                    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    previous?.let { TrainingFeedback(it, question.explanation) }
+                    error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
                     TextButton(onClick = { revealed = !revealed }) { Text(if (revealed) "收起参考答案" else "查看参考答案") }
-                    if (revealed) {
-                        Text(if (question.options.isEmpty()) question.accepted.joinToString(" / ") else question.options[question.accepted.first().toInt()])
-                        Text(question.explanation)
+                    AnimatedVisibility(revealed, enter = fadeIn(com.example.androidlab.core.ui.LabMotion.effects(motion)) + expandVertically(com.example.androidlab.core.ui.LabMotion.spatial(motion)),
+                        exit = fadeOut(com.example.androidlab.core.ui.LabMotion.effects(motion)) + shrinkVertically(com.example.androidlab.core.ui.LabMotion.spatial(motion))) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(if (question.options.isEmpty()) question.accepted.joinToString(" / ") else question.options[question.accepted.first().toInt()])
+                            if (previous == null) Text(question.explanation)
+                        }
                     }
                 }
             }
         } }
+    }
+}
+
+@Composable
+internal fun TrainingChoiceGroup(options: List<String>, answer: String, onSelect: (String) -> Unit) {
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        options.forEachIndexed { index, text ->
+            val selected = answer == index.toString()
+            val color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
+            Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(
+                topStart = if (index == 0) 20.dp else 4.dp, topEnd = if (index == 0) 20.dp else 4.dp,
+                bottomStart = if (index == options.lastIndex) 20.dp else 4.dp, bottomEnd = if (index == options.lastIndex) 20.dp else 4.dp),
+                color = color, modifier = Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = { onSelect(index.toString()) })) {
+                ListItem(content = { Text(text) }, leadingContent = { RadioButton(selected, onClick = null) },
+                    colors = ListItemDefaults.colors(containerColor = color))
+            }
+        }
+    }
+}
+
+@Composable
+internal fun TrainingFeedback(attempt: TrainingAttempt, explanation: String) {
+    Surface(color = if (attempt.lastCorrect) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
+        contentColor = if (attempt.lastCorrect) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer,
+        shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(if (attempt.lastCorrect) Icons.Filled.CheckCircle else Icons.Outlined.ErrorOutline, null)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("${if (attempt.solved) "已通过" else "尚未通过"} · 尝试 ${attempt.attempts} 次 · 最近${if (attempt.lastCorrect) "答对" else "答错"}", modifier = Modifier.testTag("training-status-${attempt.exerciseId}"))
+                Text(explanation)
+            }
+        }
     }
 }
 

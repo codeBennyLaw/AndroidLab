@@ -272,7 +272,7 @@ fun LessonDetailScreen(
                             }
                         }
                         if (page == 2) {
-                            item(key = "training", contentType = "training") { LessonTrainingPanel(lesson.id, trainingDao) }
+                            item(key = "training", contentType = "training") { LessonTrainingPanel(lesson.id, trainingDao) { scope.launch { snackbar.showSnackbar(copiedMessage) } } }
                             item(key = "faq", contentType = "faq") { FaqSection(lesson.faq) }
                             item(key = "exercises", contentType = "bullets") { BulletSection(stringResource(R.string.lesson_exercises), lesson.exercises) }
                         }
