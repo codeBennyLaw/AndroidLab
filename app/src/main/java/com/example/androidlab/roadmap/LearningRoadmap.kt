@@ -120,7 +120,9 @@ object LearningRoadmap {
 
     val topics: List<RoadmapTopic> = stages.flatMap { it.topics }
     fun lessonFor(topic: RoadmapTopic): Lesson? = topic.lessonId?.let(lessonsById::get)
-    fun nextLesson(learnedIds: Set<String>): Lesson? = topics.firstNotNullOfOrNull { topic ->
+    fun nextLesson(learnedIds: Set<String>): Lesson? = com.example.androidlab.curriculum.CoreIndex.ids.firstNotNullOfOrNull { id ->
+        lessonsById[id]?.takeUnless { id in learnedIds }
+    } ?: topics.firstNotNullOfOrNull { topic ->
         lessonFor(topic)?.takeUnless { it.id in learnedIds }
     }
     fun stageFor(lessonId: String): RoadmapStage? = stages.firstOrNull { stage -> stage.topics.any { it.lessonId == lessonId } }

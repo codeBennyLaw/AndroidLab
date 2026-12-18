@@ -38,7 +38,8 @@ data class Lesson(
     val estimatedMinutes: Int = 10,
     val codeExample: String? = null,
 ) {
-    val isInteractive: Boolean get() = demoType != DemoType.CODE_GUIDE
+    val isCore: Boolean get() = id in com.example.androidlab.curriculum.CoreIndex.ids
+    val isInteractive: Boolean get() = isCore || demoType != DemoType.CODE_GUIDE
 }
 
 enum class DemoType {

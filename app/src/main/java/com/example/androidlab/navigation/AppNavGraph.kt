@@ -60,7 +60,7 @@ import com.example.androidlab.model.DemoType
 import kotlinx.serialization.Serializable
 
 @Serializable data object HomeRoute : NavKey
-@Serializable data class LessonRoute(val lessonId: String) : NavKey
+@Serializable data class LessonRoute(val lessonId: String, val step: Int = 0, val sourceLine: Int? = null) : NavKey
 private val LocalPredictiveSession = staticCompositionLocalOf { false }
 private val LocalPredictiveActive = staticCompositionLocalOf { false }
 private val LocalTransitionSettled = staticCompositionLocalOf<() -> Unit> { {} }
@@ -145,7 +145,10 @@ fun AndroidLabApp(repository: LearningRepository, initialSnapshot: AppSnapshot? 
                         externalDestination = homeDestination, externalSearchRequest = searchRequest, onDestinationChange = {
                             if (it == 2) while (stack.size > 1) stack.removeLastOrNull()
                             homeDestination = it
-                        }, searchQuery = searchQuery)
+                        }, searchQuery = searchQuery, onOpenLearningEntry = { id, step, line ->
+                            val route = LessonRoute(id, step, line)
+                            if (dual && stack.lastOrNull() is LessonRoute) stack[stack.lastIndex] = route else stack.add(route)
+                        })
                 }
             }
             entry<LessonRoute>(metadata = ListDetailSceneStrategy.detailPane()) { route ->
@@ -155,6 +158,12 @@ fun AndroidLabApp(repository: LearningRepository, initialSnapshot: AppSnapshot? 
                 val notes = if (lesson.demoType == DemoType.ROOM_SQLITE) repository.labNotes.collectAsStateWithLifecycle(initialValue = emptyList()).value else emptyList()
                 val dual = LocalListDetailSceneScope.current != null
                 NavigationSceneSurface(detail = true) {
+                    if (lesson.isCore) com.example.androidlab.curriculum.ImmersiveLessonScreen(
+                        lesson, trainingDao, repository, pop,
+                        onToggleLearned = { homeViewModel.toggleLearned(lesson.id, lesson.id in learned) },
+                        isLearned = lesson.id in learned, showBack = !dual,
+                        initialStep = route.step, sourceLine = route.sourceLine,
+                    ) else
                     LessonDetailScreen(lesson, lesson.id in learned, events, notes, onBack = pop,
                         onToggleLearned = { homeViewModel.toggleLearned(lesson.id, lesson.id in learned) },
                         onClearLifecycle = homeViewModel::clearLifecycleLogs, onAddLabNote = homeViewModel::addLabNote,

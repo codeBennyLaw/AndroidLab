@@ -29,13 +29,13 @@ import com.example.androidlab.core.ui.*
 import com.example.androidlab.model.Lesson
 
 class RoadmapUiState(val expanded: MutableState<List<String>>, val sheet: MutableState<String?>) {
-    fun expandAll() { expanded.value = LearningRoadmap.stages.map { it.id } }
+    fun expandAll() { expanded.value = (LearningRoadmap.stages + com.example.androidlab.curriculum.CoreRoadmap.stages).map { it.id }.distinct() }
     fun toggle(id: String) { expanded.value = if (id in expanded.value) expanded.value - id else expanded.value + id }
 }
 
 @Composable
 fun rememberRoadmapState(learnedIds: Set<String>): RoadmapUiState {
-    val initial = LearningRoadmap.nextLesson(learnedIds)?.let { LearningRoadmap.stageFor(it.id)?.id } ?: LearningRoadmap.stages.first().id
+    val initial = LearningRoadmap.nextLesson(learnedIds)?.let { com.example.androidlab.curriculum.CoreIndex.stageById[it.id] ?: LearningRoadmap.stageFor(it.id)?.id } ?: "language"
     val expanded = rememberSaveable { mutableStateOf(listOf(initial)) }
     val sheet = rememberSaveable { mutableStateOf<String?>(null) }
     return remember(expanded, sheet) { RoadmapUiState(expanded, sheet) }
@@ -44,15 +44,27 @@ fun rememberRoadmapState(learnedIds: Set<String>): RoadmapUiState {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson: (String) -> Unit,
-    state: RoadmapUiState = rememberRoadmapState(learnedIds), selectedLessonId: String? = null) {
+    state: RoadmapUiState = rememberRoadmapState(learnedIds), selectedLessonId: String? = null,
+    onOpenLearningEntry: (String, Int, Int?) -> Unit = { id, _, _ -> onOpenLesson(id) }) {
     val next = remember(learnedIds) { LearningRoadmap.nextLesson(learnedIds) }
     val motion = LocalMotionEnabled.current
     val uri = LocalUriHandler.current
+    var extensions by rememberSaveable { mutableStateOf(false) }
+    val stages = remember(extensions) {
+        if (!extensions) com.example.androidlab.curriculum.CoreRoadmap.stages
+        else LearningRoadmap.stages.map { stage -> stage.copy(topics = stage.topics.filter { it.lessonId !in com.example.androidlab.curriculum.CoreIndex.ids }) }.filter { it.topics.isNotEmpty() }
+    }
     LazyColumn(Modifier.widthIn(max = 840.dp).fillMaxSize().consumeWindowInsets(padding).testTag("roadmap-tree"),
         contentPadding = PaddingValues(16.dp, padding.calculateTopPadding() + 12.dp, 16.dp, padding.calculateBottomPadding() + 24.dp)) {
         item(key = "intro", contentType = "intro") {
             Column(Modifier.animateItem(LabMotion.effects(motion), LabMotion.spatial(motion), LabMotion.effects(motion)), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.roadmap_headline), style = MaterialTheme.typography.headlineSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(!extensions, { extensions = false }, { Text("核心主线 54") })
+                    FilterChip(extensions, { extensions = true }, { Text("拓展专题 36") })
+                }
+                Text(if (extensions) "专题导读与独立环境任务按实际能力标注。" else "每课按场景、拆解、手操、闯关和总结连续学习。", style = MaterialTheme.typography.bodyMedium)
+                com.example.androidlab.curriculum.LearningHubEntry(onOpenLearningEntry)
                 if (next != null) NextLessonCard(next, learnedIds.isNotEmpty(), onOpenLesson)
                 else Text(stringResource(R.string.available_completed))
                 Surface(onClick = { onOpenLesson("project-filter") }, shape = MaterialTheme.shapes.large,
@@ -65,7 +77,7 @@ fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson:
                 }
             }
         }
-        LearningRoadmap.stages.forEachIndexed { index, stage ->
+        stages.forEachIndexed { index, stage ->
             val expanded = stage.id in state.expanded.value
             item(key = "stage-${stage.id}", contentType = "stage") {
                 val arrow = animateFloatAsState(if (expanded) 180f else 0f, LabMotion.spatial(motion), label = "stage-arrow")
@@ -91,7 +103,7 @@ fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson:
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(stage.outcome, style = MaterialTheme.typography.bodyMedium)
                             if (stage.prerequisites.isNotEmpty()) Text(stringResource(R.string.prerequisite_stages,
-                                stage.prerequisites.joinToString("、") { id -> LearningRoadmap.stages.first { it.id == id }.title }),
+                                stage.prerequisites.joinToString("、") { id -> (stages + LearningRoadmap.stages).first { it.id == id }.title }),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
