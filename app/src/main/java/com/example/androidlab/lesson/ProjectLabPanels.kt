@@ -115,21 +115,33 @@ private fun KeysLab() {
 
 @Composable
 private fun NavigationLab() {
-    var entries by rememberSaveable { mutableStateOf(listOf("目录")) }
-    Text("这是本页独立的 NavDisplay；实验返回只操作下方栈。")
-    Text("栈底 → ${entries.joinToString(" → ")} ← 栈顶")
-    NavDisplay(backStack = entries, modifier = Modifier.fillMaxWidth().height(200.dp),
-        onBack = { if (entries.size > 1) entries = entries.dropLast(1) },
-        entryProvider = { entry -> NavEntry(entry) {
-            Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.large) {
-                Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("实验$entry", style = MaterialTheme.typography.titleLarge)
-                    if (entry != "详情") Button(onClick = { entries = entries + if (entry == "目录") "列表" else "详情" }) { Text("进入下一级") }
-                    else Text("已到详情；返回将显示列表。")
+    var entries by rememberSaveable { mutableStateOf(listOf("catalog")) }
+    val names = mapOf("catalog" to "目录", "list" to "列表", "detail" to "详情")
+    Text("这是本页独立的 NavDisplay；实验返回只操作下方栈。", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        Column {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Surface(shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
+                    Text("栈深 ${entries.size}", Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
                 }
+                TextButton(onClick = { entries = entries.dropLast(1) }, enabled = entries.size > 1) { Text("实验返回") }
             }
-        } })
-    OutlinedButton(onClick = { entries = entries.dropLast(1) }, enabled = entries.size > 1) { Text("实验返回") }
+            Text("栈底 → ${entries.joinToString(" → ") { names[it].orEmpty() }} ← 栈顶", Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.bodySmall, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+            HorizontalDivider()
+            NavDisplay(backStack = entries, modifier = Modifier.fillMaxWidth().height(200.dp),
+                onBack = { if (entries.size > 1) entries = entries.dropLast(1) },
+                entryProvider = { entry -> NavEntry(entry) {
+                    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("实验${names[entry].orEmpty()}", style = MaterialTheme.typography.titleLarge)
+                        if (entry != "detail") Button(onClick = { entries = entries + if (entry == "catalog") "list" else "detail" }) { Text("进入下一级") }
+                        else Text("已到详情；返回将显示列表。")
+                    }
+                } })
+        }
+    }
 }
 
 @Composable
