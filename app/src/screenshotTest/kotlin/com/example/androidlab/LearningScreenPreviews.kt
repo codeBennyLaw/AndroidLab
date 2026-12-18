@@ -18,6 +18,76 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.androidlab.lesson.ProjectLabPanel
+import com.example.androidlab.lesson.SourceReaderCard
+import com.example.androidlab.lesson.TrainingChoiceGroup
+import com.example.androidlab.lesson.TrainingFeedback
+import com.example.androidlab.lesson.SqlResultTable
+import com.example.androidlab.lesson.SqlWorkspace
+import com.example.androidlab.data.local.TrainingAttempt
+import androidx.compose.material3.*
+
+@PreviewTest
+@Preview(name = "Training phone", widthDp = 375, heightDp = 812, locale = "zh")
+@Preview(name = "Training dark large font", widthDp = 360, heightDp = 1000, fontScale = 2f, locale = "zh", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun TrainingFeedbackPreview() {
+    AndroidLabTheme(dynamicColor = false) { Surface {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("课内训练", style = MaterialTheme.typography.titleLarge)
+            TrainingChoiceGroup(listOf("任意满足即可", "取两个条件交集", "只使用最后一个条件"), "1", {})
+            TrainingFeedback(TrainingAttempt("project-filter", "decision", "1", 2, true, true, 0), "两个筛选条件通过 && 取交集。")
+            TrainingFeedback(TrainingAttempt("project-filter", "implementation", "||", 1, false, false, 0), "检查运算符是否同时满足两个条件。")
+        }
+    } }
+}
+
+@PreviewTest
+@Preview(name = "Source phone", widthDp = 375, heightDp = 1050, locale = "zh")
+@Preview(name = "Source dark large font", widthDp = 360, heightDp = 1050, fontScale = 2f, locale = "zh", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun SourceReaderPreview() {
+    AndroidLabTheme(dynamicColor = false) { Surface {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+            SourceReaderCard("PreviewSample.kt", listOf("package example", "", "// Preview sample", "val title = \"AndroidLab\"", "val passed = 12"), true, {}, {}, initialSearch = "val")
+        }
+    } }
+}
+
+@PreviewTest
+@Preview(name = "SQL result phone", widthDp = 375, heightDp = 812, locale = "zh")
+@Preview(name = "SQL result dark RTL", widthDp = 411, heightDp = 891, locale = "ar", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun SqlResultsPreview() {
+    AndroidLabTheme(dynamicColor = false) { Surface {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            SqlResultTable(SqlWorkspace.sample)
+            SqlResultTable(SqlWorkspace.Result(error = "查询失败：no such column: missing"))
+        }
+    } }
+}
+
+@PreviewTest
+@Preview(name = "Navigation phone", widthDp = 375, heightDp = 812, locale = "zh")
+@Preview(name = "Navigation large font", widthDp = 360, heightDp = 1000, fontScale = 2f, locale = "zh")
+@Composable
+fun NavigationPracticePreview() { PracticePreview("project-navigation") }
+
+@PreviewTest
+@Preview(name = "State phone", widthDp = 375, heightDp = 812, locale = "zh")
+@Composable
+fun StatePracticePreview() { PracticePreview("project-state") }
+
+@PreviewTest
+@Preview(name = "Cache dark", widthDp = 375, heightDp = 812, locale = "zh", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun CachePracticePreview() { PracticePreview("project-cache") }
+
+@Composable
+private fun PracticePreview(id: String) {
+    AndroidLabTheme(dynamicColor = false) { Surface {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) { ProjectLabPanel(id) }
+    } }
+}
 
 @PreviewTest
 @Preview(name = "SQL phone", widthDp = 375, heightDp = 812, locale = "zh")
@@ -143,6 +213,7 @@ fun ReducedMotionPreview() {
 @OptIn(androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi::class)
 @PreviewTest
 @Preview(name = "Tablet list detail", widthDp = 1280, heightDp = 800, locale = "zh")
+@Preview(name = "Dark tablet list detail", widthDp = 1280, heightDp = 800, locale = "zh", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
 @Preview(name = "Foldable list detail", widthDp = 1000, heightDp = 900, locale = "zh")
 @Preview(name = "Compact list detail", widthDp = 375, heightDp = 812, locale = "zh")
 @Composable
