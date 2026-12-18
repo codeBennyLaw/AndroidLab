@@ -128,4 +128,13 @@ class ImmersiveLearningTest {
         rule.onNodeWithText("并发提交 8 次").performClick()
         rule.waitUntil { rule.onAllNodesWithText("全部计数保留",substring = true).fetchSemanticsNodes().isNotEmpty() }
     }
+
+    @Test fun semanticsLabReadsActualButtonNodesFromItsOwnViewport() {
+        rule.setContent { AndroidLabTheme(dynamicColor = false) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { SemanticsViewport() }
+        } }
+        rule.onNodeWithText("检查真实 Semantics 树").performScrollTo().performClick()
+        rule.onNodeWithText("role=Button",substring = true).assertExists()
+        rule.onNodeWithText("开始测试课程",substring = true).assertExists()
+    }
 }
