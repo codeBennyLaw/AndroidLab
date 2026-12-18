@@ -70,10 +70,10 @@ internal fun LessonLibrary(
                                 }
                             },
                             modifier = Modifier.testTag("lesson-search").focusRequester(searchFocus).onFocusChanged { searchFocused = it.isFocused })
-                    }, expanded = false, onExpandedChange = {}, modifier = Modifier.weight(1f).width(320.dp),
+                    }, expanded = false, onExpandedChange = {}, modifier = Modifier.weight(1f).widthIn(min = 280.dp),
                     shape = CircleShape, windowInsets = WindowInsets(0, 0, 0, 0),
                 ) {}
-                Row(Modifier.weight(1f).width(320.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f).widthIn(min = 280.dp), verticalAlignment = Alignment.CenterVertically) {
                 val chipsScroll = rememberScrollState()
                 val fadeColor = MaterialTheme.colorScheme.surface
                 Row(Modifier.weight(1f).drawWithCache {
@@ -85,8 +85,8 @@ internal fun LessonLibrary(
                     onDrawWithContent { drawContent(); if (chipsScroll.canScrollForward) drawRect(brush) }
                 }.horizontalScroll(chipsScroll), horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    QuickChip("本 App 实战", state.query == "拆解 AndroidLab") { onQuery(if (state.query == "拆解 AndroidLab") "" else "拆解 AndroidLab") }
                     QuickChip(stringResource(R.string.only_interactive), state.interactiveOnly) { onInteractive(!state.interactiveOnly) }
+                    QuickChip(stringResource(R.string.project_practice), state.query == "拆解 AndroidLab") { onQuery(if (state.query == "拆解 AndroidLab") "" else "拆解 AndroidLab") }
                     QuickChip(stringResource(R.string.only_unlearned), state.unlearnedOnly) { onUnlearned(!state.unlearnedOnly) }
                     QuickChip(state.selectedDifficulty?.label ?: stringResource(R.string.level), state.selectedDifficulty != null, selector = true) { filtersExpanded = true }
                     QuickChip(state.selectedCategory ?: stringResource(R.string.topics), state.selectedCategory != null, selector = true) { filtersExpanded = true }
@@ -167,9 +167,10 @@ private fun LessonCard(lesson: Lesson, learned: Boolean, selected: Boolean, modi
                 }
             }
             Text(lesson.title, style = MaterialTheme.typography.titleMedium)
-            if (com.example.androidlab.lesson.TrainingCatalog.byLesson.containsKey(lesson.id)) Text("含应用内训练 · 2 题", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             Text(lesson.summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            Text("${lesson.category.label} · ${stringResource(R.string.lesson_meta, lesson.difficulty.label, lesson.estimatedMinutes)}", style = MaterialTheme.typography.labelSmall)
+            val trainingCount = com.example.androidlab.lesson.TrainingCatalog.byLesson[lesson.id]?.size ?: 0
+            val training = if (trainingCount > 0) stringResource(R.string.training_meta_count, trainingCount) else null
+            Text(listOfNotNull(lesson.category.label, stringResource(R.string.lesson_meta, lesson.difficulty.label, lesson.estimatedMinutes), training).joinToString(" · "), style = MaterialTheme.typography.labelSmall)
         }
     }
 }

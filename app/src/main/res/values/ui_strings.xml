@@ -121,4 +121,6 @@
     <string name="sql_rows_count">显示 %1$d 行（最多 20 行、8 列）</string>
     <string name="training_profile_count">%1$d / %2$d 题</string>
     <string name="practice_clear_input">清空输入</string>
+    <string name="project_practice">本 App 实战</string>
+    <string name="training_meta_count">%1$d 题</string>
 </resources>
