@@ -158,7 +158,7 @@ fun LessonDetailScreen(
                             }
                         }
                     })
-                PrimaryTabRow(selectedTabIndex = pager.currentPage, modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth(), indicator = {
+                PrimaryScrollableTabRow(selectedTabIndex = pager.currentPage, edgePadding = 4.dp, minTabWidth = 0.dp, modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth(), indicator = {
                     TabRowDefaults.PrimaryIndicator(width = androidx.compose.ui.unit.Dp.Unspecified, modifier = Modifier.tabIndicatorLayout { measurable, constraints, positions ->
                         val current = pager.currentPage
                         val fraction = pager.currentPageOffsetFraction
