@@ -81,10 +81,10 @@
   "source": {
     "filePath": "navigation/AppNavGraph.kt",
     "symbolName": "onOpenLesson =",
-    "startLine": 137,
-    "endLine": 166,
+    "startLine": 135,
+    "endLine": 164,
     "annotations": {
-      "137": "宽屏同级选择替换当前详情；窄屏进入新课程则压栈，避免重复添加同一路由。"
+      "135": "宽屏同级选择替换当前详情；窄屏进入新课程则压栈，避免重复添加同一路由。"
     }
   },
   "challenges": [

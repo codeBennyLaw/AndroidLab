@@ -37,7 +37,7 @@
     "            }",
     "        }",
     "    }",
-    "    if (filtersExpanded) ModalBottomSheet(onDismissRequest = { filtersExpanded = false }) {",
+    "    if (active && filtersExpanded) ModalBottomSheet(onDismissRequest = { filtersExpanded = false }) {",
     "        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {",
     "            Text(stringResource(R.string.filters), style = MaterialTheme.typography.headlineSmall)",
     "            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {",
@@ -81,10 +81,10 @@
   "source": {
     "filePath": "home/LessonLibrary.kt",
     "symbolName": "items(state.lessons",
-    "startLine": 112,
-    "endLine": 141,
+    "startLine": 124,
+    "endLine": 153,
     "annotations": {
-      "112": "课程列表使用业务 ID 和内容类型表达身份与布局复用。"
+      "124": "课程列表使用业务 ID 和内容类型表达身份与布局复用。"
     }
   },
   "challenges": [

@@ -169,6 +169,7 @@ abstract class BundleLearningSourcesTask : DefaultTask() {
 val bundleLearningSources = tasks.register<BundleLearningSourcesTask>("bundleLearningSources") {
     sourceRoot.set(layout.projectDirectory.dir("src/main/java"))
     sourcePaths.set(listOf("com/example/androidlab/home/HomeViewModel.kt", "com/example/androidlab/home/HomeScreen.kt",
+        "com/example/androidlab/home/NavigationIconFeedback.kt", "com/example/androidlab/home/RetainedTabContent.kt",
         "com/example/androidlab/home/LessonLibrary.kt", "com/example/androidlab/navigation/AppNavGraph.kt",
         "com/example/androidlab/lesson/ProjectLabPanels.kt", "com/example/androidlab/lesson/SqlWorkspace.kt",
         "com/example/androidlab/lesson/OfflineCache.kt", "com/example/androidlab/data/LearningRepository.kt",
