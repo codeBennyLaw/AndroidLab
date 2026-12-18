@@ -110,7 +110,7 @@
     <string name="source_match_count">%1$d / %2$d 处匹配</string>
     <string name="source_page_count">第 %1$d / %2$d 页</string>
     <string name="source_line_start">从第 %1$d 行开始</string>
-    <string name="practice_filter_count">命中 %1$d / %2$d 节；展示前 5 节。</string>
+    <string name="practice_filter_count">共 %1$d 节</string>
     <string name="practice_note_hint">%1$s 的备注</string>
     <string name="practice_stack_depth">栈深 %1$d</string>
     <string name="practice_stack_path">栈底 → %1$s ← 栈顶</string>

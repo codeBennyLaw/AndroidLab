@@ -64,20 +64,29 @@ private fun CatalogFilterLab() {
         QuickChip(resources.getString(R.string.practice_interactive), interactive) { interactive = !interactive }
         QuickChip(resources.getString(R.string.practice_unlearned), unlearned) { unlearned = !unlearned }
     }
-    Text(resources.getString(R.string.practice_filter_count, results.size, LessonCatalog.all.size))
+    Text(resources.getString(R.string.practice_filter_count, results.size))
     val haptic = rememberToggleHaptic()
+    val visible = results.take(5)
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        results.take(5).forEach { lesson -> key(lesson.id) {
+        visible.forEachIndexed { index, lesson -> key(lesson.id) {
             val marked = lesson.id in learned
-            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                modifier = Modifier.fillMaxWidth().toggleable(marked, role = Role.Checkbox) {
+            val outerTop = if (index == 0) 20.dp else 4.dp
+            val outerBottom = if (index == visible.lastIndex) 20.dp else 4.dp
+            Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(outerTop, outerTop, outerBottom, outerBottom),
+                color = MaterialTheme.colorScheme.surfaceContainerLowest, modifier = Modifier.fillMaxWidth()) {
+                ListItem(content = {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(lesson.title)
+                        Text(resources.getString(if (marked) R.string.practice_marked else R.string.practice_unmarked),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }, modifier = Modifier.toggleable(marked, role = Role.Checkbox) {
                     learned = if (marked) learned - lesson.id else learned + lesson.id
                     haptic(!marked)
-                }) {
-                ListItem(content = { Text(lesson.title) }, supportingContent = { Text(if (marked) resources.getString(R.string.practice_marked) else resources.getString(R.string.practice_unmarked)) },
-                    trailingContent = { Icon(if (marked) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle, null,
-                        tint = if (marked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) },
-                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest))
+                }, trailingContent = {
+                    Icon(if (marked) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle, null,
+                        tint = if (marked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                }, colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest))
             }
         } }
     }
