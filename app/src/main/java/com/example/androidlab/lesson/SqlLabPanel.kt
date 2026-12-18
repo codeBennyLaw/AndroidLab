@@ -15,7 +15,7 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
@@ -33,7 +33,7 @@ private val resultSaver = listSaver<SqlWorkspace.Result?, Any>(
 
 @Composable
 internal fun SqlLab() {
-    val resources = LocalContext.current.resources
+    val resources = LocalResources.current
     var query by rememberSaveable { mutableStateOf(SqlWorkspace.DEFAULT_QUERY) }
     var result by rememberSaveable(stateSaver = resultSaver) { mutableStateOf<SqlWorkspace.Result?>(null) }
     var running by remember { mutableStateOf(false) }
@@ -82,7 +82,7 @@ internal fun SqlLab() {
 
 @Composable
 internal fun SqlResultTable(result: SqlWorkspace.Result, modifier: Modifier = Modifier) {
-    val resources = LocalContext.current.resources
+    val resources = LocalResources.current
     Surface(shape = MaterialTheme.shapes.large,
         color = if (result.error == null) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.errorContainer,
         contentColor = if (result.error == null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onErrorContainer,

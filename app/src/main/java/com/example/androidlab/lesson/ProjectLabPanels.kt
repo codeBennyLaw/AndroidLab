@@ -19,7 +19,7 @@ import com.example.androidlab.home.QuickChip
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavEntry
@@ -45,7 +45,7 @@ fun ProjectLabPanel(id: String) {
 
 @Composable
 private fun CatalogFilterLab() {
-    val resources = LocalContext.current.resources
+    val resources = LocalResources.current
     var query by rememberSaveable { mutableStateOf("") }
     var interactive by rememberSaveable { mutableStateOf(false) }
     var unlearned by rememberSaveable { mutableStateOf(false) }
@@ -81,7 +81,7 @@ private fun CatalogFilterLab() {
 
 @Composable
 private fun RestorationLab() {
-    val resources = LocalContext.current.resources
+    val resources = LocalResources.current
     var temporary by remember { mutableIntStateOf(0) }
     var restored by rememberSaveable { mutableIntStateOf(0) }
     val activity = LocalActivity.current
@@ -93,7 +93,7 @@ private fun RestorationLab() {
 
 @Composable
 private fun ExperimentCounter(label: String, value: Int, onChange: (Int) -> Unit) {
-    val resources = LocalContext.current.resources
+    val resources = LocalResources.current
     val haptic = rememberToggleHaptic()
     Text(label, style = MaterialTheme.typography.labelLarge)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -105,7 +105,7 @@ private fun ExperimentCounter(label: String, value: Int, onChange: (Int) -> Unit
 
 @Composable
 private fun KeysLab() {
-    val resources = LocalContext.current.resources
+    val resources = LocalResources.current
     var stable by rememberSaveable { mutableStateOf(false) }
     var reverse by rememberSaveable { mutableStateOf(false) }
     val lessons = listOf("Kotlin", "Compose", "Room").let { if (reverse) it.reversed() else it }
@@ -122,7 +122,7 @@ private fun KeysLab() {
 
 @Composable
 private fun NavigationLab() {
-    val resources = LocalContext.current.resources
+    val resources = LocalResources.current
     var entries by rememberSaveable { mutableStateOf(listOf("catalog")) }
     val names = mapOf("catalog" to resources.getString(R.string.practice_nav_catalog), "list" to resources.getString(R.string.practice_nav_list), "detail" to resources.getString(R.string.practice_nav_detail))
     Text(resources.getString(R.string.practice_nav_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -157,7 +157,7 @@ private data class SearchLog(val phase: SearchPhase, val query: String, val coun
 
 @Composable
 private fun SearchCancellationLab() {
-    val resources = LocalContext.current.resources
+    val resources = LocalResources.current
     var query by rememberSaveable { mutableStateOf("") }
     var results by remember { mutableStateOf<List<String>>(emptyList()) }
     var logs by remember { mutableStateOf(listOf<SearchLog>()) }
@@ -197,7 +197,7 @@ private fun SearchCancellationLab() {
 
 @Composable
 private fun CacheLab() {
-    val resources = LocalContext.current.resources
+    val resources = LocalResources.current
     var body by rememberSaveable { mutableStateOf<String?>(null) }
     var message by rememberSaveable { mutableStateOf(resources.getString(R.string.practice_cache_waiting)) }
     var selected by rememberSaveable { mutableStateOf<Int?>(null) }

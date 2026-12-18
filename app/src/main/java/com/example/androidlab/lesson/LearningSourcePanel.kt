@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -41,7 +42,7 @@ fun LearningSourcePanel(lessonId: String, onCopied: () -> Unit = {}) {
 @Composable
 internal fun SourceReaderCard(path: String, source: List<String>?, expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit, onCopied: () -> Unit, initialSearch: String = "") {
-    val resources = LocalContext.current.resources
+    val resources = LocalResources.current
     var page by rememberSaveable(path) { mutableIntStateOf(0) }
     var search by rememberSaveable(path) { mutableStateOf(initialSearch) }
     var cursor by rememberSaveable(path) { mutableIntStateOf(0) }

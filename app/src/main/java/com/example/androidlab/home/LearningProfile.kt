@@ -14,7 +14,7 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.androidlab.R
@@ -25,7 +25,7 @@ import com.example.androidlab.lesson.LessonCatalog
 @Composable
 internal fun LearningProfile(state: HomeUiState, padding: PaddingValues, buildLabel: String,
     onTheme: (ThemeMode) -> Unit, onDynamic: (Boolean) -> Unit) {
-    val resources = LocalContext.current.resources
+    val resources = LocalResources.current
     val haptic = rememberToggleHaptic()
     LazyColumn(Modifier.widthIn(max = 840.dp).fillMaxSize().consumeWindowInsets(padding),
         contentPadding = PaddingValues(16.dp, padding.calculateTopPadding() + 16.dp, 16.dp, padding.calculateBottomPadding() + 24.dp),

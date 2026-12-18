@@ -14,7 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -27,7 +27,7 @@ import kotlinx.coroutines.withContext
 
 @Composable
 fun LessonTrainingPanel(lessonId: String, dao: TrainingDao?, onCopied: () -> Unit = {}) {
-    val resources = LocalContext.current.resources
+    val resources = LocalResources.current
     val questions = TrainingCatalog.byLesson[lessonId].orEmpty()
     if (questions.isEmpty()) return
     val flow = remember(lessonId, dao) { dao?.observe(lessonId) ?: flowOf(emptyList()) }
@@ -105,7 +105,7 @@ internal fun TrainingChoiceGroup(options: List<String>, answer: String, onSelect
 
 @Composable
 internal fun TrainingFeedback(attempt: TrainingAttempt, explanation: String) {
-    val resources = LocalContext.current.resources
+    val resources = LocalResources.current
     Surface(color = if (attempt.lastCorrect) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
         contentColor = if (attempt.lastCorrect) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer,
         shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
