@@ -9,7 +9,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -88,9 +88,12 @@ fun HomeScreen(
     // A separate pinned state per destination retains tonal elevation without moving the toolbar.
     val behaviors = listOf(TopAppBarDefaults.pinnedScrollBehavior(), TopAppBarDefaults.pinnedScrollBehavior(), TopAppBarDefaults.pinnedScrollBehavior())
     LaunchedEffect(Unit) { rootFocus.requestFocus() }
-    val navigationType = NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfoV2())
+    val adaptiveType = NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfoV2())
+    val navigationType = if (adaptiveType == NavigationSuiteType.ShortNavigationBarCompact) {
+        NavigationSuiteType.NavigationBar
+    } else adaptiveType
     NavigationSuiteScaffold(
-        navigationSuiteType = navigationType,
+        layoutType = navigationType,
         modifier = Modifier.focusRequester(rootFocus).onPreviewKeyEvent { event ->
             if (externalDestination != null || event.type != KeyEventType.KeyDown || event.nativeKeyEvent.repeatCount != 0) false
             else if (event.isCtrlPressed && event.key in listOf(Key.One, Key.Two, Key.Three)) {
@@ -99,9 +102,9 @@ fun HomeScreen(
                 destination = 1; searchRequest++; true
             } else false
         }.focusable(),
-        navigationItems = {
+        navigationSuiteItems = {
             titles.forEachIndexed { index, title ->
-                NavigationSuiteItem(navigationSuiteType = navigationType,
+                item(
                     modifier = Modifier.testTag("home-tab-$index"), selected = destination == index, onClick = {
                     navigationFeedback[index].play(scope, motion)
                     destination = index
