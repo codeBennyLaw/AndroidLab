@@ -71,10 +71,10 @@
   "source": {
     "filePath": "curriculum/LearningEngines.kt",
     "symbolName": "private fun RecompositionProbe",
-    "startLine": 199,
-    "endLine": 218,
+    "startLine": 211,
+    "endLine": 230,
     "annotations": {
-      "207": "SideEffect 在成功提交组合后计数；图层 lambda 内读取状态可延后失效阶段。"
+      "219": "SideEffect 在成功提交组合后计数；图层 lambda 内读取状态可延后失效阶段。"
     }
   },
   "challenges": [

@@ -93,7 +93,7 @@ fun ImmersiveLessonScreen(lesson: Lesson, dao: TrainingDao?, repository: Learnin
                         }
                     }
                     2 -> {
-                        item("engine", "engine") { LearningEngine(unit) }
+                        item("engine", "engine") { LearningEngine(unit, isLearned, onToggleLearned) }
                         item("source", "source") { AnchoredSourceReader(unit, repository, sourceLine) }
                         item("notes", "notes") { CourseNotes(unit.id, repository) }
                     }

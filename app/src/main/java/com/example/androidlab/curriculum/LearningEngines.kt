@@ -25,8 +25,12 @@ import kotlinx.coroutines.*
 import java.util.concurrent.atomic.AtomicInteger
 
 @Composable
-fun LearningEngine(lesson: DeepLesson) {
+fun LearningEngine(lesson: DeepLesson, isLearned: Boolean = false, onToggleLearned: () -> Unit = {}) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (lesson.id in setOf("project-filter", "project-state", "project-search", "project-cache")) {
+            com.example.androidlab.lesson.ProjectLabPanel(lesson.id)
+            return@Column
+        }
         when (lesson.engine) {
             "layout" -> LayoutEngine(lesson.mode)
             "trace" -> {
@@ -34,6 +38,8 @@ fun LearningEngine(lesson: DeepLesson) {
                 if (lesson.mode == "navigation") com.example.androidlab.lesson.ProjectLabPanel("project-navigation")
                 if (lesson.mode == "flow") com.example.androidlab.lesson.FlowCombinePanel()
                 if (lesson.id == "viewmodel-stateflow") com.example.androidlab.lesson.ViewModelLessonPanel()
+                if (lesson.id == "coroutine-cancellation") com.example.androidlab.lesson.CoroutineCancellationPanel()
+                if (lesson.mode == "udf") com.example.androidlab.lesson.MvvmDataFlowPanel(isLearned, onToggleLearned)
             }
             "logic" -> if (lesson.mode == "nullable") NullSafetyEngine() else LogicEngine(lesson.input, lesson.program)
             "sql" -> when (lesson.mode) {
@@ -44,6 +50,12 @@ fun LearningEngine(lesson: DeepLesson) {
             "recompose" -> if (lesson.mode == "keys") StableIdentityEngine() else RecompositionEngine(lesson.mode)
             "system" -> DeviceEngine(lesson.mode)
             "fault" -> if (lesson.mode == "search") com.example.androidlab.lesson.ProjectLabPanel("project-search") else FaultEngine(lesson.mode)
+        }
+        if (lesson.id == "xml-recyclerview" || lesson.id == "xml-compose-comparison") {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            OutlinedButton({ context.startActivity(android.content.Intent(context, com.example.androidlab.demo.xmlviews.RecyclerViewDemoActivity::class.java)) }) {
+                Text("打开 RecyclerView 实验")
+            }
         }
     }
 }

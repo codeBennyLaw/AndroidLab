@@ -81,10 +81,10 @@
   "source": {
     "filePath": "curriculum/LearningEngines.kt",
     "symbolName": "internal fun LayoutEngine",
-    "startLine": 82,
-    "endLine": 111,
+    "startLine": 94,
+    "endLine": 123,
     "annotations": {
-      "82": "实验直接组合真实 Modifier；状态变化会驱动当前设备上的测量与绘制。"
+      "94": "实验直接组合真实 Modifier；状态变化会驱动当前设备上的测量与绘制。"
     }
   },
   "challenges": [
