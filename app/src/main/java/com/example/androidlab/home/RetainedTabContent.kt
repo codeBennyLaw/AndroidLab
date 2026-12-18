@@ -35,3 +35,9 @@ internal fun RetainedTabContent(selectedTab: Int, tabCount: Int, content: @Compo
         }
     }
 }
+
+/** Subscribe to selection in overlay/focus scopes, without invalidating the page body. */
+@Composable
+internal fun TabActivation(isActive: () -> Boolean, content: @Composable (Boolean) -> Unit) {
+    content(isActive())
+}

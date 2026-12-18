@@ -18,6 +18,18 @@ import org.junit.Test
 class RetainedTabContentTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun selectionChangesOnlyRecomposeTheActivationScope() {
+        val active = mutableStateOf(true)
+        var pageCompositions = 0
+        compose.setContent {
+            CountedPage(isActive = { active.value }, onComposed = { pageCompositions++ })
+        }
+        compose.onNodeWithText("Active: true").assertIsDisplayed()
+        compose.runOnIdle { active.value = false }
+        compose.onNodeWithText("Active: false").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(1, pageCompositions) }
+    }
+
     @Test fun visitedPagesStayComposedButOnlyTheSelectedPageIsMeasuredAndClickable() {
         val selected = mutableIntStateOf(0)
         val creations = IntArray(3)
@@ -54,4 +66,10 @@ class RetainedTabContentTest {
             assertArrayEquals(intArrayOf(1, 1, 1), clicks)
         }
     }
+}
+
+@Composable
+private fun CountedPage(isActive: () -> Boolean, onComposed: () -> Unit) {
+    SideEffect(onComposed)
+    TabActivation(isActive) { Text("Active: $it") }
 }

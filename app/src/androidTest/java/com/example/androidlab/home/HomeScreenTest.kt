@@ -31,7 +31,8 @@ class HomeScreenTest {
 
     @Test
     fun tabSwitchKeepsLibraryScrollAndRemovesHiddenSearchFocusAndSemantics() {
-        composeRule.setContent {
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent {
             HomeScreen(HomeUiState(lessons = LessonCatalog.all, totalLessonCount = LessonCatalog.all.size),
                 "调试版", {}, {}, {}, {}, { _, _ -> }, {}, initialTab = HomeTab.LABS)
         }
@@ -49,6 +50,11 @@ class HomeScreenTest {
             org.junit.Assert.assertTrue(before > 0f)
             assertEquals(before, after, 1f)
         }
+        composeRule.onNodeWithTag("home-tab-2").performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        composeRule.onNodeWithTag("home-tab-1").performClick()
+        val restored = composeRule.onNodeWithTag("lesson-grid").fetchSemanticsNode().config[scrollAxis].value()
+        composeRule.runOnIdle { assertEquals(before, restored, 1f) }
     }
 
     @Test

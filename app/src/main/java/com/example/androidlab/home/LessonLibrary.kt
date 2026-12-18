@@ -42,7 +42,7 @@ internal fun LessonLibrary(
     onToggle: (String, Boolean) -> Unit, onOpen: (String) -> Unit,
     onInteractive: (Boolean) -> Unit, onUnlearned: (Boolean) -> Unit,
     searchFocus: FocusRequester, searchRequest: Int, selectedLessonId: String?,
-    active: Boolean = true,
+    isActive: () -> Boolean = { true },
 ) {
     var filtersExpanded by rememberSaveable { mutableStateOf(false) }
     var searchFocused by remember { mutableStateOf(false) }
@@ -50,13 +50,15 @@ internal fun LessonLibrary(
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     val motion = LocalMotionEnabled.current
     var handledSearchRequest by remember { mutableIntStateOf(0) }
-    LaunchedEffect(searchRequest, active) {
-        if (active && searchRequest > handledSearchRequest) {
-            handledSearchRequest = searchRequest
-            searchFocus.requestFocus()
+    TabActivation(isActive) { active ->
+        LaunchedEffect(searchRequest, active) {
+            if (active && searchRequest > handledSearchRequest) {
+                handledSearchRequest = searchRequest
+                searchFocus.requestFocus()
+            }
         }
+        if (!active && filtersExpanded) SideEffect { filtersExpanded = false }
     }
-    if (!active && filtersExpanded) SideEffect { filtersExpanded = false }
     Column(Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(top = padding.calculateTopPadding())
         .consumeWindowInsets(padding).onPreviewKeyEvent {
             if (it.type != KeyEventType.KeyDown || it.nativeKeyEvent.repeatCount != 0) false
@@ -128,25 +130,27 @@ internal fun LessonLibrary(
             }
         }
     }
-    if (active && filtersExpanded) ModalBottomSheet(onDismissRequest = { filtersExpanded = false }) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.filters), style = MaterialTheme.typography.headlineSmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                QuickChip(stringResource(R.string.only_interactive), state.interactiveOnly) { onInteractive(!state.interactiveOnly) }
-                QuickChip(stringResource(R.string.only_unlearned), state.unlearnedOnly) { onUnlearned(!state.unlearnedOnly) }
+    TabActivation(isActive) { active ->
+        if (active && filtersExpanded) ModalBottomSheet(onDismissRequest = { filtersExpanded = false }) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.filters), style = MaterialTheme.typography.headlineSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QuickChip(stringResource(R.string.only_interactive), state.interactiveOnly) { onInteractive(!state.interactiveOnly) }
+                    QuickChip(stringResource(R.string.only_unlearned), state.unlearnedOnly) { onUnlearned(!state.unlearnedOnly) }
+                }
+                Text(stringResource(R.string.topics), style = MaterialTheme.typography.titleMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QuickChip(stringResource(R.string.all_categories), state.selectedCategory == null) { onCategory(null) }
+                    LessonCategory.entries.forEach { category -> QuickChip(category.label, category.label == state.selectedCategory) { onCategory(category.label) } }
+                }
+                Text(stringResource(R.string.level), style = MaterialTheme.typography.titleMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QuickChip(stringResource(R.string.all_levels), state.selectedDifficulty == null) { onDifficulty(null) }
+                    Difficulty.entries.forEach { level -> QuickChip(level.label, level == state.selectedDifficulty) { onDifficulty(level) } }
+                }
+                FilledTonalButton(onClick = { onCategory(null); onDifficulty(null); onInteractive(false); onUnlearned(false) }) { Text(stringResource(R.string.clear_filters)) }
+                Button(onClick = { filtersExpanded = false }, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.done)) }
             }
-            Text(stringResource(R.string.topics), style = MaterialTheme.typography.titleMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                QuickChip(stringResource(R.string.all_categories), state.selectedCategory == null) { onCategory(null) }
-                LessonCategory.entries.forEach { category -> QuickChip(category.label, category.label == state.selectedCategory) { onCategory(category.label) } }
-            }
-            Text(stringResource(R.string.level), style = MaterialTheme.typography.titleMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                QuickChip(stringResource(R.string.all_levels), state.selectedDifficulty == null) { onDifficulty(null) }
-                Difficulty.entries.forEach { level -> QuickChip(level.label, level == state.selectedDifficulty) { onDifficulty(level) } }
-            }
-            FilledTonalButton(onClick = { onCategory(null); onDifficulty(null); onInteractive(false); onUnlearned(false) }) { Text(stringResource(R.string.clear_filters)) }
-            Button(onClick = { filtersExpanded = false }, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.done)) }
         }
     }
 }

@@ -136,10 +136,10 @@ fun HomeScreen(
                 holder.SaveableStateProvider(index) {
                     when (index) {
                         0 -> RoadmapScreen(state.learnedLessonIds, padding, onOpenLesson, roadState, selectedLessonId, onOpenLearningEntry,
-                            active = destination == index)
+                            isActive = { destination == index })
                         1 -> LessonLibrary(state, searchQuery, padding, onQueryChange, onCategoryChange, onDifficultyChange,
                             toggle, onOpenLesson, onInteractiveOnlyChange, onUnlearnedOnlyChange, searchFocus, searchRequest + externalSearchRequest, selectedLessonId,
-                            active = destination == index)
+                            isActive = { destination == index })
                         else -> LearningProfile(state, padding, buildVariantLabel, onThemeModeChange, onDynamicColorChange)
                     }
                 }

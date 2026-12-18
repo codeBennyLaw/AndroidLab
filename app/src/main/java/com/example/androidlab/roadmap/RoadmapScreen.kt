@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.example.androidlab.R
 import com.example.androidlab.core.ui.*
 import com.example.androidlab.model.Lesson
+import com.example.androidlab.home.TabActivation
 
 class RoadmapUiState(val expanded: MutableState<List<String>>, val sheet: MutableState<String?>) {
     fun expandAll() { expanded.value = (LearningRoadmap.stages + com.example.androidlab.curriculum.CoreRoadmap.stages).map { it.id }.distinct() }
@@ -45,7 +46,7 @@ fun rememberRoadmapState(learnedIds: Set<String>): RoadmapUiState {
 @Composable
 fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson: (String) -> Unit,
     state: RoadmapUiState = rememberRoadmapState(learnedIds), selectedLessonId: String? = null,
-    onOpenLearningEntry: (String, Int, Int?) -> Unit = { id, _, _ -> onOpenLesson(id) }, active: Boolean = true) {
+    onOpenLearningEntry: (String, Int, Int?) -> Unit = { id, _, _ -> onOpenLesson(id) }, isActive: () -> Boolean = { true }) {
     val next = remember(learnedIds) { LearningRoadmap.nextLesson(learnedIds) }
     val motion = LocalMotionEnabled.current
     val uri = LocalUriHandler.current
@@ -148,20 +149,22 @@ fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson:
             }
         }
     }
-    val sheet = state.sheet.value
-    if (!active && sheet != null) SideEffect { state.sheet.value = null }
-    if (active && sheet != null) ModalBottomSheet(onDismissRequest = { state.sheet.value = null }) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            if (sheet == "coverage") {
-                Text(stringResource(R.string.coverage_title), style = MaterialTheme.typography.headlineSmall)
-                Text(stringResource(R.string.coverage_counts, LearningRoadmap.stages.size, LearningRoadmap.topics.size,
-                    LearningRoadmap.topics.count { it.lessonId != null }, LearningRoadmap.topics.count { it.lessonId == null }))
-            } else LearningRoadmap.topics.firstOrNull { it.id == sheet }?.let {
-                Text(it.title, style = MaterialTheme.typography.headlineSmall)
-                Text(stringResource(R.string.topic_scope), style = MaterialTheme.typography.titleMedium); Text(it.scope)
-                Text(stringResource(R.string.checkpoint), style = MaterialTheme.typography.titleMedium); Text(it.checkpoint)
+    TabActivation(isActive) { active ->
+        val sheet = state.sheet.value
+        if (!active && sheet != null) SideEffect { state.sheet.value = null }
+        if (active && sheet != null) ModalBottomSheet(onDismissRequest = { state.sheet.value = null }) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                if (sheet == "coverage") {
+                    Text(stringResource(R.string.coverage_title), style = MaterialTheme.typography.headlineSmall)
+                    Text(stringResource(R.string.coverage_counts, LearningRoadmap.stages.size, LearningRoadmap.topics.size,
+                        LearningRoadmap.topics.count { it.lessonId != null }, LearningRoadmap.topics.count { it.lessonId == null }))
+                } else LearningRoadmap.topics.firstOrNull { it.id == sheet }?.let {
+                    Text(it.title, style = MaterialTheme.typography.headlineSmall)
+                    Text(stringResource(R.string.topic_scope), style = MaterialTheme.typography.titleMedium); Text(it.scope)
+                    Text(stringResource(R.string.checkpoint), style = MaterialTheme.typography.titleMedium); Text(it.checkpoint)
+                }
+                Button(onClick = { state.sheet.value = null }, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.done)) }
             }
-            Button(onClick = { state.sheet.value = null }, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.done)) }
         }
     }
 }
