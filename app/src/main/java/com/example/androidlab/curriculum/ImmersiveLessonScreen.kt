@@ -100,8 +100,7 @@ fun ImmersiveLessonScreen(lesson: Lesson, dao: TrainingDao?, repository: Learnin
                     3 -> {
                         item("progress", "text") {
                             val passed = attempts.count { it.solved && it.exerciseId in CoreIndex.questionIds(unit.id) }
-                            Text("闯关 $passed / ${unit.challenges.size}", style = MaterialTheme.typography.titleLarge)
-                            Text("提交才会记录结果；查看参考答案不计为通过。", style = MaterialTheme.typography.bodySmall)
+                            com.example.androidlab.lesson.TrainingProgressHeader(passed, unit.challenges.size)
                         }
                         items(unit.challenges, key = { it.id }, contentType = { it.kind }) { challenge ->
                             ChallengeCard(unit.id, challenge, dao, attempts.firstOrNull { it.exerciseId == challenge.id })

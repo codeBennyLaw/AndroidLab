@@ -45,7 +45,9 @@ class ImmersiveLearningTest {
             rule.onNodeWithText("运行管道").performScrollTo().performClick()
             rule.onNodeWithText("输入 = [59, 60, 90]", substring = true).assertExists()
             rule.onNodeWithTag("learning-step-3").performClick()
-            rule.onNodeWithText("闯关 0 / 4").assertExists()
+            rule.onNodeWithTag("training-progress").assertIsDisplayed().assert(SemanticsMatcher.expectValue(
+                androidx.compose.ui.semantics.SemanticsProperties.ProgressBarRangeInfo,
+                androidx.compose.ui.semantics.ProgressBarRangeInfo(0f,0f..4f)))
         } finally { db.close(); context.deleteDatabase("immersive-flow-test.db") }
     }
 
