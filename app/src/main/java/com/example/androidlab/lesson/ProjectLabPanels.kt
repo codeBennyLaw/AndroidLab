@@ -185,16 +185,22 @@ private fun SearchCancellationLab() {
 private fun CacheLab() {
     var body by rememberSaveable { mutableStateOf<String?>(null) }
     var message by rememberSaveable { mutableStateOf("尚未加载") }
+    var selected by rememberSaveable { mutableStateOf<Int?>(null) }
+    val haptic = rememberToggleHaptic()
     Text("本地可控响应模型，不发送 HTTP 请求。先模拟断网，再接收 200 并再次断网。")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(200, 304, 401, 500, 0).forEach { status ->
-            OutlinedButton(onClick = {
+            QuickChip(if (status == 0) "断网" else "$status", selected == status) {
                 val next = OfflineCache(body, message).receive(status)
-                body = next.body; message = next.message
-            }) { Text(if (status == 0) "断网" else "$status") }
+                body = next.body; message = next.message; selected = status
+            }
         }
     }
-    Text(body ?: "没有缓存内容", style = MaterialTheme.typography.titleMedium)
-    Text(message)
-    TextButton({ body = null; message = "缓存已清空" }) { Text("清空实验缓存") }
+    Surface(shape = MaterialTheme.shapes.large, color = when { selected == null -> MaterialTheme.colorScheme.surfaceContainerLowest; selected == 200 || selected == 304 && body != null -> MaterialTheme.colorScheme.primaryContainer; else -> MaterialTheme.colorScheme.errorContainer }) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(body ?: "没有缓存内容", style = MaterialTheme.typography.titleMedium)
+            Text(message)
+        }
+    }
+    TextButton({ haptic(false); body = null; message = "缓存已清空"; selected = null }) { Text("清空实验缓存") }
 }
