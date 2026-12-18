@@ -63,7 +63,7 @@
 Debug 诊断记录最多 100 条事件，只在进程内存中保留。可通过下列命令读取，无需 logcat 或在设备上生成文件：
 
 ```powershell
-adb -s SERIAL shell dumpsys activity com.example.androidlab.debug/com.example.androidlab.MainActivity
+adb -s SERIAL shell dumpsys activity com.example.androidlab/com.example.androidlab.MainActivity
 ```
 
 `tools/verify_predictive_back.py` 为注入手势回归工具，要求先打开课程。它检查左右边缘拖动时正文区域变化、取消后正文与页面文本恢复、完成后出现主页标签。截图和 JSON 均保存在指定的电脑目录；该工具的通过结果仍不替代人工触摸验收。
@@ -97,8 +97,8 @@ adb -s SERIAL shell dumpsys activity com.example.androidlab.debug/com.example.an
 原始事件探针整理为仅 Debug 下可选的 `DebugPlatformBackProbe`，默认不启用，不改变正式导航路径。若需再次对照，先停止 Debug 进程，再显式携带调试参数启动，进入课程后读取上述 Activity dump：
 
 ```powershell
-adb -s SERIAL shell am force-stop com.example.androidlab.debug
-adb -s SERIAL shell am start -n com.example.androidlab.debug/com.example.androidlab.MainActivity --ez androidlab.debug.platformBackProbe true
+adb -s SERIAL shell am force-stop com.example.androidlab
+adb -s SERIAL shell am start -n com.example.androidlab/com.example.androidlab.MainActivity --ez androidlab.debug.platformBackProbe true
 ```
 
 探针在 NavigationBackHandler 的 SideEffect 启用默认输入之后注册，避免被随后注册的同优先级回调覆盖。仅有可返回场景时注册，回到主页即注销；所有记录均在进程内存中，系统原始事件不写设备文件。正常启动不携带参数时不注册探针。课程预览仍需按真实触摸验收，当前问题未解决。

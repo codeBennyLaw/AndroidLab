@@ -64,7 +64,7 @@ app/src/main/java/com/example/androidlab/
 
 本机可编辑图标素材放在 `design/app-icon/AndroidLabLogo.psd` 和 `design/app-icon/AndroidLabLogo.png`，该目录已加入 `.gitignore`。修改 PSD 并导出 PNG 后，将 PNG 复制到上述应用资源路径即可使用新图标。
 
-Debug 的版本号直接使用正式版本号（当前为 `1.0.0`），不添加后缀。Debug 版使用独立 applicationId `com.example.androidlab.debug`，桌面标签会显示“调试版”，并在主界面显示变体名；Debug 与 Release 都会裁剪未使用代码。Debug 保留类名与源码行号，方便从堆栈和调试器定位代码。Release 使用正式 applicationId `com.example.androidlab` 和“正式版”标签。两种变体共享教学 Demo 和 Room 结构；后续需要测试的功能可以通过 BuildConfig 明确区分。Release 签名和上架配置暂未加入。
+Debug 与 Release 共用 applicationId `com.example.androidlab`，不能同时安装；切换构建变体时覆盖同一应用。Debug 的版本号直接使用正式版本号（当前为 `1.0.0`），不添加后缀。桌面标签会显示“调试版”，并在主界面显示变体名；Debug 与 Release 都会裁剪未使用代码。Debug 保留类名与源码行号，方便从堆栈和调试器定位代码。两种变体共享教学 Demo 和 Room 结构；后续需要测试的功能可以通过 BuildConfig 明确区分。Release 签名和上架配置暂未加入。
 
 ## 推荐学习顺序
 

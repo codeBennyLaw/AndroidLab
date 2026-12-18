@@ -23,7 +23,7 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
-    package = 'com.example.androidlab.debug'
+    package = 'com.example.androidlab'
 
     def adb(*command):
         return subprocess.check_output([args.adb, '-s', args.serial, *command])
