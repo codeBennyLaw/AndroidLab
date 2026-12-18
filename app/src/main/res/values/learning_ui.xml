@@ -26,7 +26,7 @@
     <string name="appearance">外观</string>
     <string name="app_scope">%1$d 个交互实验 · %2$d 节代码导读\n以 Android 15 为学习基线；更高版本的行为需单独核对。</string>
     <string name="local_data">本地数据</string>
-    <string name="local_data_note">学习标记、主题与实验笔记保存在本机 SQLite。</string>
+    <string name="local_data_note">学习标记、训练记录、外观偏好、生命周期日志与实验笔记均保存在本机。</string>
     <string name="roadmap_headline">一步一步，构建 Android 应用</string>
     <string name="start_learning">开始学习</string>
     <string name="continue_learning">继续学习</string>

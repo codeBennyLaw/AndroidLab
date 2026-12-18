@@ -99,7 +99,7 @@ fun LibraryPreview() {
 fun ProfilePreview() {
     AndroidLabTheme(darkTheme = true, dynamicColor = false) {
         HomeScreen(HomeUiState(lessons = LessonCatalog.all, totalLessonCount = LessonCatalog.all.size,
-            learnedLessonIds = setOf("studio-first-app")),
+            learnedLessonIds = setOf("studio-first-app"), trainingSolved = 12),
             "调试版", {}, {}, {}, {}, { _, _ -> }, {}, initialTab = HomeTab.PROFILE)
     }
 }

@@ -41,6 +41,22 @@ internal fun LearningProfile(state: HomeUiState, padding: PaddingValues, buildLa
                 }
             }
         }
+        item(key = "training-progress", contentType = "progress") {
+            Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("课内训练通过进度", style = MaterialTheme.typography.titleMedium)
+                    val solved = state.trainingSolved
+                    if (solved == null) Text("正在读取训练记录…")
+                    else {
+                        AnimatedNumber(solved, style = MaterialTheme.typography.headlineSmall) { "$it / ${state.trainingTotal} 题" }
+                        val progress = animateFloatAsState(solved.toFloat() / state.trainingTotal.coerceAtLeast(1), LabMotion.spatial(LocalMotionEnabled.current), label = "training-progress")
+                        LinearProgressIndicator(progress = { progress.value.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(8.dp),
+                            color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceContainerHighest)
+                    }
+                    Text("自动校验通过，独立于手动已学标记。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
         item(key = "preferences", contentType = "settings") {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.preferences), Modifier.padding(start = 16.dp, bottom = 8.dp), style = MaterialTheme.typography.titleMedium)
