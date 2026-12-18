@@ -130,7 +130,7 @@ fun LessonDetailScreen(
                 val next = (pager.currentPage + if (it.isShiftPressed) 2 else 1) % 3
                 scope.launch { pager.animateScrollToPage(next) }; true
             } else false
-        }.nestedScroll(scroll.nestedScrollConnection), contentWindowInsets = WindowInsets.safeDrawing,
+        }.nestedScroll(scroll.nestedScrollConnection), contentWindowInsets = WindowInsets.safeDrawing.union(WindowInsets.ime),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {

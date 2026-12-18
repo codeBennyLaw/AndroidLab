@@ -34,26 +34,29 @@ fun LessonTrainingPanel(lessonId: String, dao: TrainingDao?) {
             var busy by remember { mutableStateOf(false) }
             var error by remember { mutableStateOf<String?>(null) }
             val answer = draft ?: previous?.answer.orEmpty()
+            val submit: () -> Unit = {
+                if (dao != null && answer.isNotBlank() && !busy) {
+                        busy = true; error = null
+                        scope.launch {
+                            try { dao.record(lessonId, question.id, answer, question.check(answer)); draft = null }
+                            catch (e: android.database.sqlite.SQLiteException) { error = "记录未保存，请重试。${e.message.orEmpty()}" }
+                            finally { busy = false }
+                        }
+                }
+            }
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("${index + 1}. ${question.prompt}", style = MaterialTheme.typography.titleMedium)
                     CodeBlock(question.code) {}
-                    if (question.options.isEmpty()) OutlinedTextField(answer, { draft = it.take(200) },
-                        label = { Text("填写 ___ 处所需的代码") }, modifier = Modifier.fillMaxWidth().testTag("training-answer-${question.id}"))
+                    if (question.options.isEmpty()) PracticeTextField(answer, { draft = it.take(200) },
+                        label = "填写 ___ 处所需的代码", code = true, onSubmit = submit, modifier = Modifier.testTag("training-answer-${question.id}"))
                     else question.options.forEachIndexed { option, text ->
                         OutlinedButton(onClick = { draft = option.toString() }, modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.outlinedButtonColors(containerColor = if (answer == option.toString()) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)) {
                             Text("${if (answer == option.toString()) "✓ " else ""}$text")
                         }
                     }
-                    Button(onClick = {
-                        busy = true; error = null
-                        scope.launch {
-                            try { dao!!.record(lessonId, question.id, answer, question.check(answer)); draft = null }
-                            catch (e: android.database.sqlite.SQLiteException) { error = "记录未保存，请重试。${e.message.orEmpty()}" }
-                            finally { busy = false }
-                        }
-                    }, enabled = dao != null && answer.isNotBlank() && !busy,
+                    Button(onClick = submit, enabled = dao != null && answer.isNotBlank() && !busy,
                         modifier = Modifier.testTag("training-submit-${question.id}")) { Text(if (busy) "保存中…" else "检查并保存答案") }
                     if (dao == null) Text("预览模式不保存训练记录。")
                     previous?.let {
@@ -108,7 +111,7 @@ fun LearningSourcePanel(lessonId: String) {
             lines?.let { source ->
                 val pages = ((source.size + 23) / 24).coerceAtLeast(1)
                 val safePage = page.coerceIn(0, pages - 1)
-                OutlinedTextField(search, { search = it }, label = { Text("在此文件搜索函数或关键字") }, modifier = Modifier.fillMaxWidth())
+                PracticeTextField(search, { search = it }, label = "在此文件搜索函数或关键字", imeAction = androidx.compose.ui.text.input.ImeAction.Search)
                 TextButton(onClick = {
                     val index = source.indexOfFirst { it.contains(search.trim(), ignoreCase = true) }
                     if (index >= 0) { page = index / 24; location = "定位到第 ${index + 1} 行" } else location = "此文件没有匹配项"

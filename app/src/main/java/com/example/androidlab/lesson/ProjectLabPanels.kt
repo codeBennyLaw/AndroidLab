@@ -39,7 +39,7 @@ private fun CatalogFilterLab() {
             (!interactive || it.isInteractive) && (!unlearned || it.id !in learned) }
     }
     Text("正式目录，临时标记：不会改变你的个人已学记录。")
-    OutlinedTextField(query, { query = it }, label = { Text("搜索真实课程") }, modifier = Modifier.fillMaxWidth())
+    PracticeTextField(query, { query = it }, label = "搜索真实课程", imeAction = androidx.compose.ui.text.input.ImeAction.Search)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(interactive, { interactive = !interactive }, label = { Text("交互实验") })
         FilterChip(unlearned, { unlearned = !unlearned }, label = { Text("未学习") })
@@ -75,7 +75,7 @@ private fun KeysLab() {
     }
     key(stable) { lessons.forEachIndexed { index, lesson -> key(if (stable) lesson else index) {
         var draft by rememberSaveable { mutableStateOf("") }
-        OutlinedTextField(draft, { draft = it }, label = { Text("$lesson 的备注") }, modifier = Modifier.fillMaxWidth())
+        PracticeTextField(draft, { draft = it }, label = "$lesson 的备注")
     } } }
 }
 
@@ -141,7 +141,7 @@ private fun SearchCancellationLab() {
         } catch (cancelled: CancellationException) { log("取消：[$snapshot]"); throw cancelled }
     }
     Text("350ms 等待 + 500ms 本地延迟。快速输入，观察取消日志；没有发送网络请求。")
-    OutlinedTextField(query, { query = it }, label = { Text("尝试 Room / Compose") }, modifier = Modifier.fillMaxWidth())
+    PracticeTextField(query, { query = it }, label = "尝试 Room / Compose", imeAction = androidx.compose.ui.text.input.ImeAction.Search)
     Text("最近一次完成的结果；新查询完成后替换：")
     results.take(3).forEach { Text(it) }
     Text(logs.joinToString("\n"), style = MaterialTheme.typography.bodySmall)
