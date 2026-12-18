@@ -1,0 +1,166 @@
+package com.example.androidlab.curriculum
+
+import android.content.Context
+import android.hardware.*
+import android.view.MotionEvent
+import android.view.View
+import android.widget.FrameLayout
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.*
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.*
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.flowWithLifecycle
+import com.example.androidlab.lesson.CodeBlock
+import com.example.androidlab.lesson.PracticeTextField
+import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.callbackFlow
+
+@Composable
+internal fun DeviceEngine(mode: String) {
+    val density = LocalDensity.current
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("当前设备 · 真实 Android API", style = MaterialTheme.typography.labelLarge)
+        listOf("statusBars" to WindowInsets.statusBars, "navigationBars" to WindowInsets.navigationBars,
+            "displayCutout" to WindowInsets.displayCutout, "ime" to WindowInsets.ime).forEach { (name, inset) ->
+            val top = inset.getTop(density); val bottom = inset.getBottom(density)
+            Text("$name：上 $top px / ${with(density) { top.toDp() }}，下 $bottom px / ${with(density) { bottom.toDp() }}", style = MaterialTheme.typography.bodySmall)
+        }
+        when (mode) {
+            "files", "photo" -> DocumentSandbox()
+            "sensors" -> SensorSandbox()
+            "touch" -> TouchSandbox()
+            "notification" -> com.example.androidlab.lesson.NotificationLessonPanel()
+            "lifecycle" -> {
+                val activity = androidx.activity.compose.LocalActivity.current
+                Button({ activity?.recreate() }) { Text("重建本页 Activity") }
+                Text("观察学习步骤、草稿及返回栈的保存；真实回调可在生命周期课程旧实验日志中查看。")
+            }
+            else -> EnvironmentSandbox()
+        }
+    }
+}
+
+@Composable
+private fun EnvironmentSandbox() {
+    var rtl by rememberSaveable { mutableStateOf(false) }
+    var large by rememberSaveable { mutableStateOf(false) }
+    var avoid by rememberSaveable { mutableStateOf(true) }
+    val density = LocalDensity.current
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(rtl, { rtl = !rtl }, { Text("RTL") })
+        FilterChip(large, { large = !large }, { Text("2× 字体") })
+        FilterChip(avoid, { avoid = !avoid }, { Text("避让 Insets") })
+    }
+    CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+        LocalDensity provides Density(density.density, if (large) 2f else density.fontScale)) {
+        Surface(Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium), shape = MaterialTheme.shapes.medium) {
+            Column(Modifier.padding(12.dp).then(if (avoid) Modifier.windowInsetsPadding(WindowInsets.navigationBars) else Modifier), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("实验课程 · 开始学习", style = MaterialTheme.typography.titleMedium)
+                OutlinedButton({}, modifier = Modifier.heightIn(min = 48.dp).semantics {
+                    contentDescription = "开始学习实验课程，按钮，最小触摸高度 48 dp"
+                }) { Text("48 dp 触摸目标") }
+                Text("此按钮的语义：Role.Button；文本‘48 dp 触摸目标’；contentDescription 如上。系统 Semantics 树仍应使用 TalkBack 或布局检查器核验。", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DocumentSandbox() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var text by rememberSaveable { mutableStateOf("AndroidLab 学习笔记\n今天观察了系统选择器。") }
+    var message by rememberSaveable { mutableStateOf("系统选择器由当前设备提供，取消不会更改笔记。") }
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri != null) scope.launch {
+            message = withContext(Dispatchers.IO) { runCatching {
+                requireNotNull(context.contentResolver.openOutputStream(uri)).bufferedWriter().use { it.write(text) }
+                "已导出到 $uri"
+            }.getOrElse { "导出失败：${it.message}" } }
+        }
+    }
+    val read = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            val loaded = withContext(Dispatchers.IO) { runCatching {
+                requireNotNull(context.contentResolver.openInputStream(uri)).bufferedReader().use { reader ->
+                    val chars = CharArray(16001); val count = reader.read(chars)
+                    require(count <= 16000) { "请选择 16000 字以内的文本" }
+                    if (count < 0) "" else String(chars, 0, count)
+                }
+            } }
+            loaded.onSuccess { text = it; message = "已读回所选文本" }.onFailure { message = "读取失败：${it.message}" }
+        }
+    }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        message = if (uri == null) "选图已取消" else "已获得用户所选图片的 URI：$uri；未请求相册全量访问权限。"
+    }
+    PracticeTextField(text, { text = it.take(16000) }, "可导出笔记", singleLine = false)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button({ export.launch("AndroidLab-note.txt") }) { Text("导出笔记") }
+        OutlinedButton({ read.launch(arrayOf("text/plain")) }) { Text("读回文本") }
+        OutlinedButton({ picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text("系统选图") }
+    }
+    Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+}
+
+@Composable
+private fun SensorSandbox() {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val readings = remember(context, lifecycle) {
+        callbackFlow {
+            val manager = context.getSystemService(SensorManager::class.java)
+            val sensor = manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+            if (sensor == null) { trySend("当前设备没有加速度传感器"); close(); return@callbackFlow }
+            val listener = object : SensorEventListener {
+                override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+                override fun onSensorChanged(event: SensorEvent) {
+                    trySend(event.values.take(3).joinToString(prefix = "加速度 m/s²：") { "%.2f".format(it) })
+                }
+            }
+            manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+            awaitClose { manager.unregisterListener(listener) }
+        }.flowWithLifecycle(lifecycle, Lifecycle.State.STARTED)
+    }
+    val result by readings.collectAsStateWithLifecycle(initialValue = "等待传感器；页面进入后台时注销监听")
+    Text(result)
+}
+
+@Composable
+private fun TouchSandbox() {
+    var log by remember { mutableStateOf(listOf<String>()) }
+    var intercept by rememberSaveable { mutableStateOf(false) }
+    FilterChip(intercept, { intercept = !intercept }, { Text("父容器拦截 MOVE") })
+    AndroidView(factory = { context -> TouchGroup(context) { entry -> log = (log + entry).takeLast(16) } },
+        update = { it.interceptMoves = intercept }, modifier = Modifier.fillMaxWidth().height(140.dp))
+    CodeBlock(log.joinToString("\n").ifEmpty { "在上方 View 区域按下并滑动，观察真实父子分发。" })
+    TextButton({ log = emptyList() }) { Text("清空事件") }
+}
+
+private class TouchGroup(context: Context, private val event: (String) -> Unit) : FrameLayout(context) {
+    var interceptMoves = false
+    init {
+        setBackgroundColor(0x335B63B7)
+        addView(object : View(context) {
+            init { setBackgroundColor(0x330C8B72); importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES; contentDescription = "触摸分发实验区域" }
+            override fun dispatchTouchEvent(e: MotionEvent): Boolean { event("View.dispatch ${e.actionMasked}"); return super.dispatchTouchEvent(e) }
+            override fun onTouchEvent(e: MotionEvent): Boolean { event("View.onTouch ${e.actionMasked}"); return true }
+        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT).apply { setMargins(24,24,24,24) })
+    }
+    override fun dispatchTouchEvent(e: MotionEvent): Boolean { event("Group.dispatch ${e.actionMasked}"); return super.dispatchTouchEvent(e) }
+    override fun onInterceptTouchEvent(e: MotionEvent): Boolean { event("Group.intercept ${e.actionMasked}"); return interceptMoves && e.actionMasked == MotionEvent.ACTION_MOVE }
+    override fun onTouchEvent(e: MotionEvent): Boolean { event("Group.onTouch ${e.actionMasked}"); return true }
+}
