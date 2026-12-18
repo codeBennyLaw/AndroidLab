@@ -44,7 +44,6 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-debug.pro",
             )
-            applicationIdSuffix = ".debug"
             buildConfigField("String", "BUILD_VARIANT_LABEL", "\"调试版\"")
         }
         release {
