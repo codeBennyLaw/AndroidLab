@@ -229,8 +229,10 @@ fun NativeListDetailPreview() {
                     else androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy.detailPane()) {
                     if (key == "list") HomeScreen(HomeUiState(lessons = LessonCatalog.all, totalLessonCount = LessonCatalog.all.size),
                         "调试版", {}, {}, {}, {}, { _, _ -> }, {}, initialTab = HomeTab.LABS, selectedLessonId = lesson.id)
-                    else LessonDetailScreen(lesson, false, emptyList(), emptyList(), {}, {}, {}, {}, {},
-                        showBack = androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope.current == null)
+                    else com.example.androidlab.navigation.NavigationSceneSurface(detail = true) {
+                        LessonDetailScreen(lesson, false, emptyList(), emptyList(), {}, {}, {}, {}, {},
+                            showBack = androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope.current == null)
+                    }
                 }
             })
         }

@@ -196,7 +196,7 @@ fun AndroidLabApp(repository: LearningRepository, initialSnapshot: AppSnapshot? 
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
-private fun NavigationSceneSurface(detail: Boolean, content: @Composable () -> Unit) {
+internal fun NavigationSceneSurface(detail: Boolean, content: @Composable () -> Unit) {
     val transition = LocalNavAnimatedContentScope.current.transition
     val session = LocalPredictiveSession.current
     val active = LocalPredictiveActive.current
