@@ -191,7 +191,7 @@ fun AndroidLabApp(repository: LearningRepository, initialSnapshot: AppSnapshot? 
                     val gesture = transition as? InProgress
                     NavigationBackDiagnostics.record(
                         "stack=${stack.size} previous=${scenes.currentScene.previousEntries.size} " +
-                            "state=${transition::class.simpleName} progress=${gesture?.latestEvent?.progress}",
+                            "state=${transition::class.simpleName} event=${gesture?.latestEvent}",
                     )
                 }
             }

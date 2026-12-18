@@ -81,10 +81,10 @@
   "source": {
     "filePath": "navigation/AppNavGraph.kt",
     "symbolName": "predictivePopTransitionSpec",
-    "startLine": 213,
-    "endLine": 242,
+    "startLine": 224,
+    "endLine": 253,
     "annotations": {
-      "213": "预测转场使用线性进度跟手，真正弹栈由返回完成回调负责。"
+      "224": "预测转场使用线性进度跟手，真正弹栈由返回完成回调负责。"
     }
   },
   "challenges": [
