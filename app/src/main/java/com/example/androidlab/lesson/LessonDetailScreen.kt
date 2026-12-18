@@ -134,7 +134,7 @@ fun LessonDetailScreen(
         }.nestedScroll(scroll.nestedScrollConnection), contentWindowInsets = WindowInsets.safeDrawing.union(WindowInsets.ime),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 LargeTopAppBar(modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 4.dp), scrollBehavior = scroll,
                     navigationIcon = { if (showBack) LabIconButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back), onClick = onBack) },
                     title = { Text(lesson.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
