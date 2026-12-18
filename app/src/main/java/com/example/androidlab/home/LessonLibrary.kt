@@ -33,7 +33,7 @@ import com.example.androidlab.model.*
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun LessonLibrary(
-    state: HomeUiState, padding: PaddingValues,
+    state: HomeUiState, searchQuery: String, padding: PaddingValues,
     onQuery: (String) -> Unit, onCategory: (String?) -> Unit, onDifficulty: (Difficulty?) -> Unit,
     onToggle: (String, Boolean) -> Unit, onOpen: (String) -> Unit,
     onInteractive: (Boolean) -> Unit, onUnlearned: (Boolean) -> Unit,
@@ -50,7 +50,7 @@ internal fun LessonLibrary(
             if (it.type != KeyEventType.KeyDown || it.nativeKeyEvent.repeatCount != 0) false
             else when {
                 it.key == Key.Escape && filtersExpanded -> { filtersExpanded = false; true }
-                it.key == Key.Escape && (state.query.isNotEmpty() || searchFocused) -> { onQuery(""); focusManager.clearFocus(); keyboard?.hide(); true }
+                it.key == Key.Escape && (searchQuery.isNotEmpty() || searchFocused) -> { onQuery(""); focusManager.clearFocus(); keyboard?.hide(); true }
                 it.key == Key.Slash && !searchFocused -> { searchFocus.requestFocus(); true }
                 else -> false
             }
@@ -59,12 +59,12 @@ internal fun LessonLibrary(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 SearchBar(
                     inputField = {
-                        SearchBarDefaults.InputField(query = state.query, onQueryChange = onQuery,
+                        SearchBarDefaults.InputField(query = searchQuery, onQueryChange = onQuery,
                             onSearch = { keyboard?.hide() }, expanded = false, onExpandedChange = {},
                             placeholder = { Text(stringResource(R.string.search_hint)) },
                             leadingIcon = { Icon(Icons.Outlined.Search, null) },
                             trailingIcon = {
-                                AnimatedVisibility(state.query.isNotEmpty(), enter = fadeIn(LabMotion.effects(motion)) + scaleIn(LabMotion.spatial(motion)),
+                                AnimatedVisibility(searchQuery.isNotEmpty(), enter = fadeIn(LabMotion.effects(motion)) + scaleIn(LabMotion.spatial(motion)),
                                     exit = fadeOut(LabMotion.effects(motion))) {
                                     LabIconButton(Icons.Outlined.Close, stringResource(R.string.clear_search)) { onQuery("") }
                                 }
@@ -86,7 +86,7 @@ internal fun LessonLibrary(
                 }.horizontalScroll(chipsScroll), horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     QuickChip(stringResource(R.string.only_interactive), state.interactiveOnly) { onInteractive(!state.interactiveOnly) }
-                    QuickChip(stringResource(R.string.project_practice), state.query == "拆解 AndroidLab") { onQuery(if (state.query == "拆解 AndroidLab") "" else "拆解 AndroidLab") }
+                    QuickChip(stringResource(R.string.project_practice), searchQuery == "拆解 AndroidLab") { onQuery(if (searchQuery == "拆解 AndroidLab") "" else "拆解 AndroidLab") }
                     QuickChip(stringResource(R.string.only_unlearned), state.unlearnedOnly) { onUnlearned(!state.unlearnedOnly) }
                     QuickChip(state.selectedDifficulty?.label ?: stringResource(R.string.level), state.selectedDifficulty != null, selector = true) { filtersExpanded = true }
                     QuickChip(state.selectedCategory ?: stringResource(R.string.topics), state.selectedCategory != null, selector = true) { filtersExpanded = true }

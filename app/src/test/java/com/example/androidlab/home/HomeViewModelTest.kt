@@ -150,6 +150,7 @@ class HomeViewModelTest {
         assertEquals(setOf("room-sqlite"), viewModel.uiState.value.learnedLessonIds)
         viewModel.setQuery("migration")
         assertEquals("migration", saved.get<String>("query"))
+        assertEquals("migration", viewModel.queryInput.value)
         subscription.cancel()
     }
 }

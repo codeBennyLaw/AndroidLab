@@ -45,6 +45,7 @@ fun HomeScreen(
     onInteractiveOnlyChange: (Boolean) -> Unit = {}, onUnlearnedOnlyChange: (Boolean) -> Unit = {},
     selectedLessonId: String? = null,
     externalDestination: Int? = null, externalSearchRequest: Int = 0, onDestinationChange: (Int) -> Unit = {},
+    searchQuery: String = state.query,
 ) {
     var destination by rememberSaveable { mutableIntStateOf(initialTab.ordinal) }
     LaunchedEffect(externalDestination) { externalDestination?.let { destination = it } }
@@ -121,7 +122,7 @@ fun HomeScreen(
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                         when (target) {
                             0 -> RoadmapScreen(state.learnedLessonIds, padding, onOpenLesson, roadState, selectedLessonId)
-                            1 -> LessonLibrary(state, padding, onQueryChange, onCategoryChange, onDifficultyChange,
+                            1 -> LessonLibrary(state, searchQuery, padding, onQueryChange, onCategoryChange, onDifficultyChange,
                                 toggle, onOpenLesson, onInteractiveOnlyChange, onUnlearnedOnlyChange, searchFocus, searchRequest + externalSearchRequest, selectedLessonId)
                             else -> LearningProfile(state, padding, buildVariantLabel, onThemeModeChange, onDynamicColorChange)
                         }

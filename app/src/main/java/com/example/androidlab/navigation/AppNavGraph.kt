@@ -128,6 +128,7 @@ fun AndroidLabApp(repository: LearningRepository, initialSnapshot: AppSnapshot? 
                 }
             })) {
                 val state by homeViewModel.uiState.collectAsStateWithLifecycle()
+                val searchQuery by homeViewModel.queryInput.collectAsStateWithLifecycle()
                 val dual = LocalListDetailSceneScope.current != null
                 NavigationSceneSurface(detail = false) {
                     HomeScreen(state, BuildConfig.BUILD_VARIANT_LABEL,
@@ -144,7 +145,7 @@ fun AndroidLabApp(repository: LearningRepository, initialSnapshot: AppSnapshot? 
                         externalDestination = homeDestination, externalSearchRequest = searchRequest, onDestinationChange = {
                             if (it == 2) while (stack.size > 1) stack.removeLastOrNull()
                             homeDestination = it
-                        })
+                        }, searchQuery = searchQuery)
                 }
             }
             entry<LessonRoute>(metadata = ListDetailSceneStrategy.detailPane()) { route ->

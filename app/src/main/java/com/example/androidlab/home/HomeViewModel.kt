@@ -31,6 +31,7 @@ class HomeViewModel(
         rows.count { it.solved && exercises[it.lessonId]?.contains(it.exerciseId) == true }
     }.distinctUntilChanged()
     private val query = savedState.getStateFlow("query", "")
+    val queryInput: StateFlow<String> = query
     private val selectedCategory = savedState.getStateFlow<String?>("category", null)
     private val selectedDifficulty = savedState.getStateFlow<Difficulty?>("difficulty", null)
     private val interactiveOnly = savedState.getStateFlow("interactiveOnly", false)
