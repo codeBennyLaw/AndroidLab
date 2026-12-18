@@ -51,6 +51,7 @@ fun HomeScreen(
 ) {
     var destination by rememberSaveable { mutableIntStateOf(initialTab.ordinal) }
     val initialDestination = remember { destination }
+    val navigationFeedback = remember { List(HomeTab.entries.size) { NavigationIconFeedback() } }
     LaunchedEffect(externalDestination) { externalDestination?.let { destination = it } }
     val holder = rememberSaveableStateHolder()
     val snackbar = remember { SnackbarHostState() }
@@ -93,8 +94,17 @@ fun HomeScreen(
         }.focusable(),
         navigationItems = {
             titles.forEachIndexed { index, title ->
-                NavigationSuiteItem(navigationSuiteType = navigationType, selected = destination == index, onClick = { destination = index; onDestinationChange(index) },
-                    icon = { Crossfade(destination == index, animationSpec = LabMotion.effects(motion), label = "nav-icon") {
+                NavigationSuiteItem(navigationSuiteType = navigationType,
+                    modifier = Modifier.testTag("home-tab-$index"), selected = destination == index, onClick = {
+                    navigationFeedback[index].play(scope, motion)
+                    destination = index
+                    onDestinationChange(index)
+                }, icon = { Crossfade(destination == index, animationSpec = LabMotion.effects(motion), label = "nav-icon",
+                    modifier = Modifier.graphicsLayer {
+                        val scale = navigationFeedback[index].scale.value
+                        scaleX = scale
+                        scaleY = scale
+                    }) {
                         Icon(if (it) filled[index] else outline[index], null)
                     } }, label = { Text(title, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) })
             }
@@ -132,3 +142,4 @@ fun HomeScreen(
         }
     }
 }
+

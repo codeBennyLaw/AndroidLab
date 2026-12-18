@@ -26,6 +26,29 @@ class HomeScreenTest {
     val composeRule = createComposeRule()
 
     @Test
+    fun reselectingTabsStillRunsTheNavigationAction() {
+        val selectedTabs = mutableListOf<Int>()
+        composeRule.setContent {
+            HomeScreen(
+                state = HomeUiState(lessons = LessonCatalog.all, totalLessonCount = LessonCatalog.all.size),
+                buildVariantLabel = "调试版", onQueryChange = {}, onCategoryChange = {},
+                onDifficultyChange = {}, onThemeModeChange = {}, onToggleLearned = { _, _ -> },
+                onOpenLesson = {}, onDestinationChange = selectedTabs::add,
+            )
+        }
+
+        composeRule.onNodeWithTag("home-tab-0").performClick()
+        composeRule.onNodeWithTag("home-tab-1").performClick()
+        composeRule.onNodeWithTag("home-tab-1").performClick()
+        composeRule.onNodeWithTag("home-tab-2").performClick()
+        composeRule.onNodeWithTag("home-tab-0").performClick()
+
+        composeRule.runOnIdle {
+            assertEquals(listOf(0, 1, 1, 2, 0), selectedTabs)
+        }
+    }
+
+    @Test
     fun searchInputAndLessonRowSendUserActions() {
         var openedLessonId: String? = null
         var searchValue = ""
