@@ -1,0 +1,145 @@
+{
+  "id": "room-migrations",
+  "stage": "data",
+  "engine": "sql",
+  "mode": "transaction",
+  "why": "应用更新后数据库版本变了，旧笔记不能丢。迁移必须从旧结构增量变更到新结构，并让字段类型、可空性与 Room 实体一致。",
+  "mechanism": [
+    {
+      "title": "打开旧版数据库",
+      "detail": "前提：应用更新后数据库版本变了，旧笔记不能丢。迁移必须从旧结构增量变更到新结构，并让字段类型、可空性与 Room 实体一致。 在“打开旧版数据库”先确认输入与当前环境，而不是直接尝试修改最后一行。",
+      "state": "1. 打开旧版数据库 → 检查输入与前提"
+    },
+    {
+      "title": "执行逐级迁移",
+      "detail": "关键决策：破坏性重建不适用于需要保留的学习数据；从实际已发布或测试旧版本构造数据库验证迁移。 当前应执行“执行逐级迁移”。",
+      "state": "2. 执行逐级迁移 → 破坏性重建不适用于需要保留的学习数据；从实际已发布或测试旧版本构造数据库验证迁移。"
+    },
+    {
+      "title": "Room 校验新结构",
+      "detail": "沿“Room 校验新结构”检查中间结果。对比反例 fallbackToDestructiveMigration() 与推荐写法 addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)，确认数据、资源或页面身份在哪一步变化。",
+      "state": "3. Room 校验新结构 → addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)"
+    },
+    {
+      "title": "读取原有数据",
+      "detail": "验收“读取原有数据”：回到实验修改边界条件，再用本课闯关检查结果。通过 ALTER TABLE 添加可空关联列，已有笔记不需要被删除或伪造课程身份。",
+      "state": "4. 读取原有数据 → 观察输出并验证边界"
+    }
+  ],
+  "wrong": "fallbackToDestructiveMigration()",
+  "right": "addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)",
+  "consequence": "破坏性重建不适用于需要保留的学习数据；从实际已发布或测试旧版本构造数据库验证迁移。",
+  "code": [
+    "        val MIGRATION_3_4 = object : Migration(3, 4) {",
+    "            override fun migrate(db: SupportSQLiteDatabase) {",
+    "                db.execSQL(\"ALTER TABLE lab_notes ADD COLUMN lessonId TEXT\")",
+    "                db.execSQL(\"ALTER TABLE lab_notes ADD COLUMN sourcePath TEXT\")",
+    "                db.execSQL(\"ALTER TABLE lab_notes ADD COLUMN sourceLine INTEGER\")",
+    "            }",
+    "        }",
+    "",
+    "        val MIGRATION_2_3 = object : Migration(2, 3) {",
+    "            override fun migrate(db: SupportSQLiteDatabase) {",
+    "                db.execSQL(\"\"\"CREATE TABLE IF NOT EXISTS `training_attempts` (`lessonId` TEXT NOT NULL, `exerciseId` TEXT NOT NULL, `answer` TEXT NOT NULL, `attempts` INTEGER NOT NULL, `solved` INTEGER NOT NULL, `lastCorrect` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`lessonId`, `exerciseId`))\"\"\")",
+    "            }",
+    "        }",
+    "",
+    "        private val MIGRATION_1_2 = object : Migration(1, 2) {",
+    "            override fun migrate(db: SupportSQLiteDatabase) {",
+    "                db.execSQL(",
+    "                    \"\"\"CREATE TABLE IF NOT EXISTS `lab_notes` (",
+    "                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,",
+    "                        `text` TEXT NOT NULL,",
+    "                        `createdAt` INTEGER NOT NULL",
+    "                    )\"\"\".trimIndent(),",
+    "                )",
+    "            }",
+    "        }",
+    "    }",
+    "}"
+  ],
+  "annotations": {
+    "1": "通过 ALTER TABLE 添加可空关联列，已有笔记不需要被删除或伪造课程身份。"
+  },
+  "debugging": [
+    {
+      "symptom": "应用更新后数据库版本变了，旧笔记不能丢",
+      "clue": "先复现反例，再逐步观察：打开旧版数据库 → 执行逐级迁移 → Room 校验新结构 → 读取原有数据",
+      "cause": "破坏性重建不适用于需要保留的学习数据；从实际已发布或测试旧版本构造数据库验证迁移。",
+      "fix": "addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)"
+    },
+    {
+      "symptom": "看起来正确的查询换一组数据就失败",
+      "clue": "检查结果粒度、重复行、空结果与 HAVING 条件",
+      "cause": "把固定样例的输出硬编码成答案，或误解 JOIN 放大行数",
+      "fix": "在三组关系数据上比较结果集，保留等价 SQL 的自由写法"
+    }
+  ],
+  "source": {
+    "filePath": "data/local/AndroidLabDatabase.kt",
+    "symbolName": "val MIGRATION_3_4",
+    "startLine": 35,
+    "endLine": 61,
+    "annotations": {
+      "35": "通过 ALTER TABLE 添加可空关联列，已有笔记不需要被删除或伪造课程身份。"
+    }
+  },
+  "challenges": [
+    {
+      "id": "deep-bug",
+      "kind": "bug",
+      "prompt": "点出错误语句所在行，再选择能满足本课需求的补丁。",
+      "code": "// 当前页面的相关处理片段\n// 前提：调用者已提供本课需要的数据与作用域\nval phase = \"handling\"\nfallbackToDestructiveMigration()\n// 后续界面或状态观察依赖上面的处理结果\nval completedPhase = \"observing\"\n// 将处理结果交给对应 UI / 查询观察者\n// 现在找出与本课需求冲突的那一行",
+      "options": [
+        "删除相关逻辑，忽略这一状态",
+        "fallbackToDestructiveMigration()",
+        "addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)"
+      ],
+      "answer": "4:2",
+      "explanation": "破坏性重建不适用于需要保留的学习数据；从实际已发布或测试旧版本构造数据库验证迁移。"
+    },
+    {
+      "id": "deep-assembly",
+      "kind": "assembly",
+      "prompt": "拼出“开启事务→更新课程→观察未提交结果→回滚”的实验顺序。",
+      "options": [
+        "        db.execSQL(\"ALTER TABLE lab_notes ADD COLUMN lessonId TEXT\")",
+        "val migration = object : Migration(3, 4) {",
+        "    }\n}",
+        "    override fun migrate(db: SupportSQLiteDatabase) {"
+      ],
+      "answer": "1,3,0,2",
+      "explanation": "打开旧版数据库 → 执行逐级迁移 → Room 校验新结构 → 读取原有数据。破坏性重建不适用于需要保留的学习数据；从实际已发布或测试旧版本构造数据库验证迁移。"
+    },
+    {
+      "id": "deep-trace",
+      "kind": "trace",
+      "prompt": "推演本课正常路径：先处理输入，再完成边界与结果。",
+      "options": [
+        "读取原有数据",
+        "Room 校验新结构",
+        "执行逐级迁移",
+        "打开旧版数据库"
+      ],
+      "answer": "3,2,1,0",
+      "explanation": "每一步以之前建立的条件为前提。打开旧版数据库 → 执行逐级迁移 → Room 校验新结构 → 读取原有数据"
+    },
+    {
+      "id": "deep-spec",
+      "kind": "spec",
+      "prompt": "查询每个阶段的未学课程数量，只保留不少于 2 节的阶段，返回阶段标题与数量两列；空结果也必须正确。",
+      "options": [],
+      "answer": "SELECT s.title, COUNT(*) FROM stages s JOIN courses c ON c.stage_id=s.id WHERE c.learned=0 GROUP BY s.id,s.title HAVING COUNT(*)>=2 ORDER BY s.title",
+      "explanation": "按多组输入的真实结果判断，允许等价写法。",
+      "spec": "sql"
+    }
+  ],
+  "takeaway": [
+    "破坏性重建不适用于需要保留的学习数据；从实际已发布或测试旧版本构造数据库验证迁移。",
+    "打开旧版数据库 → 执行逐级迁移 → Room 校验新结构 → 读取原有数据",
+    "通过 ALTER TABLE 添加可空关联列，已有笔记不需要被删除或伪造课程身份。"
+  ],
+  "input": "59,60,90",
+  "program": "filter >= 60 | map * 2",
+  "reading": "https://developer.android.com/courses/android-basics-compose/course"
+}
