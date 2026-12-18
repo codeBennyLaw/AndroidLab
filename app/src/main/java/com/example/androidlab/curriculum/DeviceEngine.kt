@@ -50,7 +50,11 @@ internal fun DeviceEngine(mode: String) {
             "lifecycle" -> {
                 val activity = androidx.activity.compose.LocalActivity.current
                 Button({ activity?.recreate() }) { Text("重建本页 Activity") }
-                Text("观察学习步骤、草稿及返回栈的保存；真实回调可在生命周期课程旧实验日志中查看。")
+                val repository = (LocalContext.current.applicationContext as? com.example.androidlab.AndroidLabApplication)?.container?.repository
+                val events by (repository?.lifecycleEvents ?: kotlinx.coroutines.flow.flowOf(emptyList<com.example.androidlab.data.LifecycleEvent>()))
+                    .collectAsStateWithLifecycle(initialValue = emptyList())
+                CodeBlock(events.take(20).joinToString("\n") { "${it.recordedAt}  ${it.name}" }.ifEmpty { "等待当前应用记录生命周期回调。" })
+                Text("重建后观察步骤与草稿恢复，并对照本机记录的真实回调；日志时间是实际写入时间。")
             }
             else -> EnvironmentSandbox()
         }
@@ -60,25 +64,26 @@ internal fun DeviceEngine(mode: String) {
 @Composable
 private fun EnvironmentSandbox() {
     var rtl by rememberSaveable { mutableStateOf(false) }
-    var large by rememberSaveable { mutableStateOf(false) }
+    var fontScale by rememberSaveable { mutableFloatStateOf(1f) }
     var avoid by rememberSaveable { mutableStateOf(true) }
     val density = LocalDensity.current
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(rtl, { rtl = !rtl }, { Text("RTL") })
-        FilterChip(large, { large = !large }, { Text("2× 字体") })
+        listOf(1f,1.5f,2f).forEach { scale -> FilterChip(fontScale == scale, { fontScale = scale }, { Text("${scale}× 字体") }) }
         FilterChip(avoid, { avoid = !avoid }, { Text("避让 Insets") })
     }
     CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
-        LocalDensity provides Density(density.density, if (large) 2f else density.fontScale)) {
+        LocalDensity provides Density(density.density, density.fontScale * fontScale)) {
         Surface(Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium), shape = MaterialTheme.shapes.medium) {
             Column(Modifier.padding(12.dp).then(if (avoid) Modifier.windowInsetsPadding(WindowInsets.navigationBars) else Modifier), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("实验课程 · 开始学习", style = MaterialTheme.typography.titleMedium)
                 OutlinedButton({}, modifier = Modifier.heightIn(min = 48.dp).semantics {
                     contentDescription = "开始学习实验课程，按钮，最小触摸高度 48 dp"
                 }) { Text("48 dp 触摸目标") }
-                Text("此按钮的语义：Role.Button；文本‘48 dp 触摸目标’；contentDescription 如上。系统 Semantics 树仍应使用 TalkBack 或布局检查器核验。", style = MaterialTheme.typography.bodySmall)
+                Text("使用下方独立测试视口检查声明如何合并为真实 Semantics 节点。", style = MaterialTheme.typography.bodySmall)
             }
         }
+        SemanticsViewport()
     }
 }
 

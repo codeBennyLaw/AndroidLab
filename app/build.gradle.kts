@@ -177,6 +177,7 @@ val bundleLearningSources = tasks.register<BundleLearningSourcesTask>("bundleLea
     sourcePaths.addAll(listOf("com/example/androidlab/curriculum/LogicSandbox.kt",
         "com/example/androidlab/curriculum/KotlinWorkshop.kt",
         "com/example/androidlab/lesson/LessonDemoPanels.kt", "com/example/androidlab/curriculum/RoomLearningPanels.kt",
+        "com/example/androidlab/curriculum/SemanticsLab.kt",
         "com/example/androidlab/curriculum/LearningEngines.kt", "com/example/androidlab/curriculum/DeviceEngine.kt",
         "com/example/androidlab/curriculum/FaultEngine.kt", "com/example/androidlab/curriculum/RelationalWorkspace.kt",
         "com/example/androidlab/core/ui/AppMotion.kt", "com/example/androidlab/core/ui/theme/Theme.kt",
