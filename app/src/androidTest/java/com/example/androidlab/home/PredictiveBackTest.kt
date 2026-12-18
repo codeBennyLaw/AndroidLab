@@ -11,12 +11,55 @@ import com.example.androidlab.data.*
 import com.example.androidlab.navigation.AndroidLabApp
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 
 /** Drives the actual dispatcher; physical edge gestures still require device acceptance. */
 class PredictiveBackTest {
     @get:Rule val rule = createComposeRule()
+
+    @Test fun rootDoesNotConsumeSystemBack() {
+        lateinit var dispatcher: OnBackPressedDispatcher
+        rule.setContent {
+            val owner = LocalOnBackPressedDispatcherOwner.current!!
+            SideEffect { dispatcher = owner.onBackPressedDispatcher }
+            AndroidLabApp(BackTestRepository())
+        }
+        rule.onNodeWithTag("roadmap-tree").assertIsDisplayed()
+        rule.runOnIdle { assertFalse(dispatcher.hasEnabledCallbacks()) }
+    }
+
+    @Test fun embeddedStackDoesNotTakeSystemBackFromTheLesson() {
+        lateinit var dispatcher: OnBackPressedDispatcher
+        rule.setContent {
+            val owner = LocalOnBackPressedDispatcherOwner.current!!
+            SideEffect { dispatcher = owner.onBackPressedDispatcher }
+            AndroidLabApp(BackTestRepository())
+        }
+        val title = com.example.androidlab.lesson.LessonCatalog.all.first { it.id == "project-navigation" }.title
+        rule.onNode(hasText("实验室") and hasClickAction()).performClick()
+        rule.onNodeWithTag("lesson-search").performTextInput(title)
+        rule.onNode(hasText(title) and !hasSetTextAction()).performScrollTo().performClick()
+        rule.onNode(hasText("交互实验") and hasClickAction()).performClick()
+        repeat(2) { rule.onNodeWithText("进入下一级").performScrollTo().performClick() }
+        rule.onNodeWithText("实验详情").assertExists()
+        rule.onNodeWithText("实验返回").performScrollTo().performClick()
+        rule.onNodeWithText("实验列表").assertExists()
+        rule.runOnIdle {
+            dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 500f, 0f, BackEventCompat.EDGE_LEFT))
+            dispatcher.dispatchOnBackProgressed(BackEventCompat(160f, 500f, .5f, BackEventCompat.EDGE_LEFT))
+            dispatcher.dispatchOnBackCancelled()
+        }
+        rule.onNodeWithText("实验列表").assertExists()
+        rule.runOnIdle {
+            dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 500f, 0f, BackEventCompat.EDGE_RIGHT))
+            dispatcher.dispatchOnBackProgressed(BackEventCompat(160f, 500f, .8f, BackEventCompat.EDGE_RIGHT))
+            dispatcher.onBackPressed()
+        }
+        rule.onNodeWithTag("lesson-search").assertIsDisplayed()
+        rule.runOnIdle { assertFalse(dispatcher.hasEnabledCallbacks()) }
+    }
 
     @Test fun savedNavigationRestoresTheLessonBeforePoppingBackToTheTree() {
         val restoration = StateRestorationTester(rule)
