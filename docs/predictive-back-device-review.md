@@ -67,3 +67,38 @@ adb -s SERIAL shell dumpsys activity com.example.androidlab.debug/com.example.an
 ```
 
 `tools/verify_predictive_back.py` 为注入手势回归工具，要求先打开课程。它检查左右边缘拖动时正文区域变化、取消后正文与页面文本恢复、完成后出现主页标签。截图和 JSON 均保存在指定的电脑目录；该工具的通过结果仍不替代人工触摸验收。
+
+## 对照五邑课表：系统原始事件同样没有有效进度
+
+已读取五邑课表本地仓库提交 `a18ac3a`（修复主窗口收到返回手势时弹窗缺少预览），并对照其当前 `MainActivity.kt`、`GlassDialog.kt`、`DialogOriginMotion.kt`。该方案在 Activity 和弹窗分别承接开始、进度、取消与完成，开始时锁定弹窗，直接用系统进度驱动预览。AndroidLab 的课程是同一 Activity 内的 Navigation 3 场景，当前已经接入这四个阶段，不涉及该自定义玻璃 Dialog 及背景采样。
+
+做了两项真机对照：
+
+- 在 MainActivity 上显式设置 `enableOnBackInvokedCallback=true`，继承应用级设置之外再声明一次；真实触摸仍停在进度 0，已撤回这项无改善的试验。
+- 将原生 `OnBackAnimationCallback` 的四类事件完整转发至 Activity 的返回分发器，同时记录进入 AndroidX 之前的原始事件。用户亲手执行取消与完成，捕获如下时序：
+
+```text
+618414231 platform-bridge-registered
+618485910 platform-start    touchX=44.68457 touchY=1715.8633 progress=0.0
+618485911 platform-progress touchX=44.68457 touchY=1715.8633 progress=0.0
+618485914 Navigation 3 InProgress: 同一触点，progress=0.0
+618487401 platform-progress touchX=44.68457 touchY=1715.8633 progress=0.0
+618487415 platform-cancel
+618487416 stack=2 Idle
+618487956 platform-start    touchX=27.15625 touchY=1640.623 progress=0.0
+618488040 platform-progress touchX=27.15625 touchY=1640.623 progress=0.0
+618490073 platform-complete
+618490076 stack=1 Idle
+618490176 platform-bridge-unregistered
+```
+
+这次已确认原生窗口回调被选中：开始、进度回调、取消、完成都到达，但原始进度始终为 0、原始触点始终在起点。没有证据表明 Navigation 3 丢弃了正常的非零进度。宿主完整转发也没有恢复该设备的真实触摸预览，故不能将五邑课表的修复直接当作 AndroidLab 的修复结果。
+
+原始事件探针整理为仅 Debug 下可选的 `DebugPlatformBackProbe`，默认不启用，不改变正式导航路径。若需再次对照，先停止 Debug 进程，再显式携带调试参数启动，进入课程后读取上述 Activity dump：
+
+```powershell
+adb -s SERIAL shell am force-stop com.example.androidlab.debug
+adb -s SERIAL shell am start -n com.example.androidlab.debug/com.example.androidlab.MainActivity --ez androidlab.debug.platformBackProbe true
+```
+
+探针在 NavigationBackHandler 的 SideEffect 启用默认输入之后注册，避免被随后注册的同优先级回调覆盖。仅有可返回场景时注册，回到主页即注销；所有记录均在进程内存中，系统原始事件不写设备文件。正常启动不携带参数时不注册探针。课程预览仍需按真实触摸验收，当前问题未解决。
