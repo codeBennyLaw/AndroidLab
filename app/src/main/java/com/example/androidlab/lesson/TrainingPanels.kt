@@ -94,8 +94,9 @@ internal fun TrainingChoiceGroup(options: List<String>, answer: String, onSelect
             Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(
                 topStart = if (index == 0) 20.dp else 4.dp, topEnd = if (index == 0) 20.dp else 4.dp,
                 bottomStart = if (index == options.lastIndex) 20.dp else 4.dp, bottomEnd = if (index == options.lastIndex) 20.dp else 4.dp),
-                color = color, modifier = Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = { onSelect(index.toString()) })) {
+                color = color, modifier = Modifier.fillMaxWidth()) {
                 ListItem(content = { Text(text) }, leadingContent = { RadioButton(selected, onClick = null) },
+                    modifier = Modifier.selectable(selected, role = Role.RadioButton, onClick = { onSelect(index.toString()) }),
                     colors = ListItemDefaults.colors(containerColor = color))
             }
         }
