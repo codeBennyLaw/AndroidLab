@@ -63,7 +63,16 @@ fun RoadmapScreen(learnedIds: Set<String>, padding: PaddingValues, onOpenLesson:
                     FilterChip(!extensions, { extensions = false }, { Text("核心主线 54") })
                     FilterChip(extensions, { extensions = true }, { Text("拓展专题 36") })
                 }
-                Text(if (extensions) "专题导读与独立环境任务按实际能力标注。" else "每课按场景、拆解、手操、闯关和总结连续学习。", style = MaterialTheme.typography.bodyMedium)
+                Text(if (extensions) "专题导读与独立环境任务按实际能力标注。" else "第一次学 Android，先完成开发起步，再学 Kotlin 基础、界面、架构和数据。每课按场景、拆解、手操、闯关和总结连续学习。", style = MaterialTheme.typography.bodyMedium)
+                if (!extensions) Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer,
+                    modifier = Modifier.fillMaxWidth().testTag("beginner-start-card")) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("零基础起点", style = MaterialTheme.typography.titleMedium)
+                        Text("先认识 Android Studio、SDK、模拟器、adb、项目目录和 Logcat，再进入 Kotlin 变量、函数与集合。没有 Android 经验也可以从这里开始。",
+                            style = MaterialTheme.typography.bodyMedium)
+                        TextButton({ onOpenLesson("studio-first-app") }, contentPadding = PaddingValues(0.dp)) { Text("开始开发起步") }
+                    }
+                }
                 com.example.androidlab.curriculum.LearningHubEntry(onOpenLearningEntry)
                 if (next != null) NextLessonCard(next, learnedIds.isNotEmpty(), onOpenLesson)
                 else Text(stringResource(R.string.available_completed))

@@ -63,7 +63,20 @@ class HomeScreenTest {
                 "调试版", {}, {}, {}, {}, { _, _ -> }, { openedLessonId = it })
         }
         composeRule.onNodeWithTag("next-lesson").performClick()
-        composeRule.runOnIdle { assertEquals("kotlin-basics", openedLessonId) }
+        composeRule.runOnIdle { assertEquals("studio-first-app", openedLessonId) }
+    }
+
+    @Test
+    fun roadmapShowsAndOpensAnExplicitZeroExperienceStartingPoint() {
+        var openedLessonId: String? = null
+        composeRule.setContent {
+            AndroidLabTheme(dynamicColor = false) {
+                RoadmapScreen(emptySet(), PaddingValues(0.dp), onOpenLesson = { openedLessonId = it })
+            }
+        }
+        composeRule.onNodeWithTag("beginner-start-card").assertIsDisplayed()
+        composeRule.onNodeWithText("开始开发起步").performClick()
+        composeRule.runOnIdle { assertEquals("studio-first-app", openedLessonId) }
     }
 
     @Test

@@ -24,8 +24,9 @@ class LearningRoadmapTest {
     }
 
     @Test fun recommendationsFollowTheRouteWithoutOfferingMissingCourses() {
-        assertEquals("kotlin-basics", LearningRoadmap.nextLesson(emptySet())?.id)
-        assertEquals("kotlin-null-safety", LearningRoadmap.nextLesson(setOf("kotlin-basics"))?.id)
+        assertEquals("studio-first-app", LearningRoadmap.nextLesson(emptySet())?.id)
+        assertEquals("android-resources-manifest", LearningRoadmap.nextLesson(setOf("studio-first-app"))?.id)
+        assertEquals("kotlin-basics", LearningRoadmap.nextLesson(setOf("studio-first-app", "android-resources-manifest"))?.id)
         assertNull(LearningRoadmap.nextLesson(LessonCatalog.all.map { it.id }.toSet()))
         assertEquals("data", LearningRoadmap.stageFor("room-sqlite")?.id)
         assertNull(LearningRoadmap.stageFor("unknown"))
