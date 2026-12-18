@@ -23,6 +23,18 @@ import org.junit.Test
 class ExpressiveInteractionTest {
     @get:Rule val rule = createComposeRule()
 
+    @Test fun wideDetailTitleSharesTheBodyReadingColumn() {
+        val lesson = LessonCatalog.all.first { it.id == "studio-first-app" }
+        rule.setContent { AndroidLabTheme(dynamicColor = false) {
+            Box(Modifier.requiredWidth(1200.dp)) {
+                LessonDetailScreen(lesson, false, emptyList(), emptyList(), {}, {}, {}, {}, {}, showBack = false)
+            }
+        } }
+        val title = rule.onNodeWithText(lesson.title).getUnclippedBoundsInRoot()
+        val body = rule.onNodeWithText(lesson.category.label).getUnclippedBoundsInRoot()
+        assertEquals(body.left.value, title.left.value, 1f)
+    }
+
     @Test fun profileUsesTheWholeWindowWithoutACoursePlaceholder() {
         rule.setContent { AndroidLabApp(InteractionRepository()) }
         repeat(2) {
