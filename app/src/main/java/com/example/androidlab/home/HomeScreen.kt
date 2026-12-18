@@ -1,7 +1,7 @@
 package com.example.androidlab.home
 
 import androidx.compose.animation.*
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
@@ -49,6 +50,7 @@ fun HomeScreen(
     onOpenLearningEntry: (String, Int, Int?) -> Unit = { id, _, _ -> onOpenLesson(id) },
 ) {
     var destination by rememberSaveable { mutableIntStateOf(initialTab.ordinal) }
+    val initialDestination = remember { destination }
     LaunchedEffect(externalDestination) { externalDestination?.let { destination = it } }
     val holder = rememberSaveableStateHolder()
     val snackbar = remember { SnackbarHostState() }
@@ -114,7 +116,11 @@ fun HomeScreen(
             },
         ) { padding ->
             holder.SaveableStateProvider(destination) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    val contentAlpha = remember(destination) { Animatable(if (destination == initialDestination) 1f else 0f) }
+                    LaunchedEffect(destination) {
+                        if (destination != initialDestination) contentAlpha.animateTo(1f, LabMotion.effects(motion))
+                    }
+                    Box(Modifier.fillMaxSize().graphicsLayer { alpha = contentAlpha.value }, contentAlignment = Alignment.TopCenter) {
                         when (destination) {
                             0 -> RoadmapScreen(state.learnedLessonIds, padding, onOpenLesson, roadState, selectedLessonId, onOpenLearningEntry)
                             1 -> LessonLibrary(state, searchQuery, padding, onQueryChange, onCategoryChange, onDifficultyChange,
