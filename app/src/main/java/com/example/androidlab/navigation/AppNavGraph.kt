@@ -9,6 +9,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.*
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,12 +27,12 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
@@ -62,6 +64,16 @@ import kotlinx.serialization.Serializable
 private val LocalPredictiveSession = staticCompositionLocalOf { false }
 private val LocalPredictiveActive = staticCompositionLocalOf { false }
 private val LocalTransitionSettled = staticCompositionLocalOf<() -> Unit> { {} }
+private const val PredictiveBackDurationMillis = 350
+
+// Seeking a spring by elapsed duration front-loads almost all movement. A linear
+// spec maps the system's already-eased gesture progress directly to the preview.
+private fun predictiveBackTransform(swipeEdge: Int): ContentTransform =
+    (scaleIn(tween(PredictiveBackDurationMillis, easing = LinearEasing), initialScale = .98f) togetherWith
+        (scaleOut(tween(PredictiveBackDurationMillis, easing = LinearEasing), targetScale = .9f) +
+            slideOutHorizontally(tween(PredictiveBackDurationMillis, easing = LinearEasing)) {
+                (it * .025f * if (swipeEdge == NavigationEvent.EDGE_LEFT) 1 else -1).toInt()
+            })).apply { targetContentZIndex = -1f }
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
@@ -175,28 +187,31 @@ fun AndroidLabApp(repository: LearningRepository, initialSnapshot: AppSnapshot? 
         NavigationBackHandler(scenes, navigation, onBackCompleted = pop)
         val predictive by remember(navigation) { derivedStateOf { navigation.transitionState is InProgress } }
         var predictiveSession by remember { mutableStateOf(false) }
-        LaunchedEffect(predictive) { if (predictive) predictiveSession = true }
+        var predictiveEdge by remember { mutableIntStateOf(NavigationEvent.EDGE_LEFT) }
+        LaunchedEffect(predictive) {
+            val gesture = navigation.transitionState as? InProgress
+            if (gesture != null) {
+                predictiveSession = true
+                predictiveEdge = gesture.latestEvent.swipeEdge
+            }
+        }
         val axisDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
         val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
-        val predictiveScale = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
         val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
         CompositionLocalProvider(LocalPredictiveSession provides (predictive || predictiveSession), LocalPredictiveActive provides predictive,
             LocalTransitionSettled provides { if (!predictive) predictiveSession = false }) {
             Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             NavDisplay(sceneState = scenes, navigationEventState = navigation, modifier = keyboardModifier.fillMaxSize(),
                 transitionSpec = {
+                    if (predictive || predictiveSession) predictiveBackTransform(predictiveEdge) else
                     ((slideInHorizontally(spatial) { (it * .12f * axisDirection).toInt() } + fadeIn(effects)) togetherWith
                         (slideOutHorizontally(spatial) { -(it * .08f * axisDirection).toInt() } + fadeOut(effects))).apply { targetContentZIndex = 1f }
                 }, popTransitionSpec = {
+                    if (predictive || predictiveSession) predictiveBackTransform(predictiveEdge) else
                     ((slideInHorizontally(spatial) { -(it * .08f * axisDirection).toInt() } + fadeIn(effects)) togetherWith
                         (slideOutHorizontally(spatial) { (it * .12f * axisDirection).toInt() } + fadeOut(effects))).apply { targetContentZIndex = -1f }
                 }, predictivePopTransitionSpec = { swipeEdge ->
-                    val fromLeft = swipeEdge == NavigationEvent.EDGE_LEFT
-                    (scaleIn(predictiveScale, initialScale = .98f) togetherWith
-                        (scaleOut(predictiveScale, targetScale = .94f,
-                            transformOrigin = TransformOrigin(if (fromLeft) .85f else .15f, .5f)) +
-                            slideOutHorizontally(spatial) { (it * .06f * if (fromLeft) 1 else -1).toInt() }))
-                        .apply { targetContentZIndex = -1f }
+                    predictiveBackTransform(swipeEdge)
                 })
             }
         }
@@ -210,10 +225,9 @@ internal fun NavigationSceneSurface(detail: Boolean, content: @Composable () -> 
     val session = LocalPredictiveSession.current
     val active = LocalPredictiveActive.current
     val settled = LocalTransitionSettled.current
-    val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.Dp>()
     val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-    val corner = transition.animateDp({ spatial }, label = "predictive-corner") { if (session && detail && it != EnterExitState.Visible) 28.dp else 0.dp }
-    val shadow = transition.animateDp({ spatial }, label = "predictive-shadow") { if (session && detail && it != EnterExitState.Visible) 12.dp else 0.dp }
+    val corner = transition.animateDp({ tween(PredictiveBackDurationMillis, easing = LinearEasing) }, label = "predictive-corner") { if (session && detail && it != EnterExitState.Visible) 28.dp else 0.dp }
+    val shadow = transition.animateDp({ tween(PredictiveBackDurationMillis, easing = LinearEasing) }, label = "predictive-shadow") { if (session && detail && it != EnterExitState.Visible) 12.dp else 0.dp }
     val scrim = transition.animateFloat({ effects }, label = "axis-scrim") { if (it == EnterExitState.Visible || session && detail) 0f else .06f }
     LaunchedEffect(active, transition.isRunning, transition.currentState, transition.targetState) {
         if (!active && !transition.isRunning && transition.currentState == EnterExitState.Visible && transition.targetState == EnterExitState.Visible) settled()
@@ -221,7 +235,7 @@ internal fun NavigationSceneSurface(detail: Boolean, content: @Composable () -> 
     val outline = MaterialTheme.colorScheme.outlineVariant
     val dual = androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope.current != null
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    Surface(Modifier.fillMaxSize().drawWithContent {
+    Surface(Modifier.fillMaxSize().testTag(if (detail) "lesson-scene" else "home-scene").drawWithContent {
         drawContent()
         if (detail && dual) {
             val x = if (rtl) size.width else 0f

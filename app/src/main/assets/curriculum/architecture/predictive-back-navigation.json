@@ -31,12 +31,7 @@
   "consequence": "手势开始不等于用户完成返回；过早弹栈会破坏取消语义。根页面应把退出交给系统。",
   "code": [
     "                }, predictivePopTransitionSpec = { swipeEdge ->",
-    "                    val fromLeft = swipeEdge == NavigationEvent.EDGE_LEFT",
-    "                    (scaleIn(predictiveScale, initialScale = .98f) togetherWith",
-    "                        (scaleOut(predictiveScale, targetScale = .94f,",
-    "                            transformOrigin = TransformOrigin(if (fromLeft) .85f else .15f, .5f)) +",
-    "                            slideOutHorizontally(spatial) { (it * .06f * if (fromLeft) 1 else -1).toInt() }))",
-    "                        .apply { targetContentZIndex = -1f }",
+    "                    predictiveBackTransform(swipeEdge)",
     "                })",
     "            }",
     "        }",
@@ -50,16 +45,21 @@
     "    val session = LocalPredictiveSession.current",
     "    val active = LocalPredictiveActive.current",
     "    val settled = LocalTransitionSettled.current",
-    "    val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.Dp>()",
     "    val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()",
-    "    val corner = transition.animateDp({ spatial }, label = \"predictive-corner\") { if (session && detail && it != EnterExitState.Visible) 28.dp else 0.dp }",
-    "    val shadow = transition.animateDp({ spatial }, label = \"predictive-shadow\") { if (session && detail && it != EnterExitState.Visible) 12.dp else 0.dp }",
+    "    val corner = transition.animateDp({ tween(PredictiveBackDurationMillis, easing = LinearEasing) }, label = \"predictive-corner\") { if (session && detail && it != EnterExitState.Visible) 28.dp else 0.dp }",
+    "    val shadow = transition.animateDp({ tween(PredictiveBackDurationMillis, easing = LinearEasing) }, label = \"predictive-shadow\") { if (session && detail && it != EnterExitState.Visible) 12.dp else 0.dp }",
     "    val scrim = transition.animateFloat({ effects }, label = \"axis-scrim\") { if (it == EnterExitState.Visible || session && detail) 0f else .06f }",
     "    LaunchedEffect(active, transition.isRunning, transition.currentState, transition.targetState) {",
     "        if (!active && !transition.isRunning && transition.currentState == EnterExitState.Visible && transition.targetState == EnterExitState.Visible) settled()",
     "    }",
     "    val outline = MaterialTheme.colorScheme.outlineVariant",
-    "    val dual = androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope.current != null"
+    "    val dual = androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope.current != null",
+    "    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl",
+    "    Surface(Modifier.fillMaxSize().testTag(if (detail) \"lesson-scene\" else \"home-scene\").drawWithContent {",
+    "        drawContent()",
+    "        if (detail && dual) {",
+    "            val x = if (rtl) size.width else 0f",
+    "            drawLine(outline, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x, size.height), 1.dp.toPx())"
   ],
   "annotations": {
     "1": "预测转场使用线性进度跟手，真正弹栈由返回完成回调负责。"
@@ -81,10 +81,10 @@
   "source": {
     "filePath": "navigation/AppNavGraph.kt",
     "symbolName": "predictivePopTransitionSpec",
-    "startLine": 193,
-    "endLine": 222,
+    "startLine": 213,
+    "endLine": 242,
     "annotations": {
-      "193": "预测转场使用线性进度跟手，真正弹栈由返回完成回调负责。"
+      "213": "预测转场使用线性进度跟手，真正弹栈由返回完成回调负责。"
     }
   },
   "challenges": [
