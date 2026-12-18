@@ -116,4 +116,4 @@ Demo 状态、涉及 API、练习与后续方向记录在 [docs/learning-roadmap
 
 性能分析可构建 `:app:assembleProfile`：该变体启用 R8、不可调试、允许 shell 分析，使用 debug 签名且应用 ID 为 `com.example.androidlab.profile`。它与日用 debug 版独立安装；真机滚动与返回手势的复测方法见 [滚动与返回验证](docs/scroll-performance.md)。
 
-训练、源码和实战面板的最新原生交互，以及已恢复全绿的多端截图基线，见[第三轮精修与验证记录](docs/expressive-third-polish.md)。
+第四轮已补齐真实可预测返回、搜索输入竞态、XML/Insets 跨 Activity 返回验证，以及最新的 40 张截图基线，见[第四轮专项精修与验证记录](docs/expressive-fourth-polish.md)。
