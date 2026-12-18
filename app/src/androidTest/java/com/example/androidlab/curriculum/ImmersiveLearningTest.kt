@@ -15,6 +15,7 @@ import com.example.androidlab.data.RoomLearningRepository
 import com.example.androidlab.data.local.AndroidLabDatabase
 import com.example.androidlab.lesson.LessonCatalog
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
 import org.junit.*
 import org.junit.Assert.*
 
@@ -86,5 +87,45 @@ class ImmersiveLearningTest {
             assertEquals("0",workspace.execute("SELECT learned FROM courses WHERE id=1",signal).rows.single().single())
             assertTrue(workspace.execute("EXPLAIN QUERY PLAN SELECT * FROM courses WHERE stage_id=1",signal).asText().contains("idx_courses_stage"))
         } }
+    }
+
+    @Test fun lessonNotesAndSourceBookmarksSurviveReopeningAlongsideOldNotes() = runBlocking {
+        val name = "immersive-notes-test.db"
+        context.deleteDatabase(name)
+        try {
+            var db = AndroidLabDatabase.create(context,name)
+            try {
+                val repository = RoomLearningRepository(db.learningProgressDao(),db.lifecycleEventDao(),db.labNoteDao(),db.settingsDao())
+                repository.addLabNote("不关联课程的旧笔记")
+                repository.addLearningNote("观察事务边界","project-room","data/local/TrainingDao.kt",29)
+            } finally { db.close() }
+            db = AndroidLabDatabase.create(context,name)
+            try {
+                val notes = db.labNoteDao().observeAll().first()
+                assertEquals(2,notes.size)
+                assertNull(notes.first { it.text == "不关联课程的旧笔记" }.lessonId)
+                val linked = notes.first { it.lessonId == "project-room" }
+                assertEquals("data/local/TrainingDao.kt",linked.sourcePath)
+                assertEquals(29,linked.sourceLine)
+            } finally { db.close() }
+        } finally { context.deleteDatabase(name) }
+    }
+
+    @Test fun migrationLabShowsCommittedColumnsAndRollsThemBackOnFailure() {
+        rule.setContent { AndroidLabTheme(dynamicColor = false) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { MigrationSandbox() }
+        } }
+        rule.onNodeWithText("执行迁移").performClick()
+        rule.waitUntil { rule.onAllNodesWithText("实际字段：id, text, createdAt, lessonId, sourcePath, sourceLine",substring = true).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("注入失败").performScrollTo().performClick()
+        rule.waitUntil { rule.onAllNodesWithText("回滚本轮结构变化",substring = true).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("实际字段：id, text, createdAt\n",substring = true).assertExists()
+        rule.onNodeWithText("旧数据仍为：迁移前的笔记",substring = true).assertExists()
+    }
+
+    @Test fun roomLabUsesActualAtomicRecordsForEightConcurrentSubmissions() {
+        rule.setContent { AndroidLabTheme(dynamicColor = false) { RoomTransactionSandbox() } }
+        rule.onNodeWithText("并发提交 8 次").performClick()
+        rule.waitUntil { rule.onAllNodesWithText("全部计数保留",substring = true).fetchSemanticsNodes().isNotEmpty() }
     }
 }
