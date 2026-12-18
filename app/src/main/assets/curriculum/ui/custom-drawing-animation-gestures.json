@@ -1,0 +1,151 @@
+{
+  "id": "custom-drawing-animation-gestures",
+  "stage": "ui",
+  "engine": "layout",
+  "mode": "drawing",
+  "why": "绘制调试边框时每次 draw 都创建大量对象，滑动时出现额外分配。先把尺寸相关资源缓存，再在绘制阶段读取动画值；触摸坐标需要与绘制坐标一致。",
+  "mechanism": [
+    {
+      "title": "接收绘制尺寸",
+      "detail": "前提：绘制调试边框时每次 draw 都创建大量对象，滑动时出现额外分配。先把尺寸相关资源缓存，再在绘制阶段读取动画值；触摸坐标需要与绘制坐标一致。 在“接收绘制尺寸”先确认输入与当前环境，而不是直接尝试修改最后一行。",
+      "state": "1. 接收绘制尺寸 → 检查输入与前提"
+    },
+    {
+      "title": "创建可复用资源",
+      "detail": "关键决策：drawWithCache 按尺寸和所读状态重建缓存；不要把频繁动画值读到缓存创建部分而使缓存逐帧失效。 当前应执行“创建可复用资源”。",
+      "state": "2. 创建可复用资源 → drawWithCache 按尺寸和所读状态重建缓存；不要把频繁动画值读到缓存创建部分而使缓存逐帧失效。"
+    },
+    {
+      "title": "绘制当前状态",
+      "detail": "沿“绘制当前状态”检查中间结果。对比反例 Modifier.drawBehind { val path = Path(); drawPath(path, color) } 与推荐写法 Modifier.drawWithCache { val path = Path(); onDrawBehind { drawPath(path, color) } }，确认数据、资源或页面身份在哪一步变化。",
+      "state": "3. 绘制当前状态 → Modifier.drawWithCache { val path = Path(); onDrawBehind { drawPath(path, color) } }"
+    },
+    {
+      "title": "局部失效重画",
+      "detail": "验收“局部失效重画”：回到实验修改边界条件，再用本课闯关检查结果。实验直接组合真实 Modifier；状态变化会驱动当前设备上的测量与绘制。",
+      "state": "4. 局部失效重画 → 观察输出并验证边界"
+    }
+  ],
+  "wrong": "Modifier.drawBehind { val path = Path(); drawPath(path, color) }",
+  "right": "Modifier.drawWithCache { val path = Path(); onDrawBehind { drawPath(path, color) } }",
+  "consequence": "drawWithCache 按尺寸和所读状态重建缓存；不要把频繁动画值读到缓存创建部分而使缓存逐帧失效。",
+  "code": [
+    "internal fun LayoutEngine(mode: String) {",
+    "    var paddingFirst by rememberSaveable { mutableStateOf(true) }",
+    "    var size by rememberSaveable { mutableFloatStateOf(96f) }",
+    "    var damping by rememberSaveable { mutableFloatStateOf(.8f) }",
+    "    var stiffness by rememberSaveable { mutableFloatStateOf(350f) }",
+    "    var centered by rememberSaveable { mutableStateOf(false) }",
+    "    val position by animateFloatAsState(if (centered) 1f else 0f,",
+    "        spring(dampingRatio = damping, stiffness = stiffness), label = \"lab-spring\")",
+    "    val color = MaterialTheme.colorScheme.primaryContainer",
+    "    Text(\"${size.toInt()} dp / ${with(LocalDensity.current) { size.dp.toPx() }.toInt()} px · $mode\")",
+    "    Box(Modifier.fillMaxWidth().height(180.dp).border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium),",
+    "        contentAlignment = Alignment.Center) {",
+    "        Box((if (paddingFirst) Modifier.padding(16.dp).background(color) else Modifier.background(color).padding(16.dp))",
+    "            .size(size.dp).graphicsLayer { translationX = position * 36.dp.toPx(); rotationZ = if (mode == \"drawing\") position * 25 else 0f }",
+    "            .border(1.dp, MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) { Text(\"内容\") }",
+    "    }",
+    "    Text(\"尺寸约束\"); Slider(size, { size = it }, valueRange = 48f..120f)",
+    "    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {",
+    "        FilterChip(paddingFirst, { paddingFirst = !paddingFirst }, { Text(\"交换 Modifier\") })",
+    "        FilterChip(centered, { centered = !centered }, { Text(\"切换目标\") })",
+    "    }",
+    "    if (mode == \"motion\") {",
+    "        Text(\"阻尼 ${\"%.2f\".format(damping)}\"); Slider(damping, { damping = it }, valueRange = .2f..1f)",
+    "        Text(\"刚度 ${stiffness.toInt()}\"); Slider(stiffness, { stiffness = it }, valueRange = 80f..1000f)",
+    "    }",
+    "    CodeBlock(\"Modifier.${if (paddingFirst) \"padding(16.dp).background(color)\" else \"background(color).padding(16.dp)\"}\\n    .size(${size.toInt()}.dp)\\n    .graphicsLayer { translationX = position * 36.dp.toPx() }\\n// spring(dampingRatio = $damping, stiffness = $stiffness)\")",
+    "    Text(\"外框是实验视口；色块是 background 的绘制范围。先 padding 时留白在色块外，先 background 时留白也被着色。\", style = MaterialTheme.typography.bodySmall)",
+    "}",
+    "",
+    "@Composable"
+  ],
+  "annotations": {
+    "1": "实验直接组合真实 Modifier；状态变化会驱动当前设备上的测量与绘制。"
+  },
+  "debugging": [
+    {
+      "symptom": "绘制调试边框时每次 draw 都创建大量对象，滑动时出现额外分配",
+      "clue": "先复现反例，再逐步观察：接收绘制尺寸 → 创建可复用资源 → 绘制当前状态 → 局部失效重画",
+      "cause": "drawWithCache 按尺寸和所读状态重建缓存；不要把频繁动画值读到缓存创建部分而使缓存逐帧失效。",
+      "fix": "Modifier.drawWithCache { val path = Path(); onDrawBehind { drawPath(path, color) } }"
+    },
+    {
+      "symptom": "大字体或小窗口下内容溢出",
+      "clue": "切换字号、测量尺寸和父级约束，比较 dp 与 px",
+      "cause": "固定尺寸与父约束不兼容，或把逻辑尺寸当作物理像素",
+      "fix": "按可用空间设置约束，并保证交互目标最小尺寸"
+    }
+  ],
+  "source": {
+    "filePath": "curriculum/LearningEngines.kt",
+    "symbolName": "internal fun LayoutEngine",
+    "startLine": 73,
+    "endLine": 102,
+    "annotations": {
+      "73": "实验直接组合真实 Modifier；状态变化会驱动当前设备上的测量与绘制。"
+    }
+  },
+  "challenges": [
+    {
+      "id": "deep-bug",
+      "kind": "bug",
+      "prompt": "点出错误语句所在行，再选择能满足本课需求的补丁。",
+      "code": "// 当前页面的相关处理片段\n// 前提：调用者已提供本课需要的数据与作用域\nval phase = \"handling\"\nModifier.drawBehind { val path = Path(); drawPath(path, color) }\n// 后续界面或状态观察依赖上面的处理结果\nval completedPhase = \"observing\"\n// 将处理结果交给对应 UI / 查询观察者\n// 现在找出与本课需求冲突的那一行",
+      "options": [
+        "Modifier.drawWithCache { val path = Path(); onDrawBehind { drawPath(path, color) } }",
+        "删除相关逻辑，忽略这一状态",
+        "Modifier.drawBehind { val path = Path(); drawPath(path, color) }"
+      ],
+      "answer": "4:0",
+      "explanation": "drawWithCache 按尺寸和所读状态重建缓存；不要把频繁动画值读到缓存创建部分而使缓存逐帧失效。"
+    },
+    {
+      "id": "deep-assembly",
+      "kind": "assembly",
+      "prompt": "把代码积木拼成符合依赖与作用域的实现；省略的 import 与调用方由课程上下文提供。",
+      "options": [
+        "    Box(Modifier.background(color).padding(16.dp)) { Text(\"课程\") }",
+        "@Composable fun Tile() {",
+        "}",
+        "    val color = MaterialTheme.colorScheme.primaryContainer"
+      ],
+      "answer": "1,3,0,2",
+      "explanation": "接收绘制尺寸 → 创建可复用资源 → 绘制当前状态 → 局部失效重画。drawWithCache 按尺寸和所读状态重建缓存；不要把频繁动画值读到缓存创建部分而使缓存逐帧失效。"
+    },
+    {
+      "id": "deep-trace",
+      "kind": "trace",
+      "prompt": "推演本课正常路径：先处理输入，再完成边界与结果。",
+      "options": [
+        "局部失效重画",
+        "绘制当前状态",
+        "创建可复用资源",
+        "接收绘制尺寸"
+      ],
+      "answer": "3,2,1,0",
+      "explanation": "每一步以之前建立的条件为前提。接收绘制尺寸 → 创建可复用资源 → 绘制当前状态 → 局部失效重画"
+    },
+    {
+      "id": "deep-decision",
+      "kind": "decision",
+      "prompt": "绘制调试边框时每次 draw 都创建大量对象，滑动时出现额外分配。先把尺寸相关资源缓存，再在绘制阶段读取动画值；触摸坐标需要与绘制坐标一致。\n应采用哪种方案？",
+      "options": [
+        "Modifier.drawWithCache { val path = Path(); onDrawBehind { drawPath(path, color) } }",
+        "删除相关逻辑，忽略这一状态",
+        "Modifier.drawBehind { val path = Path(); drawPath(path, color) }"
+      ],
+      "answer": "0",
+      "explanation": "drawWithCache 按尺寸和所读状态重建缓存；不要把频繁动画值读到缓存创建部分而使缓存逐帧失效。"
+    }
+  ],
+  "takeaway": [
+    "drawWithCache 按尺寸和所读状态重建缓存；不要把频繁动画值读到缓存创建部分而使缓存逐帧失效。",
+    "接收绘制尺寸 → 创建可复用资源 → 绘制当前状态 → 局部失效重画",
+    "实验直接组合真实 Modifier；状态变化会驱动当前设备上的测量与绘制。"
+  ],
+  "input": "59,60,90",
+  "program": "filter >= 60 | map * 2",
+  "reading": "https://developer.android.com/courses/android-basics-compose/course"
+}
