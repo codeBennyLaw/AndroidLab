@@ -3,6 +3,19 @@ package com.example.androidlab.curriculum
 /** A bounded teaching language, intentionally not a Kotlin compiler or eval/reflection bridge. */
 object LogicSandbox {
     data class Execution(val steps: List<String>, val values: List<Int>)
+    fun executeNullable(input: String?, program: String): String? {
+        require(program.length <= 500)
+        var value = input
+        val operations = program.split('|').map(String::trim)
+        require(operations.size <= 12)
+        operations.forEach { operation -> value = when {
+            operation == "trim" -> value?.trim()
+            operation == "nonBlank" -> value?.takeIf { it.isNotBlank() }
+            operation.startsWith("default ") -> value ?: operation.removePrefix("default ")
+            else -> error("支持 trim | nonBlank | default 同学")
+        } }
+        return value
+    }
     fun execute(input: String, program: String): Execution {
         require(input.length <= 2000 && program.length <= 1000) { "输入最多 2000 字，管道最多 1000 字。" }
         var values = if (input.isBlank()) emptyList() else input.split(',').also {
@@ -42,6 +55,11 @@ object LogicSandbox {
         return Execution(trace, values)
     }
     fun verify(program: String, spec: String): List<Pair<String, Boolean>> {
+        if (spec == "nullable") return listOf(null, "", "   ", " Ada ").map { input ->
+            (input?.let { "昵称 [$it]" } ?: "null 输入") to runCatching {
+                executeNullable(input, program) == KotlinWorkshop.normalizedName(input)
+            }.getOrDefault(false)
+        }
         val cases = listOf("59,60,90", "", "60,60,-1", "100,0,61")
         return cases.map { input -> input.ifEmpty { "空集合" } to runCatching {
             val expected = when (spec) {

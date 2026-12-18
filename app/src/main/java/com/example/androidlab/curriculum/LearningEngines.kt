@@ -25,14 +25,48 @@ fun LearningEngine(lesson: DeepLesson) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when (lesson.engine) {
             "layout" -> LayoutEngine(lesson.mode)
-            "trace" -> TraceEngine(lesson)
-            "logic" -> LogicEngine(lesson.input, lesson.program)
+            "trace" -> {
+                TraceEngine(lesson)
+                if (lesson.mode == "navigation") com.example.androidlab.lesson.ProjectLabPanel("project-navigation")
+                if (lesson.mode == "flow") com.example.androidlab.lesson.FlowCombinePanel()
+            }
+            "logic" -> if (lesson.mode == "nullable") NullSafetyEngine() else LogicEngine(lesson.input, lesson.program)
             "sql" -> RelationalEngine()
-            "recompose" -> RecompositionEngine(lesson.mode)
+            "recompose" -> if (lesson.mode == "keys") StableIdentityEngine() else RecompositionEngine(lesson.mode)
             "system" -> DeviceEngine(lesson.mode)
             "fault" -> FaultEngine(lesson.mode)
         }
     }
+}
+
+@Composable
+internal fun NullSafetyEngine() {
+    var input by rememberSaveable { mutableStateOf("  ") }
+    var missing by rememberSaveable { mutableStateOf(false) }
+    PracticeTextField(input, { input = it }, "可空昵称输入")
+    FilterChip(missing, { missing = !missing }, { Text("输入为 null") })
+    val raw: String? = if (missing) null else input
+    val trimmed = raw?.trim()
+    val valid = trimmed?.takeIf { it.isNotEmpty() }
+    val output = valid ?: "同学"
+    CodeBlock("原值 = ${raw?.let { "\"$it\"" } ?: "null"}\ntrim = ${trimmed?.let { "\"$it\"" } ?: "null"}\ntakeIf = ${valid ?: "null"}\nElvis = $output")
+}
+
+@Composable
+private fun StableIdentityEngine() {
+    var reversed by rememberSaveable { mutableStateOf(false) }
+    var stable by rememberSaveable { mutableStateOf(true) }
+    Text("给每个 ID 填不同草稿，再反转；比较身份和位置的绑定。")
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(stable, { stable = !stable }, { Text("使用业务 key") })
+        OutlinedButton({ reversed = !reversed }) { Text("反转顺序") }
+    }
+    val ids = if (reversed) listOf(3,2,1) else listOf(1,2,3)
+    ids.forEachIndexed { index, id -> key(stable, if (stable) id else index) {
+        var text by rememberSaveable { mutableStateOf("") }
+        PracticeTextField(text, { text = it }, "课程 ID $id 的草稿")
+    } }
+    CodeBlock(if (stable) "items(rows, key = { it.id }, contentType = { \"course\" }) { row -> Draft(row) }" else "items(rows) { row -> Draft(row) } // 状态按位置绑定")
 }
 
 @Composable

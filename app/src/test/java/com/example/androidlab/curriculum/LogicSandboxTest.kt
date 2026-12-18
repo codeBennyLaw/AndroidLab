@@ -15,6 +15,11 @@ class LogicSandboxTest {
         assertEquals(listOf(6, 9), run.values)
         assertEquals(3, run.steps.size)
     }
+    @Test fun nullableCasesDistinguishAbsentBlankAndNonblank() {
+        assertTrue(LogicSandbox.verify("trim | nonBlank | default 同学", "nullable").all { it.second })
+        assertFalse(LogicSandbox.verify("default 同学", "nullable").all { it.second })
+        assertEquals("Ada", LogicSandbox.executeNullable(" Ada ", "trim | nonBlank | default 同学"))
+    }
     @Test fun noReflectionOrUnboundedPrograms() {
         assertTrue(runCatching { LogicSandbox.execute("1", "Runtime.exec") }.isFailure)
         assertTrue(runCatching { LogicSandbox.execute("2147483647", "map + 1") }.isFailure)
