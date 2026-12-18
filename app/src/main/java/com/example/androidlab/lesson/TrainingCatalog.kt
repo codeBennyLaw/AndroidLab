@@ -8,6 +8,10 @@ data class TrainingQuestion(val id: String, val prompt: String, val code: String
 
 /** Authored exercises; these check one explicit decision/token, not arbitrary Kotlin programs. */
 object TrainingCatalog {
+    val questionIdsByLesson: Map<String, Set<String>> by lazy {
+        byLesson.mapValues { (_, questions) -> questions.map { it.id }.toSet() } +
+            com.example.androidlab.curriculum.CoreIndex.ids.associateWith(com.example.androidlab.curriculum.CoreIndex::questionIds)
+    }
     private fun choice(prompt: String, code: String, options: List<String>, answer: Int, why: String) =
         TrainingQuestion("decision", prompt, code, options, setOf(answer.toString()), why)
     private fun fill(prompt: String, code: String, answer: String, why: String) =

@@ -168,7 +168,7 @@ private fun LessonCard(lesson: Lesson, learned: Boolean, selected: Boolean, modi
             }
             Text(lesson.title, style = MaterialTheme.typography.titleMedium)
             Text(lesson.summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            val trainingCount = com.example.androidlab.lesson.TrainingCatalog.byLesson[lesson.id]?.size ?: 0
+            val trainingCount = com.example.androidlab.lesson.TrainingCatalog.questionIdsByLesson[lesson.id]?.size ?: 0
             val training = if (trainingCount > 0) stringResource(R.string.training_meta_count, trainingCount) else null
             Text(listOfNotNull(lesson.category.label, stringResource(R.string.lesson_meta, lesson.difficulty.label, lesson.estimatedMinutes), training).joinToString(" · "), style = MaterialTheme.typography.labelSmall)
         }

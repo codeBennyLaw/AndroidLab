@@ -26,7 +26,7 @@ class HomeViewModel(
     initialSnapshot: AppSnapshot? = null,
     trainingDao: com.example.androidlab.data.local.TrainingDao? = null,
 ) : ViewModel() {
-    private val exercises = com.example.androidlab.lesson.TrainingCatalog.byLesson.mapValues { (_, questions) -> questions.map { it.id }.toSet() }
+    private val exercises = com.example.androidlab.lesson.TrainingCatalog.questionIdsByLesson
     private val trainingSolved = (trainingDao?.observeAll() ?: kotlinx.coroutines.flow.flowOf(emptyList())).map { rows ->
         rows.count { it.solved && exercises[it.lessonId]?.contains(it.exerciseId) == true }
     }.distinctUntilChanged()
