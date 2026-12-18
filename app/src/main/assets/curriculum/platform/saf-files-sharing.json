@@ -35,6 +35,7 @@
     "    val scope = rememberCoroutineScope()",
     "    var text by rememberSaveable { mutableStateOf(\"AndroidLab 学习笔记\\n今天观察了系统选择器。\") }",
     "    var message by rememberSaveable { mutableStateOf(\"系统选择器由当前设备提供，取消不会更改笔记。\") }",
+    "    var selectedUri by rememberSaveable { mutableStateOf<String?>(null) }",
     "    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(\"text/plain\")) { uri ->",
     "        if (uri != null) scope.launch {",
     "            message = withContext(Dispatchers.IO) { runCatching {",
@@ -47,19 +48,18 @@
     "        if (uri != null) scope.launch {",
     "            val loaded = withContext(Dispatchers.IO) { runCatching {",
     "                requireNotNull(context.contentResolver.openInputStream(uri)).bufferedReader().use { reader ->",
-    "                    val chars = CharArray(16001); val count = reader.read(chars)",
+    "                    val chars = CharArray(16001)",
+    "                    var count = 0",
+    "                    while (count < chars.size) {",
+    "                        val read = reader.read(chars, count, chars.size - count)",
+    "                        if (read < 0) break",
+    "                        count += read",
+    "                    }",
     "                    require(count <= 16000) { \"请选择 16000 字以内的文本\" }",
-    "                    if (count < 0) \"\" else String(chars, 0, count)",
+    "                    String(chars, 0, count)",
     "                }",
     "            } }",
-    "            loaded.onSuccess { text = it; message = \"已读回所选文本\" }.onFailure { message = \"读取失败：${it.message}\" }",
-    "        }",
-    "    }",
-    "    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->",
-    "        message = if (uri == null) \"选图已取消\" else \"已获得用户所选图片的 URI：$uri；未请求相册全量访问权限。\"",
-    "    }",
-    "    PracticeTextField(text, { text = it.take(16000) }, \"可导出笔记\", singleLine = false)",
-    "    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {"
+    "            loaded.onSuccess { text = it; message = \"已读回所选文本\" }.onFailure { message = \"读取失败：${it.message}\" }"
   ],
   "annotations": {
     "1": "系统文档 URI 通过 ContentResolver 访问，真实文件读写放在 IO 调度器。"
@@ -81,10 +81,10 @@
   "source": {
     "filePath": "curriculum/DeviceEngine.kt",
     "symbolName": "private fun DocumentSandbox",
-    "startLine": 82,
-    "endLine": 111,
+    "startLine": 86,
+    "endLine": 115,
     "annotations": {
-      "82": "系统文档 URI 通过 ContentResolver 访问，真实文件读写放在 IO 调度器。"
+      "86": "系统文档 URI 通过 ContentResolver 访问，真实文件读写放在 IO 调度器。"
     }
   },
   "challenges": [

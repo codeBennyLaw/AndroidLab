@@ -34,32 +34,32 @@
     "    val context = LocalContext.current",
     "    val lifecycle = LocalLifecycleOwner.current.lifecycle",
     "    val readings = remember(context, lifecycle) {",
-    "        callbackFlow {",
+    "        callbackFlow<List<Float>> {",
     "            val manager = context.getSystemService(SensorManager::class.java)",
     "            val sensor = manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)",
-    "            if (sensor == null) { trySend(\"当前设备没有加速度传感器\"); close(); return@callbackFlow }",
+    "            if (sensor == null) { trySend(emptyList()); close(); return@callbackFlow }",
     "            val listener = object : SensorEventListener {",
     "                override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit",
     "                override fun onSensorChanged(event: SensorEvent) {",
-    "                    trySend(event.values.take(3).joinToString(prefix = \"加速度 m/s²：\") { \"%.2f\".format(it) })",
+    "                    trySend(event.values.take(3))",
     "                }",
     "            }",
     "            manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)",
     "            awaitClose { manager.unregisterListener(listener) }",
     "        }.flowWithLifecycle(lifecycle, Lifecycle.State.STARTED)",
     "    }",
-    "    val result by readings.collectAsStateWithLifecycle(initialValue = \"等待传感器；页面进入后台时注销监听\")",
-    "    Text(result)",
-    "}",
-    "",
-    "@Composable",
-    "private fun TouchSandbox() {",
-    "    var log by remember { mutableStateOf(listOf<String>()) }",
-    "    var intercept by rememberSaveable { mutableStateOf(false) }",
-    "    FilterChip(intercept, { intercept = !intercept }, { Text(\"父容器拦截 MOVE\") })",
-    "    AndroidView(factory = { context -> TouchGroup(context) { entry -> log = (log + entry).takeLast(16) } },",
-    "        update = { it.interceptMoves = intercept }, modifier = Modifier.fillMaxWidth().height(140.dp))",
-    "    CodeBlock(log.joinToString(\"\\n\").ifEmpty { \"在上方 View 区域按下并滑动，观察真实父子分发。\" })"
+    "    val result by readings.collectAsStateWithLifecycle(initialValue = listOf<Float>())",
+    "    var history by remember { mutableStateOf(listOf<Float>()) }",
+    "    LaunchedEffect(result) { if (result.isNotEmpty()) history = (history + result[0]).takeLast(60) }",
+    "    Text(if (result.isEmpty()) \"当前设备暂无加速度读数；页面进入后台时注销监听。\"",
+    "        else result.joinToString(prefix = \"加速度 m/s²：\") { \"%.2f\".format(it) })",
+    "    val line = MaterialTheme.colorScheme.primary",
+    "    Canvas(Modifier.fillMaxWidth().height(100.dp).border(1.dp, MaterialTheme.colorScheme.outline)) {",
+    "        drawLine(line.copy(alpha = .3f), Offset(0f,size.height/2), Offset(size.width,size.height/2))",
+    "        val samples = history",
+    "        for (index in 1 until samples.size) {",
+    "            val before = size.height * (.5f - samples[index-1].coerceIn(-20f,20f) / 40f)",
+    "            val after = size.height * (.5f - samples[index].coerceIn(-20f,20f) / 40f)"
   ],
   "annotations": {
     "1": "callbackFlow 在开始收集时注册，awaitClose 注销；生命周期控制上游收集。"
@@ -81,10 +81,10 @@
   "source": {
     "filePath": "curriculum/DeviceEngine.kt",
     "symbolName": "private fun SensorSandbox",
-    "startLine": 120,
-    "endLine": 149,
+    "startLine": 148,
+    "endLine": 177,
     "annotations": {
-      "120": "callbackFlow 在开始收集时注册，awaitClose 注销；生命周期控制上游收集。"
+      "148": "callbackFlow 在开始收集时注册，awaitClose 注销；生命周期控制上游收集。"
     }
   },
   "challenges": [

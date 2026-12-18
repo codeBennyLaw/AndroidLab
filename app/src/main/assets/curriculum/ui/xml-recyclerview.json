@@ -81,10 +81,10 @@
   "source": {
     "filePath": "curriculum/DeviceEngine.kt",
     "symbolName": "internal fun DeviceEngine",
-    "startLine": 32,
-    "endLine": 61,
+    "startLine": 36,
+    "endLine": 65,
     "annotations": {
-      "32": "Insets 来自当前窗口，px 按当前 density 换算；系统选择器使用 Activity Result。"
+      "36": "Insets 来自当前窗口，px 按当前 density 换算；系统选择器使用 Activity Result。"
     }
   },
   "challenges": [

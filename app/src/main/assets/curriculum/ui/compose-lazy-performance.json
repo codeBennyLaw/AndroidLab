@@ -30,10 +30,6 @@
   "right": "items(rows, key = { it.id }, contentType = { \"course\" }) { row -> Text(row.title) }",
   "consequence": "稳定 key 标识哪一项，contentType 标识哪类布局；不得用每次生成的随机值或当前位置充当业务身份。",
   "code": [
-    "    var sample by remember { mutableStateOf(0 to 0) }",
-    "    LaunchedEffect(value.floatValue) { withFrameNanos { }; sample = eager.get() to deferred.get() }",
-    "    Text(\"真实提交组合次数（包含初次组合）；不是帧率或耗时。\", style = MaterialTheme.typography.bodySmall)",
-    "    Text(\"组合读取 ${sample.first} · 图层读取 ${sample.second} · $mode\")",
     "    RecompositionProbe(value, eager, false)",
     "    RecompositionProbe(value, deferred, true)",
     "    Slider(value.floatValue, { value.floatValue = it }, valueRange = 0f..80f)",
@@ -44,15 +40,19 @@
     "@Composable",
     "private fun RecompositionProbe(state: androidx.compose.runtime.State<Float>, count: AtomicInteger, defer: Boolean) {",
     "    val eagerValue = if (defer) 0f else state.value",
-    "    SideEffect { count.incrementAndGet() }",
-    "    Surface(Modifier.fillMaxWidth().height(44.dp).graphicsLayer { translationX = if (defer) state.value else eagerValue },",
+    "    val flash = remember { androidx.compose.animation.core.Animatable(0f) }",
+    "    val scope = rememberCoroutineScope()",
+    "    val outline = MaterialTheme.colorScheme.primary",
+    "    SideEffect { count.incrementAndGet(); scope.launch { flash.snapTo(1f); flash.animateTo(0f, androidx.compose.animation.core.tween(180)) } }",
+    "    Surface(Modifier.fillMaxWidth().height(44.dp).graphicsLayer { translationX = if (defer) state.value else eagerValue }",
+    "        .drawWithContent { drawContent(); drawRect(outline.copy(alpha = flash.value), style = Stroke(2.dp.toPx())) },",
     "        shape = RoundedCornerShape(12.dp), color = if (defer) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.secondaryContainer) {",
     "        Box(contentAlignment = Alignment.Center) { Text(if (defer) \"延后到图层读取\" else \"在组合中读取\") }",
     "    }",
     "}"
   ],
   "annotations": {
-    "13": "SideEffect 在成功提交组合后计数；图层 lambda 内读取状态可延后失效阶段。"
+    "9": "SideEffect 在成功提交组合后计数；图层 lambda 内读取状态可延后失效阶段。"
   },
   "debugging": [
     {
@@ -71,10 +71,10 @@
   "source": {
     "filePath": "curriculum/LearningEngines.kt",
     "symbolName": "private fun RecompositionProbe",
-    "startLine": 176,
-    "endLine": 195,
+    "startLine": 195,
+    "endLine": 214,
     "annotations": {
-      "188": "SideEffect 在成功提交组合后计数；图层 lambda 内读取状态可延后失效阶段。"
+      "203": "SideEffect 在成功提交组合后计数；图层 lambda 内读取状态可延后失效阶段。"
     }
   },
   "challenges": [
