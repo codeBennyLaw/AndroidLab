@@ -50,7 +50,7 @@ private fun CatalogFilterLab() {
         LessonCatalog.all.filter { (it.title.contains(query.trim(), true) || it.summary.contains(query.trim(), true)) &&
             (!interactive || it.isInteractive) && (!unlearned || it.id !in learned) }
     }
-    Text("正式目录，临时标记：不会改变你的个人已学记录。")
+    Text("正式目录，临时标记：不会改变你的个人已学记录。", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     PracticeTextField(query, { query = it }, label = "搜索真实课程", imeAction = androidx.compose.ui.text.input.ImeAction.Search)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         QuickChip("交互实验", interactive) { interactive = !interactive }
@@ -80,7 +80,7 @@ private fun RestorationLab() {
     var temporary by remember { mutableIntStateOf(0) }
     var restored by rememberSaveable { mutableIntStateOf(0) }
     val activity = LocalActivity.current
-    Text("先给两个计数加值，再真正重建当前 Activity。临时计数会清零；可保存计数应恢复。")
+    Text("先给两个计数加值，再真正重建当前 Activity。临时计数会清零；可保存计数应恢复。", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     ExperimentCounter("remember", temporary, { temporary = it })
     ExperimentCounter("rememberSaveable", restored, { restored = it })
     Button({ activity?.recreate() }, enabled = activity != null) { Text("重建当前 Activity") }
@@ -102,7 +102,7 @@ private fun KeysLab() {
     var stable by rememberSaveable { mutableStateOf(false) }
     var reverse by rememberSaveable { mutableStateOf(false) }
     val lessons = listOf("Kotlin", "Compose", "Room").let { if (reverse) it.reversed() else it }
-    Text("给课程写不同备注，再反转列表。切换 key 模式会重建实验区。")
+    Text("给课程写不同备注，再反转列表。切换 key 模式会重建实验区。", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         QuickChip("稳定课程 key", stable) { stable = !stable }
         OutlinedButton({ reverse = !reverse }) { Text("反转列表") }
@@ -144,27 +144,46 @@ private fun NavigationLab() {
     }
 }
 
+private enum class SearchPhase { STARTED, FINISHED, CANCELLED }
+private data class SearchLog(val phase: SearchPhase, val query: String, val count: Int = 0)
+
 @Composable
 private fun SearchCancellationLab() {
     var query by rememberSaveable { mutableStateOf("") }
     var results by remember { mutableStateOf<List<String>>(emptyList()) }
-    var logs by remember { mutableStateOf(listOf<String>()) }
-    fun log(value: String) { logs = (listOf(value) + logs).take(8) }
+    var logs by remember { mutableStateOf(listOf<SearchLog>()) }
+    fun log(phase: SearchPhase, query: String, count: Int = 0) { logs = (listOf(SearchLog(phase, query, count)) + logs).take(8) }
     LaunchedEffect(query) {
         val snapshot = query
-        log("开始：[$snapshot]")
+        log(SearchPhase.STARTED, snapshot)
         try {
             delay(350)
             delay(500) // Controllable local latency; there is no HTTP request.
             results = LessonCatalog.all.filter { it.title.contains(snapshot, true) }.map { it.title }
-            log("完成：[$snapshot]，${results.size} 条")
-        } catch (cancelled: CancellationException) { log("取消：[$snapshot]"); throw cancelled }
+            log(SearchPhase.FINISHED, snapshot, results.size)
+        } catch (cancelled: CancellationException) { log(SearchPhase.CANCELLED, snapshot); throw cancelled }
     }
-    Text("350ms 等待 + 500ms 本地延迟。快速输入，观察取消日志；没有发送网络请求。")
+    Text("350ms 等待 + 500ms 本地延迟。快速输入，观察取消日志；没有发送网络请求。", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     PracticeTextField(query, { query = it }, label = "尝试 Room / Compose", imeAction = androidx.compose.ui.text.input.ImeAction.Search)
     Text("最近一次完成的结果；新查询完成后替换：")
     results.take(3).forEach { Text(it) }
-    Text(logs.joinToString("\n"), style = MaterialTheme.typography.bodySmall)
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            logs.forEach { log ->
+                val text = when (log.phase) {
+                    SearchPhase.STARTED -> "开始：[${log.query}]"
+                    SearchPhase.FINISHED -> "完成：[${log.query}]，${log.count} 条"
+                    SearchPhase.CANCELLED -> "取消：[${log.query}]"
+                }
+                Text(text, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,
+                    color = when (log.phase) {
+                        SearchPhase.STARTED -> MaterialTheme.colorScheme.primary
+                        SearchPhase.FINISHED -> MaterialTheme.colorScheme.tertiary
+                        SearchPhase.CANCELLED -> MaterialTheme.colorScheme.onSurfaceVariant
+                    })
+            }
+        }
+    }
 }
 
 @Composable
@@ -173,7 +192,7 @@ private fun CacheLab() {
     var message by rememberSaveable { mutableStateOf("尚未加载") }
     var selected by rememberSaveable { mutableStateOf<Int?>(null) }
     val haptic = rememberToggleHaptic()
-    Text("本地可控响应模型，不发送 HTTP 请求。先模拟断网，再接收 200 并再次断网。")
+    Text("本地可控响应模型，不发送 HTTP 请求。先模拟断网，再接收 200 并再次断网。", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(200, 304, 401, 500, 0).forEach { status ->
             QuickChip(if (status == 0) "断网" else "$status", selected == status) {
