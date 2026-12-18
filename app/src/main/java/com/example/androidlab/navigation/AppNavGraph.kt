@@ -185,6 +185,17 @@ fun AndroidLabApp(repository: LearningRepository, initialSnapshot: AppSnapshot? 
         val scenes = rememberSceneState(entries, listOf(strategy), onBack = pop)
         val navigation = rememberNavigationEventState(scenes)
         NavigationBackHandler(scenes, navigation, onBackCompleted = pop)
+        if (BuildConfig.DEBUG) {
+            LaunchedEffect(navigation, stack.size) {
+                snapshotFlow { navigation.transitionState }.collect { transition ->
+                    val gesture = transition as? InProgress
+                    NavigationBackDiagnostics.record(
+                        "stack=${stack.size} previous=${scenes.currentScene.previousEntries.size} " +
+                            "state=${transition::class.simpleName} progress=${gesture?.latestEvent?.progress}",
+                    )
+                }
+            }
+        }
         val predictive by remember(navigation) { derivedStateOf { navigation.transitionState is InProgress } }
         var predictiveSession by remember { mutableStateOf(false) }
         var predictiveEdge by remember { mutableIntStateOf(NavigationEvent.EDGE_LEFT) }

@@ -15,6 +15,20 @@ import com.example.androidlab.navigation.AndroidLabApp
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (BuildConfig.DEBUG && event.keyCode == android.view.KeyEvent.KEYCODE_BACK) {
+            com.example.androidlab.navigation.NavigationBackDiagnostics.record(
+                "key=BACK action=${event.action} source=${event.source}",
+            )
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun dump(prefix: String, fd: java.io.FileDescriptor?, writer: java.io.PrintWriter, args: Array<out String>?) {
+        super.dump(prefix, fd, writer, args)
+        com.example.androidlab.navigation.NavigationBackDiagnostics.dump(prefix, writer)
+    }
+
     private var contentReady = false
     private val repository: LearningRepository
         get() = (application as AndroidLabApplication).container.repository
