@@ -9,6 +9,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.*
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
@@ -44,6 +47,7 @@ import androidx.navigation3.scene.*
 import androidx.navigation3.ui.NavDisplay
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigationevent.NavigationEventTransitionState.InProgress
+import androidx.navigationevent.NavigationEvent
 import com.example.androidlab.BuildConfig
 import com.example.androidlab.R
 import com.example.androidlab.core.ui.theme.AndroidLabTheme
@@ -162,7 +166,6 @@ fun AndroidLabApp(repository: LearningRepository, initialSnapshot: AppSnapshot? 
         val axisDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
         val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
         val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-        val scale = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
         CompositionLocalProvider(LocalPredictiveSession provides (predictive || predictiveSession), LocalPredictiveActive provides predictive,
             LocalTransitionSettled provides { if (!predictive) predictiveSession = false }) {
             NavDisplay(sceneState = scenes, navigationEventState = navigation, modifier = keyboardModifier,
@@ -172,8 +175,13 @@ fun AndroidLabApp(repository: LearningRepository, initialSnapshot: AppSnapshot? 
                 }, popTransitionSpec = {
                     ((slideInHorizontally(spatial) { -(it * .08f * axisDirection).toInt() } + fadeIn(effects)) togetherWith
                         (slideOutHorizontally(spatial) { (it * .12f * axisDirection).toInt() } + fadeOut(effects))).apply { targetContentZIndex = -1f }
-                }, predictivePopTransitionSpec = {
-                    (fadeIn(effects) togetherWith (scaleOut(scale, targetScale = .9f) + fadeOut(effects))).apply { targetContentZIndex = -1f }
+                }, predictivePopTransitionSpec = { swipeEdge ->
+                    val fromLeft = swipeEdge == NavigationEvent.EDGE_LEFT
+                    (scaleIn(tween(300, easing = LinearEasing), initialScale = .96f) togetherWith
+                        (scaleOut(tween(300, easing = LinearEasing), targetScale = .88f,
+                            transformOrigin = TransformOrigin(if (fromLeft) .85f else .15f, .5f)) +
+                            slideOutHorizontally(tween(300, easing = LinearEasing)) { (it * .08f * if (fromLeft) 1 else -1).toInt() }))
+                        .apply { targetContentZIndex = -1f }
                 })
         }
     }
@@ -188,8 +196,9 @@ private fun NavigationSceneSurface(detail: Boolean, content: @Composable () -> U
     val settled = LocalTransitionSettled.current
     val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.Dp>()
     val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-    val corner = transition.animateDp({ spatial }, label = "predictive-corner") { if (session && detail && it != EnterExitState.Visible) 28.dp else 0.dp }
-    val scrim = transition.animateFloat({ effects }, label = "axis-scrim") { if (it == EnterExitState.Visible) 0f else .06f }
+    val corner = transition.animateDp({ if (session) tween(300, easing = LinearEasing) else spatial }, label = "predictive-corner") { if (session && detail && it != EnterExitState.Visible) 28.dp else 0.dp }
+    val shadow = transition.animateDp({ tween(300, easing = LinearEasing) }, label = "predictive-shadow") { if (session && detail && it != EnterExitState.Visible) 12.dp else 0.dp }
+    val scrim = transition.animateFloat({ if (session) tween(300, easing = LinearEasing) else effects }, label = "axis-scrim") { if (it == EnterExitState.Visible || session && detail) 0f else .06f }
     LaunchedEffect(active, transition.isRunning, transition.currentState, transition.targetState) {
         if (!active && !transition.isRunning && transition.currentState == EnterExitState.Visible && transition.targetState == EnterExitState.Visible) settled()
     }
@@ -206,6 +215,7 @@ private fun NavigationSceneSurface(detail: Boolean, content: @Composable () -> U
         // Native NavDisplay seeks/reverses this transition. Ordinary Shared Axis navigation stays rectangular.
         shape = if (session && detail) RoundedCornerShape(corner.value.coerceAtLeast(0.dp)) else RectangleShape
         clip = session && detail
+        shadowElevation = if (session && detail) shadow.value.toPx() else 0f
     }.drawWithContent { drawContent(); drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = scrim.value.coerceIn(0f, .06f))) }, content = content)
 }
 
