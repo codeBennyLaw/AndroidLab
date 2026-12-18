@@ -114,32 +114,6 @@ private fun KeysLab() {
 }
 
 @Composable
-private fun SqlLab() {
-    var query by rememberSaveable { mutableStateOf(SqlWorkspace.DEFAULT_QUERY) }
-    var result by rememberSaveable { mutableStateOf("") }
-    var running by remember { mutableStateOf(false) }
-    var activeSignal by remember { mutableStateOf<CancellationSignal?>(null) }
-    DisposableEffect(Unit) { onDispose { activeSignal?.cancel() } }
-    val scope = rememberCoroutineScope()
-    Text("独立内存 SQLite，每次运行重新建表示例，不修改学习记录。字段：id、title、minutes、learned、kind；共 5 行。")
-    Text("Kotlin/15/1/实验；Compose/20/0/实验；Room/25/1/实验；Flow/18/0/实验；网络/30/0/导读。")
-    OutlinedTextField(query, { query = it.take(2000) }, label = { Text("SELECT 查询") }, minLines = 3,
-        modifier = Modifier.fillMaxWidth().testTag("sql-query"))
-    Button(enabled = !running, onClick = {
-        running = true
-        scope.launch {
-            val cancellation = CancellationSignal()
-            activeSignal = cancellation
-            val timeout = launch { delay(2000); cancellation.cancel() }
-            try { result = withContext(Dispatchers.IO) { SqlWorkspace.run(query, cancellation) } }
-            finally { timeout.cancel(); cancellation.cancel(); activeSignal = null; running = false }
-        }
-    }) { Text(if (running) "查询中…" else "运行 SQL") }
-    if (running) TextButton(onClick = { activeSignal?.cancel() }) { Text("取消查询") }
-    if (result.isNotEmpty()) Text(result, modifier = Modifier.testTag("sql-result"), style = MaterialTheme.typography.bodyMedium)
-}
-
-@Composable
 private fun NavigationLab() {
     var entries by rememberSaveable { mutableStateOf(listOf("目录")) }
     Text("这是本页独立的 NavDisplay；实验返回只操作下方栈。")

@@ -29,7 +29,7 @@ internal fun PracticeTextField(value: String, onValueChange: (String) -> Unit, l
         singleLine = singleLine, minLines = if (singleLine) 1 else 3,
         textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = if (code) FontFamily.Monospace else FontFamily.Default),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = !code, imeAction = imeAction),
-        keyboardActions = KeyboardActions(onDone = { onSubmit(); keyboard?.hide(); focus.clearFocus() }, onSearch = { onSubmit(); keyboard?.hide() }),
+        keyboardActions = KeyboardActions(onDone = { onSubmit(); keyboard?.hide(); focus.clearFocus() }, onSearch = { onSubmit(); keyboard?.hide() }, onGo = { onSubmit(); keyboard?.hide(); focus.clearFocus() }),
         trailingIcon = {
             Row {
                 if (value.isNotEmpty()) LabIconButton(Icons.Outlined.Close, stringResource(R.string.clear_search)) { onValueChange("") }
