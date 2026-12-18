@@ -33,7 +33,7 @@ import androidx.compose.material3.*
 fun TrainingFeedbackPreview() {
     AndroidLabTheme(dynamicColor = false) { Surface {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("课内训练", style = MaterialTheme.typography.titleLarge)
+            com.example.androidlab.lesson.TrainingProgressHeader(1, 2)
             TrainingChoiceGroup(listOf("任意满足即可", "取两个条件交集", "只使用最后一个条件"), "1", {})
             TrainingFeedback(TrainingAttempt("project-filter", "decision", "1", 2, true, true, 0), "两个筛选条件通过 && 取交集。")
             TrainingFeedback(TrainingAttempt("project-filter", "implementation", "||", 1, false, false, 0), "检查运算符是否同时满足两个条件。")

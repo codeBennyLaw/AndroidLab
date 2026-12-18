@@ -37,16 +37,7 @@ fun LessonTrainingPanel(lessonId: String, dao: TrainingDao?, onCopied: () -> Uni
     val motion = com.example.androidlab.core.ui.LocalMotionEnabled.current
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         val solved = attempts.count { it.solved && questions.any { q -> q.id == it.exerciseId } }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(resources.getString(R.string.training_profile_title), modifier = Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-            Surface(shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.secondaryContainer,
-                modifier = Modifier.testTag("training-progress").semantics {
-                    contentDescription = resources.getString(R.string.training_passed)
-                    progressBarRangeInfo = ProgressBarRangeInfo(solved.toFloat(), 0f..questions.size.toFloat())
-                }) {
-                Text(resources.getString(R.string.training_pass_count, solved, questions.size), Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
-            }
-        }
+        TrainingProgressHeader(solved, questions.size)
         questions.forEachIndexed { index, question -> key(question.id) {
             val previous = attempts.firstOrNull { it.exerciseId == question.id }
             var draft by rememberSaveable(lessonId, question.id) { mutableStateOf<String?>(null) }
@@ -90,6 +81,21 @@ fun LessonTrainingPanel(lessonId: String, dao: TrainingDao?, onCopied: () -> Uni
             }
         } }
     }
+}
+
+@Composable
+internal fun TrainingProgressHeader(solved: Int, total: Int) {
+    val resources = LocalResources.current
+        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(resources.getString(R.string.training_profile_title), modifier = Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            Surface(shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier.testTag("training-progress").semantics {
+                    contentDescription = resources.getString(R.string.training_passed)
+                    progressBarRangeInfo = ProgressBarRangeInfo(solved.toFloat(), 0f..total.toFloat())
+                }) {
+                Text(resources.getString(R.string.training_pass_count, solved, total), Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
+            }
+        }
 }
 
 @Composable
