@@ -15,7 +15,7 @@
 | 一级目的地 | 短暂 Fade-through，进入页轻微 0.96 缩放；标题和实心/轮廓导航图标淡变 |
 | 空间与效果 | Material 3 Expressive spatial 弹簧处理位移、旋转、数值；effects 用于透明度和颜色。Fade-through 使用明确的短促让位时序 |
 | 普通导航 | 12% / 8% Shared Axis X 协同位移、轻 scrim；RTL 镜像，保持矩形窗口 |
-| 可预测返回 | Navigation 3 提供原生进度、取消、提交；缩放和 28dp 圆角限定到手势会话，取消恢复 |
+| 可预测返回 | Android 系统返回回调与 Navigation 3 默认转场协作；不覆盖预测转场或手动变换页面几何属性 |
 | 树和筛选列表 | 稳定 key / contentType，数据变化触发 animateItem；阶段分组首尾圆角衔接 |
 | 详情页签 | HorizontalPager 跟手；指示条在布局阶段读取比例，不对整份正文逐帧重组 |
 | 标记和计数 | 完成胶囊与列表勾选图标、可撤销反馈、方向感知数字滚入与合法范围内的弹簧 |
