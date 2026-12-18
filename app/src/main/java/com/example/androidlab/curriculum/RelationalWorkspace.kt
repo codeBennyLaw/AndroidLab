@@ -4,6 +4,8 @@ import android.database.sqlite.SQLiteDatabase
 import android.os.CancellationSignal
 import com.example.androidlab.lesson.SqlWorkspace
 import kotlinx.coroutines.*
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 /** An isolated business database. All callers execute on IO, including close/rollback. */
 class RelationalWorkspace(private val fixture: Int = 0) : AutoCloseable {
@@ -63,7 +65,14 @@ class RelationalWorkspace(private val fixture: Int = 0) : AutoCloseable {
         suspend fun <T> timed(block: (CancellationSignal) -> T): T = coroutineScope {
             val signal = CancellationSignal()
             val deadline = launch { delay(2000); signal.cancel() }
-            try { withContext(Dispatchers.IO) { block(signal) } }
+            val parentScope = this
+            try { suspendCancellableCoroutine { continuation ->
+                val worker = parentScope.launch(Dispatchers.IO) {
+                    try { val result = block(signal); if (continuation.isActive) continuation.resume(result) }
+                    catch (e: Exception) { if (continuation.isActive) continuation.resumeWithException(e) }
+                }
+                continuation.invokeOnCancellation { signal.cancel(); worker.cancel() }
+            } }
             finally { signal.cancel(); deadline.cancel() }
         }
     }
